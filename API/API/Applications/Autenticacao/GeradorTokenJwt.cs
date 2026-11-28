@@ -48,7 +48,7 @@ namespace API.Applications.Autenticacao
             {
                 new Claim(
                     ClaimTypes.NameIdentifier,
-                    usuario.UsuarioId.ToString()),
+                    usuario.UsuarioId.ToString().ToUpperInvariant()),
 
                 new Claim(
                     ClaimTypes.Name,

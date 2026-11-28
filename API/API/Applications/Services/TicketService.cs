@@ -86,6 +86,8 @@ public class TicketService
 
     public async Task AdicionarTicket(CriarTicketDto dto)
     {
+        if (dto is null)
+            throw new DomainException("Informe os dados do ticket.");
         var nome = _validacoes.NormalizarNome(dto.NomeTicket);
 
         ValidarPrioridade(dto.Prioridade);
@@ -120,6 +122,8 @@ public class TicketService
 
     public async Task Atualizar(int id, AtualizarTicketDto dto)
     {
+        if (dto is null)
+            throw new DomainException("Informe os dados do ticket.");
         var ticket = BuscarAtivoOuFalhar(id);
         var nome = _validacoes.NormalizarNome(dto.NomeTicket);
 
@@ -146,7 +150,7 @@ public class TicketService
     }
 
     //==================================== FUNCOES ====================================
-    public void MudarEstadoTicket(int ticketId, int statusTicketId)
+    public async Task MudarEstadoTicket(int ticketId, int statusTicketId)
     {
         var ticket = BuscarOuFalhar(ticketId);
 
@@ -158,7 +162,7 @@ public class TicketService
         if (ticket.StatusTicketId == statusTicketId)
             throw new DomainException("O ticket já está com este status");
 
-        _metricaService.RegistrarTicketConcluidoAsync(ticket);
+        await _metricaService.RegistrarTicketConcluidoAsync(ticket);
 
         _repository.MudarEstadoTicket(ticketId, statusTicketId);
     }
@@ -187,9 +191,9 @@ public class TicketService
 
         _validacoes.ValidarUsuario(usuarioId);
 
-        if (!_repository.UsuarioParticipaDoTicket(usuarioId, ticketId))
+        if (_repository.UsuarioParticipaDoTicket(usuarioId, ticketId))
         {
-            throw new DomainException("Usuario ja esta no ticket");
+            throw new DomainException("Usuário já está no ticket");
         }
 
         if (!_repository.UsuarioParticipaDoProjeto(usuarioId, ticket.ProjetoId))
@@ -218,6 +222,7 @@ public class TicketService
     public List<ListarTicketDto> ListarTickets(
     FiltroTicketDto filtro)
     {
+        filtro ??= new FiltroTicketDto();
         if (filtro.DataInicio.HasValue &&
             filtro.DataFim.HasValue &&
             filtro.DataInicio.Value > filtro.DataFim.Value)
@@ -226,10 +231,10 @@ public class TicketService
                 "A data de início não pode ser maior que a data de fim");
         }
 
-        _validacoes.ValidarProjeto(filtro.ProjetoId);
-        _validacoes.ValidarUsuario(filtro.UsuarioId);
-        _validacoes.ValidarTipoTicket(filtro.TipoTicketId);
-        _validacoes.ValidarStatusTicket(filtro.StatusTicketId);
+        if (filtro.ProjetoId.HasValue) _validacoes.ValidarProjeto(filtro.ProjetoId);
+        if (filtro.UsuarioId.HasValue) _validacoes.ValidarUsuario(filtro.UsuarioId);
+        if (filtro.TipoTicketId.HasValue) _validacoes.ValidarTipoTicket(filtro.TipoTicketId);
+        if (filtro.StatusTicketId.HasValue) _validacoes.ValidarStatusTicket(filtro.StatusTicketId);
 
         if (filtro.Prioridade.HasValue)
         {
@@ -249,19 +254,22 @@ public class TicketService
         return ParaDtos(_repository.ListarTicketsPorPeriodo(dataInicio, dataFim));
     }
 
-    public List<ListarTicketDto> ListarTicketsForaDoPrazo(FiltroTicketForaOuDentro filtro)
+    public List<ListarTicketDto> ListarTicketsPrazo(FiltroTicketForaOuDentro filtro, bool DentroDoPrazo)
     {
-        _validacoes.ValidarProjeto(filtro.ProjetoId);
-        _validacoes.ValidarUsuario(filtro.UsuarioId);
-
-        return ParaDtos(_repository.ListarTicketsForaDoPrazo(filtro));
-    }
-
-    public List<ListarTicketDto> ListarTicketsDentroDoPrazo(FiltroTicketForaOuDentro filtro)
-    {
-        _validacoes.ValidarProjeto(filtro.ProjetoId);
-        _validacoes.ValidarUsuario(filtro.UsuarioId);
+        filtro ??= new FiltroTicketForaOuDentro();
+        if (DentroDoPrazo)
+        {
+        if (filtro.ProjetoId != Guid.Empty) _validacoes.ValidarProjeto(filtro.ProjetoId);
+        if (filtro.UsuarioId != Guid.Empty) _validacoes.ValidarUsuario(filtro.UsuarioId);
 
         return ParaDtos(_repository.ListarTicketsDentroDoPrazo(filtro));
+        }
+        else
+        {
+            if (filtro.ProjetoId != Guid.Empty) _validacoes.ValidarProjeto(filtro.ProjetoId);
+            if (filtro.UsuarioId != Guid.Empty) _validacoes.ValidarUsuario(filtro.UsuarioId);
+
+            return ParaDtos(_repository.ListarTicketsForaDoPrazo(filtro));
+        }
     }
 }

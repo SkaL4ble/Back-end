@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Microsoft.AspNetCore.Mvc;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text;
@@ -28,7 +29,33 @@ string connectionString = Environment.GetEnvironmentVariable("CONNECTION_STRING"
 
 builder.Services.AddDbContext<SkaL4bleContext>(options => options.UseSqlServer(connectionString));
 
+var jwtKey = Environment.GetEnvironmentVariable("JWT_KEY")
+    ?? throw new InvalidOperationException("JWT_KEY não definida no .env");
+var jwtIssuer = Environment.GetEnvironmentVariable("JWT_ISSUER")
+    ?? throw new InvalidOperationException("JWT_ISSUER não definida no .env");
+var jwtAudience = Environment.GetEnvironmentVariable("JWT_AUDIENCE")
+    ?? throw new InvalidOperationException("JWT_AUDIENCE não definida no .env");
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+builder.Services.AddAuthorization();
+
 builder.Services.AddControllers();
+// Permite que null/"" cheguem às regras de domínio. O Swagger passa a
+// descrevê-los como opcionais e os serviços devolvem 400 controlado, em vez
+// de o model binding interromper a requisição antes da validação de negócio.
 
 
 builder.Services.AddCors(options =>

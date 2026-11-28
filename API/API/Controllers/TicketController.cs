@@ -229,25 +229,12 @@ namespace API.Controllers
             }
         }
 
-        [HttpGet("ForaDoPrazo")]
-        public ActionResult<List<ListarTicketDto>> ListarForaDoPrazo([FromQuery] FiltroTicketForaOuDentro filtro)
+        [HttpGet("Prazo/{DentroDoPrazo}")]
+        public ActionResult<List<ListarTicketDto>> ListarPorPrazo([FromQuery] FiltroTicketForaOuDentro filtro, bool DentroDoPrazo)
         {
             try
             {
-                return Ok(_service.ListarTicketsForaDoPrazo(filtro));
-            }
-            catch (DomainException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-        }
-
-        [HttpGet("DentroDoPrazo")]
-        public ActionResult<List<ListarTicketDto>> ListarDentroDoPrazo([FromQuery] FiltroTicketForaOuDentro filtro)
-        {
-            try
-            {
-                return Ok(_service.ListarTicketsDentroDoPrazo(filtro));
+                return Ok(_service.ListarTicketsPrazo(filtro, DentroDoPrazo));
             }
             catch (DomainException ex)
             {

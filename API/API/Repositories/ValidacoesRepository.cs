@@ -7,6 +7,11 @@ namespace API.Repositories
     public class ValidacoesRepository : IValidacoesRepository
     {
         private readonly SkaL4bleContext _context;
+
+        public ValidacoesRepository(SkaL4bleContext context)
+        {
+            _context = context;
+        }
         public bool UsuarioExiste(Guid? usuarioId)
         {
             return usuarioId.HasValue && _context.Usuario.Find(usuarioId.Value) != null;
