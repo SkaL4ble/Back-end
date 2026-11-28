@@ -50,6 +50,9 @@ public class ProjetoService
 
     private void ValidarProjeto(CriarProjetoDto dto, Guid? idIgnorado = null)
     {
+        if (dto is null)
+            throw new DomainException("Informe os dados do projeto");
+        dto.UsuariosId ??= [];
         dto.Nome = _validacoes.NormalizarNome(dto.Nome);
         dto.LinkRepositorio = NormalizarLink(dto.LinkRepositorio);
 
@@ -73,9 +76,10 @@ public class ProjetoService
 
     private void ValidarFiltro(FiltroProjetoDto filtro)
     {
-        _validacoes.ValidarUsuario(filtro.UsuarioId);
-        _validacoes.ValidarStatusProjeto(filtro.StatusId);
-        _validacoes.ValidarTipoProjeto(filtro.TipoId);
+        filtro ??= new FiltroProjetoDto();
+        if (filtro.UsuarioId.HasValue) _validacoes.ValidarUsuario(filtro.UsuarioId);
+        if (filtro.StatusId.HasValue) _validacoes.ValidarStatusProjeto(filtro.StatusId);
+        if (filtro.TipoId.HasValue) _validacoes.ValidarTipoProjeto(filtro.TipoId);
     }
 
     // ================================ CRUD =================================
@@ -86,13 +90,11 @@ public class ProjetoService
 
     public async Task AdicionarProjeto(CriarProjetoDto dto, Guid autorId)
     {
+        if (dto is null)
+            throw new DomainException("Informe os dados do projeto");
+        dto.AutorId = autorId;
         ValidarProjeto(dto);
         var projetoId = Guid.NewGuid();
-        dto.ProjetoId = projetoId;
-
-        _validacoes.ValidarUsuario(dto.AutorId);
-
-        dto.AutorId = autorId;
 
         _repository.CadastrarProjeto(ConversaoProjeto.ConverterParaDomain(dto, projetoId));
         _repository.AtualizarColaboradores(projetoId, dto.UsuariosId);
@@ -117,6 +119,7 @@ public class ProjetoService
     // ================================ LISTAGEM =================================
     public List<ListarProjetoDto> ListarProjetos(FiltroProjetoDto filtro)
     {
+        filtro ??= new FiltroProjetoDto();
         ValidarFiltro(filtro);
         return _repository.ListarProjetos(filtro)
             .Select(ConversaoProjeto.ConverterParaDto)
@@ -125,6 +128,7 @@ public class ProjetoService
 
     public List<ListarProjetoDto> ListarProjetosForaDoPrazo(FiltroProjetoDto filtro)
     {
+        filtro ??= new FiltroProjetoDto();
         ValidarFiltro(filtro);
         return _repository.ListarProjetosForaDoPrazo(filtro)
             .Select(ConversaoProjeto.ConverterParaDto)
@@ -133,6 +137,7 @@ public class ProjetoService
 
     public List<ListarProjetoDto> ListarProjetosDentroDoPrazo(FiltroProjetoDto filtro)
     {
+        filtro ??= new FiltroProjetoDto();
         ValidarFiltro(filtro);
         return _repository.ListarProjetosDentroDoPrazo(filtro)
             .Select(ConversaoProjeto.ConverterParaDto)

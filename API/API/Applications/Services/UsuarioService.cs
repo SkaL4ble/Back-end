@@ -64,27 +64,33 @@ namespace API.Applications.Services
 
         public List<LerUsuarioDto> Listar(FiltroUsuarioDto filtro)
         {
-            if (filtro.AtuacaoIds.Count > 0)
+            filtro ??= new FiltroUsuarioDto();
+            var atuacaoIds = filtro.AtuacaoIds ?? [];
+            var cargoIds = filtro.CargoIds ?? [];
+            var projetosIds = filtro.ProjetosIds ?? [];
+            var tecnologiasIds = filtro.TecnologiasIds ?? [];
+            if (atuacaoIds.Count > 0)
             {
-                ValidarAtuacao(filtro.AtuacaoIds);
+                ValidarAtuacao(atuacaoIds);
             }
 
-            if (filtro.CargoIds.Count > 0)
+            if (cargoIds.Count > 0)
             {
-                ValidarCargo(filtro.CargoIds);
+                ValidarCargo(cargoIds);
             }
 
-            if (filtro.ProjetosIds.Count > 0)
+            if (projetosIds.Count > 0)
             {
-                ValidarProjetos(filtro.ProjetosIds);
+                ValidarProjetos(projetosIds);
             }
 
-            if (filtro.TecnologiasIds.Count > 0)
+            if (tecnologiasIds.Count > 0)
             {
-                ValidarTecnologias(filtro.TecnologiasIds);
+                ValidarTecnologias(tecnologiasIds);
             }
 
-            _validacoes.ValidarTipoUsuario(filtro.TipoUsuarioId);
+            if (filtro.TipoUsuarioId.HasValue)
+                _validacoes.ValidarTipoUsuario(filtro.TipoUsuarioId);
 
             List<Usuario> usuarios = _repository.Listar(filtro);
             return ConversaoUsuario.ToDtoList(usuarios).ToList();
@@ -161,8 +167,8 @@ namespace API.Applications.Services
 
             _validacoes.ValidarUsuario(id);
 
-            dto.NomeUsuario.Nome();
-            dto.EmailPessoal.EmailPessoal();
+            dto.NomeUsuario?.Nome();
+            dto.EmailPessoal?.EmailPessoal();
 
             if (_repository.EmailExistente(dto.EmailPessoal, id))
             {
@@ -211,9 +217,9 @@ namespace API.Applications.Services
                 throw new DomainException("Informe os dados do usuário.");
             }
 
-            dto.NomeUsuario.Nome();
-            dto.EmailPessoal.EmailPessoal();
-            dto.EmailsGit.EmailGit();
+            dto.NomeUsuario?.Nome();
+            dto.EmailPessoal?.EmailPessoal();
+            dto.EmailsGit?.EmailGit();
 
             if (dto.CargoId <= 0)
             {

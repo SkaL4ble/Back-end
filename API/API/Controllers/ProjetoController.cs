@@ -157,7 +157,7 @@ namespace API.Controllers
         }
 
         [HttpPatch("{projetoId}/associar-usuario/{usuarioId}")]
-        //[Authorize(Roles = "Tech Lead")]
+        [Authorize(Roles = "Tech Lead")]
         public ActionResult AssociarUsuario(Guid projetoId, Guid usuarioId)
         {
             try

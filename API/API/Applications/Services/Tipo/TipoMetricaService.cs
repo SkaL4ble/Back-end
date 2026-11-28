@@ -23,7 +23,9 @@ namespace API.Applications.Services.Tipo
         }
         public void AdicionarTipoMetrica(CriarTipoMetricaDto tipoMetricaDto)
         {
-            tipoMetricaDto.NomeMetrica = (tipoMetricaDto.NomeMetrica);
+            if (tipoMetricaDto is null || string.IsNullOrWhiteSpace(tipoMetricaDto.NomeMetrica))
+                throw new DomainException("O nome da métrica é obrigatório.");
+            tipoMetricaDto.NomeMetrica = tipoMetricaDto.NomeMetrica.Trim();
 
             if (_tipoMetricaRepository.NomeTipoMetricaExiste(tipoMetricaDto.NomeMetrica))
                 throw new DomainException("Tipo de métrica já existe");
