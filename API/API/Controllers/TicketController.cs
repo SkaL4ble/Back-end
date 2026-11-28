@@ -1,12 +1,14 @@
 ﻿using API.Applications.Services;
 using API.DTOs.TicketDto;
 using API.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Tech Lead, Colaborador")]
     public class TicketController : ControllerBase
     {
         private readonly TicketService _service;
@@ -45,11 +47,11 @@ namespace API.Controllers
         /// <response code="201">Ticket criado com sucesso</response>
         /// <response code="400">Dados inválidos ou relacionamento não encontrado</response>
         [HttpPost]
-        public ActionResult Adicionar(CriarTicketDto dto)
+        public async Task<ActionResult> Adicionar(CriarTicketDto dto)
         {
             try
             {
-                _service.AdicionarTicket(dto);
+                await _service.AdicionarTicket(dto);
                 return StatusCode(StatusCodes.Status201Created);
             }
             catch (DomainException ex)
@@ -66,11 +68,11 @@ namespace API.Controllers
         /// <response code="204">Ticket atualizado com sucesso</response>
         /// <response code="400">Dados inválidos, ticket não encontrado ou relacionamento não encontrado</response>
         [HttpPut("{id:int}")]
-        public ActionResult Atualizar(int id, AtualizarTicketDto dto)
+        public async Task<ActionResult> Atualizar(int id, AtualizarTicketDto dto)
         {
             try
             {
-                _service.Atualizar(id, dto);
+                await _service.Atualizar(id, dto);
                 return NoContent();
             }
             catch (DomainException ex)
@@ -109,11 +111,11 @@ namespace API.Controllers
         /// <response code="204">Status do ticket alterado com sucesso</response>
         /// <response code="400">Ticket ou status não encontrado, ou ticket já está com este status</response>
         [HttpPatch("{id:int}/status/{statusTicketId:int}")]
-        public ActionResult MudarEstadoTicket(int id, int statusTicketId)
+        public async Task<ActionResult> MudarEstadoTicket(int id, int statusTicketId)
         {
             try
             {
-                _service.MudarEstadoTicket(id, statusTicketId);
+                await _service.MudarEstadoTicket(id, statusTicketId);
                 return NoContent();
             }
             catch (DomainException ex)
@@ -229,12 +231,12 @@ namespace API.Controllers
             }
         }
 
-        [HttpGet("Prazo/{DentroDoPrazo}")]
-        public ActionResult<List<ListarTicketDto>> ListarPorPrazo([FromQuery] FiltroTicketForaOuDentro filtro, bool DentroDoPrazo)
+        [HttpGet("Prazo/{dentroDoPrazo}")]
+        public ActionResult<List<ListarTicketDto>> ListarPrazo([FromQuery] FiltroTicketForaOuDentro filtro, bool dentroDoPrazo)
         {
             try
             {
-                return Ok(_service.ListarTicketsPrazo(filtro, DentroDoPrazo));
+                return Ok(_service.ListarTicketsPrazo(filtro, dentroDoPrazo));
             }
             catch (DomainException ex)
             {

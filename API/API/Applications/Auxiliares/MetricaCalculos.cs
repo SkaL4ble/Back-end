@@ -1,4 +1,5 @@
 ﻿using API.Domains;
+using API.DTOs.ListarMetricaDto;
 using API.DTOs.SonarQubeDto.ListagemDto;
 
 namespace API.Applications.Services.Metrica;
@@ -24,7 +25,7 @@ public static class MetricaCalculos
     }
 
     public static void RegistrarPrioridade(
-        FuncionarioMetrica metrica,
+        ListarMetricaDto metrica,
         int prioridade)
     {
         switch (prioridade)
@@ -45,7 +46,7 @@ public static class MetricaCalculos
     }
 
     public static void RegistrarResultadoComPrazo(
-        FuncionarioMetrica metrica,
+        ListarMetricaDto metrica,
         DateTime prazo,
         DateTime dataEntrega)
     {
@@ -62,7 +63,7 @@ public static class MetricaCalculos
         metrica.DiasAtrasoAcumulados += diasAtraso;
     }
 
-    public static void RecalcularNotas(FuncionarioMetrica metrica)
+    public static void RecalcularNotas(ListarMetricaDto metrica)
     {
         metrica.NotaQuantidade = CalcularNotaQuantidade(metrica);
         metrica.NotaVelocidade = CalcularNotaVelocidade(metrica);
@@ -166,7 +167,7 @@ public static class MetricaCalculos
     }
 
     private static decimal CalcularNotaQuantidade(
-        FuncionarioMetrica metrica)
+        ListarMetricaDto metrica)
     {
         int diasPeriodo = Math.Max(
             1,
@@ -197,7 +198,7 @@ public static class MetricaCalculos
     }
 
     private static decimal CalcularNotaVelocidade(
-        FuncionarioMetrica metrica)
+        ListarMetricaDto metrica)
     {
         if (metrica.TicketsComPrazo == 0)
         {

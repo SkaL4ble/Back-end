@@ -35,8 +35,6 @@ public partial class Usuario
 
     public virtual FuncionarioMetrica? FuncionarioMetrica { get; set; }
 
-    public virtual ICollection<HistoricoPontuacaoMetrica> HistoricoPontuacaoMetrica { get; set; } = new List<HistoricoPontuacaoMetrica>();
-
     public virtual ICollection<Log_FuncionarioMetrica> Log_FuncionarioMetrica { get; set; } = new List<Log_FuncionarioMetrica>();
 
     public virtual ICollection<Projeto> Projeto { get; set; } = new List<Projeto>();

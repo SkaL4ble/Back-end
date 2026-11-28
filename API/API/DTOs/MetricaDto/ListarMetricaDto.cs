@@ -1,13 +1,17 @@
 ﻿using API.Domains;
 
-namespace API.DTOs.MetricaDto
+namespace API.DTOs.ListarMetricaDto
 {
-    public class MetricaDto
+    public class ListarMetricaDto
     {
         public Guid UsuarioId { get; set; }
 
         public DateTime PeriodoInicio { get; set; }
         public DateTime PeriodoFim { get; set; }
+        public decimal NotaQuantidade { get; set; }
+        public decimal NotaVelocidade { get; set; }
+
+        public decimal QualidadeSonar { get; set; }
 
         public int TicketsAtribuidos { get; set; }
         public int TicketsConcluidos { get; set; }
@@ -28,10 +32,6 @@ namespace API.DTOs.MetricaDto
 
         public DateTime? UltimaAtividade { get; set; }
 
-        public decimal NotaQuantidade { get; set; }
-        public decimal NotaVelocidade { get; set; }
-
-        public decimal QualidadeSonar { get; set; }
 
         public decimal? QualidadeManutencao { get; set; }
         public decimal? QualidadeConfiabilidade { get; set; }

@@ -3,6 +3,8 @@ using API.Applications.Services.Metrica;
 using API.Domains;
 using API.DTOs.SonarQubeDto.ListagemDto;
 using API.Interfaces;
+using API.Exceptions;
+using API.DTOs.ListarMetricaDto;
 
 namespace API.Applications.Services;
 
@@ -26,7 +28,7 @@ public class MetricaService
             return;
         }
 
-        FuncionarioMetrica metrica = await ObterOuCriarAtualAsync(
+        ListarMetricaDto metrica = await ObterOuCriarAtualAsync(
             ticket.UsuarioResponsavel.Value,
             ticket.DataCriacao,
             cancellationToken);
@@ -54,7 +56,7 @@ public class MetricaService
         _service.AdicionarExperienciaGeral(ticket.UsuarioResponsavel.Value, 10);
 
         DateTime dataEntrega = ticket.DataEntrega ?? DateTime.UtcNow;
-        FuncionarioMetrica metrica =
+        ListarMetricaDto metrica =
             await ObterOuCriarAtualAsync(
                 ticket.UsuarioResponsavel.Value,
                 dataEntrega,
@@ -83,7 +85,7 @@ public class MetricaService
     public async Task AtualizarQualidadeSonarAsync(Guid usuarioId, MetricasAutorSonarDto metricasSonar, CancellationToken cancellationToken = default)
     {
         DateTime agora = DateTime.UtcNow;
-        FuncionarioMetrica metrica = await ObterOuCriarAtualAsync(usuarioId, agora, cancellationToken);
+        ListarMetricaDto metrica = await ObterOuCriarAtualAsync(usuarioId, agora, cancellationToken);
 
         metrica.QualidadeSonar = MetricaCalculos.CalcularQualidade(metricasSonar);
         metrica.QualidadeManutencao = MetricaCalculos.LimitarNota(metricasSonar.NivelManutencao);
@@ -140,24 +142,24 @@ public class MetricaService
         }
     }
 
-    public async Task<FuncionarioMetrica> ObterMetricasPorFuncionarioAsync(Guid usuarioId, CancellationToken cancellationToken = default)
+    public async Task<ListarMetricaDto> ObterMetricasPorFuncionarioAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        FuncionarioMetrica? metrica = await _repository.ObterAtualAsync(usuarioId, cancellationToken);
+        ListarMetricaDto? metrica = ConversaoMetrica.ConverterParaDto(await _repository.ObterAtualAsync(usuarioId, cancellationToken));
 
-        return metrica ?? throw new KeyNotFoundException("Não existem métricas atuais para este funcionário.");
+        return metrica ?? throw new DomainException("Não existem métricas atuais para este funcionário.");
     }
 
-    private async Task<FuncionarioMetrica> ObterOuCriarAtualAsync(Guid usuarioId, DateTime dataReferencia, CancellationToken cancellationToken)
+    private async Task<ListarMetricaDto> ObterOuCriarAtualAsync(Guid usuarioId, DateTime dataReferencia, CancellationToken cancellationToken)
     {
-        FuncionarioMetrica? existente = await _repository.ObterAtualAsync(usuarioId, cancellationToken);
+        ListarMetricaDto? existente = ConversaoMetrica.ConverterParaDto(await _repository.ObterAtualAsync(usuarioId, cancellationToken));
 
         if (existente is not null)
         {
             return existente;
         }
 
-        FuncionarioMetrica novaMetrica = MetricaCalculos.CriarAtual(usuarioId, PeriodoMetrica.Criar(dataReferencia));
-        _repository.AdicionarAtual(novaMetrica);
+        ListarMetricaDto novaMetrica = ConversaoMetrica.ConverterParaDto(MetricaCalculos.CriarAtual(usuarioId, PeriodoMetrica.Criar(dataReferencia)));
+        _repository.AdicionarAtual(ConversaoMetrica.ConverterParaDomain(novaMetrica));
         return novaMetrica;
     }
 

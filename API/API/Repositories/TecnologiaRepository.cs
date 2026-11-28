@@ -37,8 +37,7 @@ namespace API.Repositories
             return _context.Tecnologia.Any(t =>
                 t.TecnologiaId == id &&
                 (t.TecnologiaUsuario.Any() ||
-                 t.ConsolidadoMetricaTecnologia.Any() ||
-                 t.HistoricoPontuacaoMetrica.Any()));
+                 t.ConsolidadoMetricaTecnologia.Any()));
         }
 
         public void Adicionar(Tecnologia tecnologia)

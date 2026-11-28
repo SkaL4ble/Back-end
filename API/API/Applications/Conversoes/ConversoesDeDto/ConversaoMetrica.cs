@@ -1,4 +1,5 @@
 ﻿using API.Domains;
+using API.DTOs.ListarMetricaDto;
 using API.DTOs.MetricaDto;
 
 namespace API.Applications.Conversoes.ConversoesDeDto
@@ -79,6 +80,93 @@ namespace API.Applications.Conversoes.ConversoesDeDto
                     metrica.DataUltimaQualidadeSonar,
 
                 DataFechamento = DateTime.UtcNow
+            };
+        }
+
+        public static ListarMetricaDto ConverterParaDto(FuncionarioMetrica metrica)
+        {
+            return new ListarMetricaDto
+            {
+                UsuarioId = metrica.UsuarioId,
+                PeriodoInicio = metrica.PeriodoInicio,
+                PeriodoFim = metrica.PeriodoFim,
+                NotaQuantidade = metrica.NotaQuantidade,
+                NotaVelocidade = metrica.NotaVelocidade,
+
+                QualidadeSonar = metrica.QualidadeSonar,
+
+                TicketsAtribuidos = metrica.TicketsAtribuidos,
+                TicketsConcluidos = metrica.TicketsConcluidos,
+
+                TicketsAltaConcluidos = metrica.TicketsAltaConcluidos,
+                TicketsMediaConcluidos = metrica.TicketsMediaConcluidos,
+                TicketsBaixaConcluidos = metrica.TicketsBaixaConcluidos,
+
+                PontosQuantidade = metrica.PontosQuantidade,
+
+                TicketsComPrazo = metrica.TicketsComPrazo,
+                TicketsConcluidosNoPrazo = metrica.TicketsConcluidosNoPrazo,
+                TicketsConcluidosAtrasados = metrica.TicketsConcluidosAtrasados,
+                TicketsAbertosAtrasados = metrica.TicketsAbertosAtrasados,
+
+                DiasAtrasoAcumulados = metrica.DiasAtrasoAcumulados,
+                DiasSemAtividade = metrica.DiasSemAtividade,
+
+                UltimaAtividade = metrica.UltimaAtividade,
+
+                QualidadeManutencao = metrica.QualidadeManutencao,
+                QualidadeConfiabilidade = metrica.QualidadeConfiabilidade,
+                QualidadeSeguranca = metrica.QualidadeSeguranca,
+
+                IssuesManutencao = metrica.IssuesManutencao,
+                IssuesConfiabilidade = metrica.IssuesConfiabilidade,
+                IssuesSeguranca = metrica.IssuesSeguranca,
+
+                DataUltimaQualidadeSonar = metrica.DataUltimaQualidadeSonar,
+                DataAtualizacao = metrica.DataAtualizacao
+            };
+        }
+
+        public static FuncionarioMetrica ConverterParaDomain(ListarMetricaDto metrica)
+        {
+            return new FuncionarioMetrica
+            {
+                UsuarioId = metrica.UsuarioId,
+                PeriodoInicio = metrica.PeriodoInicio,
+                PeriodoFim = metrica.PeriodoFim,
+                NotaQuantidade = metrica.NotaQuantidade,
+                NotaVelocidade = metrica.NotaVelocidade,
+                QualidadeSonar = metrica.QualidadeSonar,
+
+                TicketsAtribuidos = metrica.TicketsAtribuidos,
+                TicketsConcluidos = metrica.TicketsConcluidos,
+
+                TicketsAltaConcluidos = metrica.TicketsAltaConcluidos,
+                TicketsMediaConcluidos = metrica.TicketsMediaConcluidos,
+                TicketsBaixaConcluidos = metrica.TicketsBaixaConcluidos,
+
+                PontosQuantidade = metrica.PontosQuantidade,
+
+                TicketsComPrazo = metrica.TicketsComPrazo,
+                TicketsConcluidosNoPrazo = metrica.TicketsConcluidosNoPrazo,
+                TicketsConcluidosAtrasados = metrica.TicketsConcluidosAtrasados,
+                TicketsAbertosAtrasados = metrica.TicketsAbertosAtrasados,
+
+                DiasAtrasoAcumulados = metrica.DiasAtrasoAcumulados,
+                DiasSemAtividade = metrica.DiasSemAtividade,
+
+                UltimaAtividade = metrica.UltimaAtividade,
+
+                QualidadeManutencao = metrica.QualidadeManutencao,
+                QualidadeConfiabilidade = metrica.QualidadeConfiabilidade,
+                QualidadeSeguranca = metrica.QualidadeSeguranca,
+
+                IssuesManutencao = metrica.IssuesManutencao,
+                IssuesConfiabilidade = metrica.IssuesConfiabilidade,
+                IssuesSeguranca = metrica.IssuesSeguranca,
+
+                DataUltimaQualidadeSonar = metrica.DataUltimaQualidadeSonar,
+                DataAtualizacao = metrica.DataAtualizacao
             };
         }
     }

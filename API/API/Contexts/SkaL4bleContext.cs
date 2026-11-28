@@ -26,8 +26,6 @@ public partial class SkaL4bleContext : DbContext
 
     public virtual DbSet<FuncionarioMetrica> FuncionarioMetrica { get; set; }
 
-    public virtual DbSet<HistoricoPontuacaoMetrica> HistoricoPontuacaoMetrica { get; set; }
-
     public virtual DbSet<Log_FuncionarioMetrica> Log_FuncionarioMetrica { get; set; }
 
     public virtual DbSet<Projeto> Projeto { get; set; }
@@ -157,33 +155,6 @@ public partial class SkaL4bleContext : DbContext
             entity.HasOne(d => d.Usuario).WithOne(p => p.FuncionarioMetrica)
                 .HasForeignKey<FuncionarioMetrica>(d => d.UsuarioId)
                 .HasConstraintName("FK_FuncionarioMetricaAtual_Usuario");
-        });
-
-        modelBuilder.Entity<HistoricoPontuacaoMetrica>(entity =>
-        {
-            entity.HasKey(e => e.HistoricoId);
-
-            entity.Property(e => e.DataRegistro).HasDefaultValueSql("(getdate())");
-            entity.Property(e => e.IncrementoAnterior).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.Justificativa).IsUnicode(false);
-            entity.Property(e => e.OrigemEvento)
-                .HasMaxLength(50)
-                .IsUnicode(false);
-            entity.Property(e => e.ValorIncremento).HasColumnType("decimal(5, 2)");
-
-            entity.HasOne(d => d.Tecnologia).WithMany(p => p.HistoricoPontuacaoMetrica)
-                .HasForeignKey(d => d.TecnologiaId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_HistPont_Tecnologia");
-
-            entity.HasOne(d => d.TipoMetrica).WithMany(p => p.HistoricoPontuacaoMetrica)
-                .HasForeignKey(d => d.TipoMetricaId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_HistPont_TipoMetrica");
-
-            entity.HasOne(d => d.Usuario).WithMany(p => p.HistoricoPontuacaoMetrica)
-                .HasForeignKey(d => d.UsuarioId)
-                .HasConstraintName("FK_HistPont_Usuario");
         });
 
         modelBuilder.Entity<Log_FuncionarioMetrica>(entity =>

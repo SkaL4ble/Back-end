@@ -32,9 +32,9 @@ namespace API.Repositories
         {
             var query = UsuariosComRelacoes();
 
-            if (filtro.AtuacaoIds.Count > 0)
+            if (filtro.AtuacaoIds?.Count > 0)
             {
-                query = query.Where(u => filtro.AtuacaoIds.Contains(u.AtuacaoId));
+                query = query.Where(u => filtro.AtuacaoIds!.Contains(u.AtuacaoId));
             }
 
             if (filtro.CargoIds?.Count > 0)

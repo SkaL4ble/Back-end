@@ -8,7 +8,6 @@ namespace API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Tech Lead")]
     public class MetricaController : ControllerBase
     {
         private readonly MetricaService _service;
@@ -20,7 +19,7 @@ namespace API.Controllers
         }
 
         [HttpPost("fechar-trimestre")]
-        [Authorize(Roles = "Tech Lead")]
+        //[Authorize(Roles = "Tech Lead")]
         public async Task<IActionResult> FecharTrimestre(
             CancellationToken cancellationToken)
         {
