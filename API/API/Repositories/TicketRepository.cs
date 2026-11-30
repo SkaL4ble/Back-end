@@ -208,7 +208,7 @@ public class TicketRepository : ITicketRepository
             return;
 
         ticket.StatusTicketId = statusTicketId;
-        _context.SaveChangesAsync();
+        _context.SaveChanges();
     }
 
     public void AdicionarColaborador(int ticketId, Guid usuarioId)
