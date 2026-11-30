@@ -89,7 +89,7 @@ public static class MetricaCalculos
     }
 
     public static int CalcularDiasSemAtividade(
-        FuncionarioMetrica metrica,
+        ListarMetricaDto metrica,
         DateTime agora)
     {
         if (!metrica.UltimaAtividade.HasValue)

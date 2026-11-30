@@ -39,7 +39,7 @@ public partial class FuncionarioMetrica
 
     public decimal NotaVelocidade { get; set; }
 
-    public decimal? QualidadeSonar { get; set; }
+    public decimal QualidadeSonar { get; set; }
 
     public decimal? QualidadeManutencao { get; set; }
 

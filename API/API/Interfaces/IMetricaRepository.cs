@@ -5,9 +5,19 @@ namespace API.Interfaces
 {
     public interface IMetricaRepository
     {
+        Task<bool> UsuarioExisteAsync(
+            Guid usuarioId,
+            CancellationToken cancellationToken = default);
+
         Task<FuncionarioMetrica?> ObterAtualAsync(
         Guid usuarioId,
         CancellationToken cancellationToken = default);
+
+        Task<List<Log_FuncionarioMetrica>> ListarHistoricoAsync(
+            Guid usuarioId,
+            DateTime? periodoInicio = null,
+            DateTime? periodoFim = null,
+            CancellationToken cancellationToken = default);
 
         Task<List<FuncionarioMetrica>> ListarAtuaisPorPeriodoAsync(
             DateTime periodoInicio,

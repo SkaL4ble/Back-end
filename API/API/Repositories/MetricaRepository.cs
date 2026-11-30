@@ -1,7 +1,5 @@
-﻿using API.Applications.Conversoes.ConversoesDeDto;
-using API.Contexts;
+﻿using API.Contexts;
 using API.Domains;
-using API.DTOs.ListarMetricaDto;
 using API.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -17,33 +15,55 @@ namespace API.Repositories
             _context = context;
         }
 
+        public async Task<bool> UsuarioExisteAsync(
+            Guid usuarioId,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.Usuario
+                .AsNoTracking()
+                .AnyAsync(
+                    x => x.UsuarioId == usuarioId && x.Ativo,
+                    cancellationToken);
+        }
+
         public async Task<FuncionarioMetrica?> ObterAtualAsync
             (Guid usuarioId, CancellationToken cancellationToken = default)
         {
-                return await _context.FuncionarioMetrica
+            return await _context.FuncionarioMetrica
                 .FirstOrDefaultAsync(
                     x => x.UsuarioId == usuarioId,
                     cancellationToken);
         }
 
-        public async Task<List<ListarMetricaDto>> ObterHistoricoDoFuncionarioAsync(
+        public async Task<List<Log_FuncionarioMetrica>> ListarHistoricoAsync(
             Guid usuarioId,
-            DateTime periodoInicio,
-            DateTime periodoFim,
+            DateTime? periodoInicio = null,
+            DateTime? periodoFim = null,
             CancellationToken cancellationToken = default)
         {
-            var metrica = await _context.Log_FuncionarioMetrica.Where(x =>
-                x.PeriodoInicio > periodoInicio &&
-                x.PeriodoFim < periodoFim &&
-                x.UsuarioId == usuarioId)
-                .OrderBy(x => x.PeriodoInicio)
+            IQueryable<Log_FuncionarioMetrica> query = _context
+                .Log_FuncionarioMetrica
                 .AsNoTracking()
-                .ToListAsync(cancellationToken);
+                .Where(x => x.UsuarioId == usuarioId);
 
-            return metrica.Select(x => ConversaoMetrica.ConverterHistoricoParaDto(x)).ToList();
+            if (periodoInicio.HasValue)
+            {
+                query = query.Where(x => x.PeriodoInicio >= periodoInicio.Value);
+            }
+
+            if (periodoFim.HasValue)
+            {
+                query = query.Where(x => x.PeriodoFim <= periodoFim.Value);
+            }
+
+            return await query
+                .OrderByDescending(x => x.PeriodoInicio)
+                .ThenByDescending(x => x.DataFechamento)
+                .ToListAsync(cancellationToken);
         }
 
-        public async Task<List<FuncionarioMetrica>>ListarAtuaisPorPeriodoAsync(
+        public async Task<List<FuncionarioMetrica>>
+            ListarAtuaisPorPeriodoAsync(
                 DateTime periodoInicio,
                 DateTime periodoFim,
                 CancellationToken cancellationToken = default)

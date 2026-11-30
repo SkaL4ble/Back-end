@@ -8,7 +8,7 @@ namespace API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Tech Lead, Colaborador")]
+
     public class TicketController : ControllerBase
     {
         private readonly TicketService _service;

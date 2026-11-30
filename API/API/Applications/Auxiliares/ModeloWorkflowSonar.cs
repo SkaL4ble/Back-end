@@ -2,7 +2,7 @@
 using API.DTOs.SonarQubeDto.WorkFlowDto;
 using API.Exceptions;
 
-namespace API.Applications.GerarYml;
+namespace API.Applications.Auxiliares;
 
 public static class ModeloWorkflowSonar
 {
