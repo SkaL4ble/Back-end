@@ -2,6 +2,6 @@
 {
     public class CriarAtuacaoDto
     {
-        public string NomeAtuacao { get; set; } = null!;
+        public string? NomeAtuacao { get; set; }
     }
 }

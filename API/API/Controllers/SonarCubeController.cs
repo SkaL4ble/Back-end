@@ -3,12 +3,14 @@ using API.DTOs.SonarQubeDto;
 using API.DTOs.SonarQubeDto.CommitDto;
 using API.DTOs.SonarQubeDto.ListagemDto;
 using API.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize(Roles = "Tech Lead")]
 public class SonarQubeController : ControllerBase
 {
     private readonly ProjetoSonarService _service;
