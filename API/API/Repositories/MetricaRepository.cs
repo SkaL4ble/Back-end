@@ -1,5 +1,7 @@
-﻿using API.Contexts;
+﻿using API.Applications.Conversoes.ConversoesDeDto;
+using API.Contexts;
 using API.Domains;
+using API.DTOs.ListarMetricaDto;
 using API.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -24,8 +26,24 @@ namespace API.Repositories
                     cancellationToken);
         }
 
-        public async Task<List<FuncionarioMetrica>>
-            ListarAtuaisPorPeriodoAsync(
+        public async Task<List<ListarMetricaDto>> ObterHistoricoDoFuncionarioAsync(
+            Guid usuarioId,
+            DateTime periodoInicio,
+            DateTime periodoFim,
+            CancellationToken cancellationToken = default)
+        {
+            var metrica = await _context.Log_FuncionarioMetrica.Where(x =>
+                x.PeriodoInicio > periodoInicio &&
+                x.PeriodoFim < periodoFim &&
+                x.UsuarioId == usuarioId)
+                .OrderBy(x => x.PeriodoInicio)
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+
+            return metrica.Select(x => ConversaoMetrica.ConverterHistoricoParaDto(x)).ToList();
+        }
+
+        public async Task<List<FuncionarioMetrica>>ListarAtuaisPorPeriodoAsync(
                 DateTime periodoInicio,
                 DateTime periodoFim,
                 CancellationToken cancellationToken = default)
