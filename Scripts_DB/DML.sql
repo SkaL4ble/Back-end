@@ -15,10 +15,22 @@ FROM (VALUES ('Tech Lead'), ('Colaborador')) v(Nome)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.TipoUsuario t WHERE t.CodigoTipoUsuario = v.Nome);
 
 -- __________________________________Atuacao______________________________________
+-- __________________________________Atuacao______________________________________
 INSERT INTO dbo.Atuacao (NomeAtuacao)
 SELECT v.Nome
-FROM (VALUES ('Backend'), ('Frontend'), ('Fullstack')) v(Nome)
-WHERE NOT EXISTS (SELECT 1 FROM dbo.Atuacao a WHERE a.NomeAtuacao = v.Nome);
+FROM (VALUES
+    ('Backend'),
+    ('Frontend'),
+    ('Fullstack'),
+    ('Docker'),
+    ('Data Engineering'),
+    ('Cybersecurity')
+) v(Nome)
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM dbo.Atuacao a
+    WHERE a.NomeAtuacao = v.Nome
+);
 
 -- __________________________________Cargo________________________________________
 INSERT INTO dbo.Cargo (NomeCargo)
@@ -29,8 +41,22 @@ WHERE NOT EXISTS (SELECT 1 FROM dbo.Cargo c WHERE c.NomeCargo = v.Nome);
 -- __________________________________TipoTicket___________________________________
 INSERT INTO dbo.TipoTicket (NomeTipoTicket)
 SELECT v.Nome
-FROM (VALUES ('Alta Prioridade'), ('Media Prioridade'), ('Baixa Prioridade')) v(Nome)
-WHERE NOT EXISTS (SELECT 1 FROM dbo.TipoTicket t WHERE t.NomeTipoTicket = v.Nome);
+FROM (VALUES
+    ('Backend'),
+    ('Frontend'),
+    ('Fullstack'),
+    ('Docker'),
+    ('Banco de Dados'),
+    ('Alta Prioridade'),
+    ('Media Prioridade'),
+    ('Baixa Prioridade')
+) v(Nome)
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM dbo.TipoTicket t
+    WHERE t.NomeTipoTicket = v.Nome
+);
+GO
 
 -- __________________________________StatusTicket_________________________________
 INSERT INTO dbo.StatusTicket (NomeStatusTicket)
@@ -508,35 +534,6 @@ WHERE m.N < 6
   AND NOT EXISTS (
     SELECT 1 FROM dbo.Log_FuncionarioMetrica l
     WHERE l.UsuarioId = m.UsuarioId AND l.PeriodoInicio = m.PeriodoInicio AND l.PeriodoFim = m.PeriodoFim);
-
--- Atual: trimestre em andamento (N = 6), 1 linha por colaborador (PK = UsuarioId)
-INSERT INTO dbo.FuncionarioMetrica
-    (UsuarioId, PeriodoInicio, PeriodoFim,
-     TicketsAtribuidos, TicketsConcluidos,
-     TicketsAltaConcluidos, TicketsMediaConcluidos, TicketsBaixaConcluidos,
-     PontosQuantidade, NotaQuantidade,
-     TicketsComPrazo, TicketsConcluidosNoPrazo, TicketsConcluidosAtrasados, TicketsAbertosAtrasados,
-     DiasAtrasoAcumulados, DiasSemAtividade, NotaVelocidade,
-     QualidadeSonar, QualidadeManutencao, QualidadeConfiabilidade, QualidadeSeguranca,
-     IssuesManutencao, IssuesConfiabilidade, IssuesSeguranca,
-     DataUltimaQualidadeSonar, UltimaAtividade)
-SELECT m.UsuarioId, m.PeriodoInicio, m.PeriodoFim,
-       m.TicketsAtribuidos, m.TicketsConcluidos,
-       m.TicketsAltaConcluidos, m.TicketsMediaConcluidos, m.TicketsBaixaConcluidos,
-       m.PontosQuantidade, m.NotaQuantidade,
-       m.TicketsComPrazo, m.TicketsConcluidosNoPrazo, m.TicketsConcluidosAtrasados, m.TicketsAbertosAtrasados,
-       m.DiasAtrasoAcumulados, m.DiasSemAtividade, m.NotaVelocidade,
-       m.QualidadeSonar, m.QualidadeManutencao, m.QualidadeConfiabilidade, m.QualidadeSeguranca,
-       m.IssuesManutencao, m.IssuesConfiabilidade, m.IssuesSeguranca,
-       DATEADD(DAY, -2, SYSUTCDATETIME()),
-       CAST(DATEADD(DAY, -m.DiasSemAtividade, CAST(SYSUTCDATETIME() AS DATE)) AS DATETIME2)
-FROM #Metricas m
-WHERE m.N = 6
-  AND NOT EXISTS (SELECT 1 FROM dbo.FuncionarioMetrica f WHERE f.UsuarioId = m.UsuarioId);
-GO
-
-USE SkaL4ble;
-GO
 
 INSERT INTO dbo.FuncionarioMetrica
 (

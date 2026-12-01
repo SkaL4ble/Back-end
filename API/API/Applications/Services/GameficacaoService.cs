@@ -176,7 +176,6 @@ public class GameficacaoService
             CalcularPontuacaoTicket(
                 ticket));
     }
-
  
 
     // ================================ FUNÇÕES ================================
