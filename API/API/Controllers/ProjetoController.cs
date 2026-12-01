@@ -48,7 +48,8 @@ namespace API.Controllers
         /// <response code="201">Projeto criado com sucesso</response>
         /// <response code="400">Dados inválidos ou projeto já existente</response>
         [HttpPost]
-        [Authorize(Roles = "Tech Lead")]
+        [Consumes("multipart/form-data")]
+        //[Authorize(Roles = "Tech Lead")]
         public async Task<IActionResult> Adicionar([FromBody] CriarProjetoDto dto)
         {
             try
