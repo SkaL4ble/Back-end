@@ -23,7 +23,6 @@ namespace API.Controllers
         /// <returns>Todos os tipos de ticket cadastrados</returns>
         /// <response code="200">Retorna todos os tipos de ticket do banco</response>
         [HttpGet]
-        [Authorize(Roles = "Tech Lead, Colaborador")]
         public ActionResult<List<ListarTipoTicketDto>> Listar()
         {
             return Ok(_service.ListarTiposTicket());

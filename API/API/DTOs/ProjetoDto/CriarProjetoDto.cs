@@ -10,6 +10,7 @@
         public int StatusId { get; set; } = 1;
         public int TipoId { get; set; }
         public DateTime? Prazo { get; set; }
-        public List<Guid> UsuariosId { get; set; } = new List<Guid>();
+        public List<int> TecnologiasIds { get; set; } = new List<int>();
+        public List<Guid?> UsuariosId { get; set; } = null;
     }
 }

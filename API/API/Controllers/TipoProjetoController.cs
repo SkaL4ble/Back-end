@@ -23,7 +23,6 @@ namespace API.Controllers
         /// <returns>Todos os tipos de projeto cadastrados</returns>
         /// <response code="200">Retorna todos os tipos de projeto do banco</response>
         [HttpGet]
-        [Authorize(Roles = "Tech Lead")]
         public ActionResult<List<ListarTipoProjetoDto>> Listar()
         {
             return Ok(_service.ListarTiposProjeto());

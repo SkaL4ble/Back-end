@@ -23,7 +23,6 @@ namespace API.Controllers
         /// <returns>Todas as tecnologias cadastradas</returns>
         /// <response code="200">Retorna todas as tecnologias do banco</response>
         [HttpGet]
-        [Authorize(Roles = "Tech Lead")]
         public ActionResult<List<ListarTecnologiaDto>> Listar()
         {
             return Ok(_service.ListarTecnologias());

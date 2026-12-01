@@ -50,11 +50,12 @@ namespace API.Controllers
         [HttpPost]
         [Consumes("multipart/form-data")]
         //[Authorize(Roles = "Tech Lead")]
-        public async Task<IActionResult> Adicionar([FromBody] CriarProjetoDto dto)
+        public async Task<IActionResult> Adicionar([FromForm] CriarProjetoDto dto)
         {
             try
             {
                 var autorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
                 await _service.AdicionarProjeto(dto, autorId);
                 return StatusCode(StatusCodes.Status201Created);
             }

@@ -24,6 +24,7 @@ public class ProjetoRepository : IProjetoRepository
             .Include(p => p.TipoProjeto)
             .Include(p => p.StatusProjeto)
             .Include(p => p.Usuario)
+            .Include(p => p.ProjetoTecnologia)
             .FirstOrDefault(p => p.ProjetoId == id && p.Ativo);
     }
 
@@ -126,10 +127,6 @@ public class ProjetoRepository : IProjetoRepository
 
     // ================================ VALIDAÇÕES =================================
 
-    public bool UsuarioExiste(Guid id)
-    {
-        return _context.Usuario.Any(u => u.UsuarioId == id);
-    }
     public bool NomeProjetoExiste(string nome, Guid? idIgnorado = null)
     {
         return _context.Projeto.Any(p =>
@@ -141,13 +138,13 @@ public class ProjetoRepository : IProjetoRepository
     public bool LinkRepositorioExiste(string linkRepositorio, Guid? idIgnorado = null)
     {
         return _context.Projeto.Any(p =>
-            p.Ativo &&
             p.LinkRepositorio == linkRepositorio &&
             (!idIgnorado.HasValue || p.ProjetoId != idIgnorado.Value));
     }
 
-    public void AtualizarColaboradores(Guid projetoId, IEnumerable<Guid> usuariosIds)
+    public void AtualizarColaboradores(Guid projetoId, IEnumerable<Guid?> usuariosIds)
     {
+
         var projeto = _context.Projeto
             .Include(p => p.Usuario)
             .FirstOrDefault(p => p.ProjetoId == projetoId && p.Ativo)

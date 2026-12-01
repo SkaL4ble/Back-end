@@ -19,7 +19,6 @@ public interface IProjetoRepository
 
     // ================================ VALIDAÇÕES =================================
     bool NomeProjetoExiste(string nome, Guid? idIgnorado = null);
-    bool UsuarioExiste(Guid id);
     bool LinkRepositorioExiste(string linkRepositorio, Guid? idIgnorado = null);
     bool UsuarioEstaAssociadoAoProjetoPorNome(Guid usuarioId, string nomeProjeto);
     bool UsuarioEstaAssociadoAoProjeto(Guid usuarioId, Guid projetoId);
@@ -27,7 +26,7 @@ public interface IProjetoRepository
     bool ProjetoPossuiColaboradores(Guid projetoId);
 
     // ================================ FUNCOES =================================
-    void AtualizarColaboradores(Guid projetoId, IEnumerable<Guid> usuariosIds);
+    void AtualizarColaboradores(Guid projetoId, IEnumerable<Guid?> usuariosIds);
     string? ObterLinkRepositorioPorId(Guid id);
     void AssociarUsuarioAoProjeto(Guid usuarioId, Guid projetoId);
     void DesassociarUsuarioDoProjeto(Guid usuarioId, Guid projetoId);

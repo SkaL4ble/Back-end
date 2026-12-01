@@ -48,11 +48,10 @@ public class ProjetoService
             ?? throw new DomainException("Projeto não encontrado");
     }
 
-    private void ValidarProjeto(CriarProjetoDto dto, Guid? idIgnorado = null, Guid? autorId = null)
+    private void ValidarProjeto(CriarProjetoDto dto, Guid? autorId, Guid? projetoId = null)
     {
         if (dto is null)
             throw new DomainException("Informe os dados do projeto");
-        dto.UsuariosId ??= [];
         dto.Nome = _validacoes.NormalizarNome(dto.Nome);
         dto.LinkRepositorio = NormalizarLink(dto.LinkRepositorio);
 
@@ -60,17 +59,25 @@ public class ProjetoService
         _validacoes.ValidarStatusProjeto(dto.StatusId);
         _validacoes.ValidarTipoProjeto(dto.TipoId);
 
-        if (_repository.NomeProjetoExiste(dto.Nome, idIgnorado))
+        if (_repository.NomeProjetoExiste(dto.Nome, projetoId))
             throw new DomainException("Projeto já existe");
 
-        if (_repository.LinkRepositorioExiste(dto.LinkRepositorio, idIgnorado))
-            throw new DomainException("Link de repositório já existe");
-
-
-        foreach (var usuarioId in dto.UsuariosId.Distinct())
+        if (dto.TecnologiasIds.Count() > 0)
         {
-            if (usuarioId == Guid.Empty || !_repository.UsuarioExiste(usuarioId))
-                throw new DomainException("Um dos usuários informados não foi encontrado ou está inativo");
+            foreach (var tecnologiaId in dto.TecnologiasIds.Distinct())
+            {
+                _validacoes.ValidarTecnologia(tecnologiaId);
+            }
+        }
+
+        if (dto.UsuariosId.Count > 0)
+        {
+            foreach (var usuarioId in dto.UsuariosId.Distinct())
+            {
+                if (usuarioId == Guid.Empty)
+                    throw new DomainException("Um dos usuários informados não foi encontrado ou está inativo");
+                _validacoes.ValidarUsuario(usuarioId);
+            }
         }
     }
 
@@ -92,11 +99,20 @@ public class ProjetoService
     {
         if (dto is null)
             throw new DomainException("Informe os dados do projeto");
-        ValidarProjeto(dto);
+
+        if(autorId == Guid.Empty)
+            throw new DomainException("Usuario nao autenticado");
+
+        //ValidarProjeto(dto, autorId);
         var projetoId = Guid.NewGuid();
 
+        if (dto.LinkRepositorio != null && _repository.LinkRepositorioExiste(dto.LinkRepositorio, projetoId))
+            throw new DomainException("Link de repositório já existe");
         _repository.CadastrarProjeto(ConversaoProjeto.ConverterParaDomain(dto, projetoId, autorId));
-        _repository.AtualizarColaboradores(projetoId, dto.UsuariosId);
+
+        if(dto.UsuariosId.Count > 0)
+            _repository.AtualizarColaboradores(projetoId, dto.UsuariosId);
+
         await _sonarService.CriarProjetoSonarJuntoAProjeto(ConversaoProjeto.ConverterParaDomain(dto, projetoId, autorId), dto.WorkflowId);
 
     }
@@ -105,7 +121,7 @@ public class ProjetoService
     {
         _ = BuscarOuFalhar(id);
         ValidarProjeto(dto, id);
-        _repository.AtualizarProjeto(id, ConversaoProjeto.ConverterParaDomain(dto, id, autorId));
+        _repository.AtualizarProjeto(id, ConversaoProjeto.ConverterParaDomain(dto, autorId, id));
         _repository.AtualizarColaboradores(id, dto.UsuariosId);
     }
 
@@ -153,8 +169,7 @@ public class ProjetoService
     {
         _ = BuscarOuFalhar(projetoId);
 
-        if (!_repository.UsuarioExiste(usuarioId))
-            throw new DomainException("Usuário não encontrado ou inativo");
+        _validacoes.ValidarUsuario(usuarioId);
 
         if (_repository.UsuarioEstaAssociadoAoProjeto(usuarioId, projetoId))
             throw new DomainException("Usuário já associado ao projeto");
