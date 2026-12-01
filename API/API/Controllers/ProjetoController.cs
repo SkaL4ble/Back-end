@@ -76,7 +76,8 @@ namespace API.Controllers
         {
             try
             {
-                _service.Atualizar(id, dto);
+                var autorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+                _service.Atualizar(id, dto, autorId);
                 return NoContent();
             }
             catch (DomainException ex)

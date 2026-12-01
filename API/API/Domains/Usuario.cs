@@ -31,9 +31,9 @@ public partial class Usuario
 
     public virtual ICollection<ConsolidadoMetricaTecnologia> ConsolidadoMetricaTecnologia { get; set; } = new List<ConsolidadoMetricaTecnologia>();
 
-    public virtual FuncionarioGamificacao? FuncionarioGamificacao { get; set; }
-
     public virtual FuncionarioMetrica? FuncionarioMetrica { get; set; }
+
+    public virtual ICollection<HistoricoPontuacaoMetrica> HistoricoPontuacaoMetrica { get; set; } = new List<HistoricoPontuacaoMetrica>();
 
     public virtual ICollection<Log_FuncionarioMetrica> Log_FuncionarioMetrica { get; set; } = new List<Log_FuncionarioMetrica>();
 

@@ -204,17 +204,22 @@ public class ProjetoSonarService
     }
 
     public async Task<List<IssueSonarDto>> ListarIssuesAsync(Guid id) =>
-        await _sonar.ListarIssuesAsync(BuscarOuFalharSonar(id).ChaveSonar);
-    public async Task<List<IssueSonarDto>>
-    ListarIssuesPorUsuarioAsync(Guid usuarioId)
+       await _sonar.ListarIssuesAsync(BuscarOuFalharSonar(id).ChaveSonar);
+
+    public async Task<List<IssueSonarDto>> ListarIssuesPorUsuarioAsync(Guid usuarioId)
     {
         var usuario = _usuarioService.BuscarPorId(usuarioId);
-        var emailFuncionario = usuario.EmailPessoal?.Trim();
 
-        if (string.IsNullOrWhiteSpace(emailFuncionario))
+        var emailsGit = (usuario.EmailsGit ?? Enumerable.Empty<string>())
+            .Where(email => !string.IsNullOrWhiteSpace(email))
+            .Select(email => email.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (emailsGit.Count == 0)
         {
             throw new DomainException(
-                "O funcionário não possui e-mail cadastrado");
+                "O funcionário não possui e-mail git cadastrado");
         }
 
         var idsProjetos = _repository.ListarIdsPorUsuario(usuarioId);
@@ -225,33 +230,28 @@ public class ProjetoSonarService
                 "O funcionário não está cadastrado em nenhum projeto");
         }
 
+        var chavesSonar = idsProjetos
+            .SelectMany(projetoId => _repository.ListarChavesSonarPorProjeto(projetoId))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         var issuesDoFuncionario = new List<IssueSonarDto>();
 
-        foreach (var projetoId in idsProjetos)
+        foreach (var chaveSonar in chavesSonar)
         {
-            var chavesSonar =
-                _repository.ListarChavesSonarPorProjeto(projetoId);
-
-            foreach (var chaveSonar in chavesSonar)
+            foreach (var email in emailsGit)
             {
-                var issues =
-                    await _sonar.ListarIssuesPorFuncionarioAsync(
-                        chaveSonar,
-                        emailFuncionario);
-
+                var issues = await _sonar.ListarIssuesPorFuncionarioAsync(chaveSonar, email);
                 issuesDoFuncionario.AddRange(issues);
             }
         }
 
-        var issuesUnicas = issuesDoFuncionario
-            .GroupBy(
-                issue => issue.Chave,
-                StringComparer.OrdinalIgnoreCase)
+        // A mesma issue pode aparecer por mais de um e-mail (autor e committer)
+        return issuesDoFuncionario
+            .GroupBy(issue => issue.Chave, StringComparer.OrdinalIgnoreCase)
             .Select(grupo => grupo.First())
             .OrderBy(issue => issue.DataCriacao)
             .ToList();
-
-        return issuesUnicas;
     }
 
     // ============================== METRICAS ================================

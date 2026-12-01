@@ -222,7 +222,7 @@ public class GameficacaoService
                 ExperienciaTotal =
                     0,
 
-                NivelGeral =
+                Nivel =
                     0,
 
                 DataAtualizacao =
@@ -247,7 +247,7 @@ public class GameficacaoService
 
         if (tiposTicket.Count == 0)
         {
-            gameficacao.NivelGeral = 0;
+            gameficacao.Nivel = 0;
             return;
         }
 
@@ -255,7 +255,7 @@ public class GameficacaoService
             tiposTicket.Average(
                 x => x.NivelTipoTicket);
 
-        gameficacao.NivelGeral =
+        gameficacao.Nivel =
             Math.Clamp(
                 (int)Math.Round(
                     media,

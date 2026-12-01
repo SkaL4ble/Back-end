@@ -142,15 +142,15 @@ FROM #Colaboradores c
 WHERE c.Ordem IN (1, 3, 5)
   AND NOT EXISTS (SELECT 1 FROM dbo.UsuarioEmailGit e WHERE e.EmailGit = REPLACE(c.EmailGit, '.git@', '.alt@'));
 
--- _____________________________FuncionarioGamificacao___________________________
-INSERT INTO dbo.FuncionarioGamificacao (UsuarioId, ExperienciaTotal, Nivel)
+-- _____________________________UsuarioGameficacao_______________________________
+INSERT INTO dbo.UsuarioGameficacao (UsuarioId, ExperienciaTotal, Nivel)
 SELECT x.UsuarioId, x.Experiencia,
        CASE WHEN 1 + x.Experiencia / 100 > 10 THEN 10 ELSE 1 + x.Experiencia / 100 END
 FROM (
     SELECT c.UsuarioId, c.Perfil * 120 + c.Ordem * 15 AS Experiencia
     FROM #Colaboradores c
 ) x
-WHERE NOT EXISTS (SELECT 1 FROM dbo.FuncionarioGamificacao g WHERE g.UsuarioId = x.UsuarioId);
+WHERE NOT EXISTS (SELECT 1 FROM dbo.UsuarioGameficacao g WHERE g.UsuarioId = x.UsuarioId);
 
 -- ______________________________UsuarioIdeToken_________________________________
 -- O hash e apenas ilustrativo (SHA-256 de um texto fixo)
@@ -252,6 +252,24 @@ FROM (
 WHERE NOT EXISTS (
     SELECT 1 FROM dbo.TecnologiaUsuario tu
     WHERE tu.UsuarioId = x.UsuarioId AND tu.TecnologiaId = x.TecnologiaId);
+
+-- ______________________________TipoTicketUsuario_______________________________
+INSERT INTO dbo.TipoTicketUsuario (UsuarioId, TipoTicketId, AfinidadeMedia, ExperienciaTipoTicket, NivelTipoTicket, NumeroAtribuicoes, ValorAtribuicoes)
+SELECT x.UsuarioId, x.TipoTicketId, x.Afinidade, x.Experiencia,
+       CASE WHEN 1 + x.Experiencia / 100 > 10 THEN 10 ELSE 1 + x.Experiencia / 100 END,
+       x.Numero,
+       CAST(x.Numero * x.Afinidade AS DECIMAL(18,2))
+FROM (
+    SELECT c.UsuarioId, tt.TipoTicketId,
+           CAST(40 + c.Perfil * 10 + ABS(CHECKSUM(c.UsuarioId, tt.TipoTicketId) % 10) AS DECIMAL(5,2)) AS Afinidade,
+           c.Perfil * 80 + ABS(CHECKSUM(tt.TipoTicketId, c.UsuarioId) % 50) AS Experiencia,
+           c.Perfil * 2 + ABS(CHECKSUM(c.UsuarioId, tt.TipoTicketId, 1) % 4) AS Numero
+    FROM #Colaboradores c
+    CROSS JOIN dbo.TipoTicket tt
+) x
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.TipoTicketUsuario ttu
+    WHERE ttu.UsuarioId = x.UsuarioId AND ttu.TipoTicketId = x.TipoTicketId);
 
 -- ___________________________UsuarioProjetoTecnologia___________________________
 INSERT INTO dbo.UsuarioProjetoTecnologia (ProjetoId, UsuarioId, TecnologiaId, LinhasAdicionadas, PontuacaoProjeto)
@@ -522,7 +540,8 @@ GO
 -- =============================================================================
 SELECT 'Usuario'                        AS Tabela, COUNT(*) AS Linhas FROM dbo.Usuario
 UNION ALL SELECT 'UsuarioEmailGit',                COUNT(*) FROM dbo.UsuarioEmailGit
-UNION ALL SELECT 'FuncionarioGamificacao',         COUNT(*) FROM dbo.FuncionarioGamificacao
+UNION ALL SELECT 'UsuarioGameficacao',             COUNT(*) FROM dbo.UsuarioGameficacao
+UNION ALL SELECT 'TipoTicketUsuario',              COUNT(*) FROM dbo.TipoTicketUsuario
 UNION ALL SELECT 'FuncionarioMetrica',             COUNT(*) FROM dbo.FuncionarioMetrica
 UNION ALL SELECT 'Log_FuncionarioMetrica',         COUNT(*) FROM dbo.Log_FuncionarioMetrica
 UNION ALL SELECT 'HistoricoPontuacaoMetrica',      COUNT(*) FROM dbo.HistoricoPontuacaoMetrica

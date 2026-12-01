@@ -38,7 +38,7 @@ public static class ConversaoProjeto
         };
     }
 
-    public static Projeto ConverterParaDomain(CriarProjetoDto dto, Guid projetoId)
+    public static Projeto ConverterParaDomain(CriarProjetoDto dto, Guid projetoId, Guid autorId)
     {
         return new Projeto
         {
@@ -46,7 +46,7 @@ public static class ConversaoProjeto
             NomeProjeto = dto.Nome!.Trim(),
             Descricao = string.IsNullOrWhiteSpace(dto.Descricao) ? null : dto.Descricao.Trim(),
             LinkRepositorio = dto.LinkRepositorio!.Trim(),
-            Autor = dto.AutorId,
+            Autor = autorId,
             StatusProjetoId = dto.StatusId,
             TipoProjetoId = dto.TipoId,
             Prazo = dto.Prazo,

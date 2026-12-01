@@ -259,10 +259,10 @@ public class TicketService
         filtro ??= new FiltroTicketForaOuDentro();
         if (DentroDoPrazo)
         {
-        if (filtro.ProjetoId != Guid.Empty) _validacoes.ValidarProjeto(filtro.ProjetoId);
-        if (filtro.UsuarioId != Guid.Empty) _validacoes.ValidarUsuario(filtro.UsuarioId);
+            if (filtro.ProjetoId != Guid.Empty) _validacoes.ValidarProjeto(filtro.ProjetoId);
+            if (filtro.UsuarioId != Guid.Empty) _validacoes.ValidarUsuario(filtro.UsuarioId);
 
-        return ParaDtos(_repository.ListarTicketsDentroDoPrazo(filtro));
+            return ParaDtos(_repository.ListarTicketsDentroDoPrazo(filtro));
         }
         else
         {

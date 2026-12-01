@@ -9,7 +9,7 @@ public partial class UsuarioGameficacao
 
     public int ExperienciaTotal { get; set; }
 
-    public int NivelGeral { get; set; }
+    public int Nivel { get; set; }
 
     public DateTime DataAtualizacao { get; set; }
 
