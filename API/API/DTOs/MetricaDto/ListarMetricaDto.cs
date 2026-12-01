@@ -6,12 +6,12 @@ namespace API.DTOs.ListarMetricaDto
     {
         public Guid UsuarioId { get; set; }
 
-        public DateTime PeriodoInicio { get; set; }
-        public DateTime PeriodoFim { get; set; }
         public decimal NotaQuantidade { get; set; }
         public decimal NotaVelocidade { get; set; }
-
         public decimal QualidadeSonar { get; set; }
+        public DateTime PeriodoInicio { get; set; }
+        public DateTime PeriodoFim { get; set; }
+
 
         public int TicketsAtribuidos { get; set; }
         public int TicketsConcluidos { get; set; }

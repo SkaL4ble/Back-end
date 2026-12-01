@@ -21,5 +21,14 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesTipo
                 NomeTipoTicket = tipoTicketDto.NomeTipoTicket
             };
         }
+
+        public static TipoTicket ConverterParaDomain(ListarTipoTicketDto tipoTicketDto)
+        {
+            return new TipoTicket
+            {
+                TipoTicketId = tipoTicketDto.TipoTicketId,
+                NomeTipoTicket = tipoTicketDto.NomeTipoTicket
+            };
+        }
     }
 }

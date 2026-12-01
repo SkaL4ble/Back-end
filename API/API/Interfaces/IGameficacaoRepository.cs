@@ -9,7 +9,7 @@ public interface IGameficacaoRepository
 
     UsuarioGameficacao? ObterPorUsuarioId(Guid usuarioId);
 
-    List<TipoTicketUsuario>ListarTiposTicketPorUsuarioId(Guid usuarioId);
+    List<TipoTicketUsuario> ListarTiposTicketPorUsuarioId(Guid usuarioId);
 
     TipoTicketUsuario? ObterTipoTicketDoUsuario(Guid usuarioId, int tipoTicketId);
 

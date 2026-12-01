@@ -28,7 +28,6 @@ CREATE TABLE TipoUsuario (
 );
 GO
 
-
 CREATE TABLE Cargo (
     CargoId INT IDENTITY(1,1) NOT NULL,
     NomeCargo VARCHAR(30) NOT NULL,
@@ -95,8 +94,9 @@ GO
 
 CREATE TABLE AptoEnsinar (
     AptoEnsinarId INT IDENTITY(1,1) NOT NULL,
-    BIT 
-)
+    Apto BIT NOT NULL DEFAULT 0
+);
+GO
 
 -- =============================================================================
 -- TABELAS PRINCIPAIS
@@ -134,34 +134,34 @@ CREATE TABLE Usuario (
 );
 GO
 
-CREATE TABLE FuncionarioGamificacao
+CREATE TABLE UsuarioGameficacao
 (
     UsuarioId UNIQUEIDENTIFIER NOT NULL,
 
     ExperienciaTotal INT NOT NULL
-        CONSTRAINT DF_FuncionarioGamificacao_Experiencia
+        CONSTRAINT DF_UsuarioGameficacao_Experiencia
         DEFAULT 0,
 
     Nivel INT NOT NULL
-        CONSTRAINT DF_FuncionarioGamificacao_Nivel
+        CONSTRAINT DF_UsuarioGameficacao_Nivel
         DEFAULT 1,
 
     DataAtualizacao DATETIME2 NOT NULL
-        CONSTRAINT DF_FuncionarioGamificacao_Data
+        CONSTRAINT DF_UsuarioGameficacao_Data
         DEFAULT SYSUTCDATETIME(),
 
-    CONSTRAINT PK_FuncionarioGamificacao
+    CONSTRAINT PK_UsuarioGameficacao
         PRIMARY KEY (UsuarioId),
 
-    CONSTRAINT FK_FuncionarioGamificacao_Usuario
+    CONSTRAINT FK_UsuarioGameficacao_Usuario
         FOREIGN KEY (UsuarioId)
         REFERENCES Usuario(UsuarioId)
         ON DELETE CASCADE,
 
-    CONSTRAINT CK_FuncionarioGamificacao_Experiencia
+    CONSTRAINT CK_UsuarioGameficacao_Experiencia
         CHECK (ExperienciaTotal >= 0),
 
-    CONSTRAINT CK_FuncionarioGamificacao_Nivel
+    CONSTRAINT CK_UsuarioGameficacao_Nivel
         CHECK (Nivel BETWEEN 1 AND 10)
 );
 GO
@@ -256,7 +256,7 @@ CREATE TABLE Ticket (
 );
 GO
 
---Metricas de cada funcionario
+-- Metricas de cada funcionario
 CREATE TABLE FuncionarioMetrica
 (
     UsuarioId UNIQUEIDENTIFIER NOT NULL,
@@ -540,6 +540,62 @@ CREATE TABLE TecnologiaUsuario
 );
 GO
 
+CREATE TABLE TipoTicketUsuario
+(
+    UsuarioId UNIQUEIDENTIFIER NOT NULL,
+    TipoTicketId INT NOT NULL,
+
+    AfinidadeMedia DECIMAL(5,2) NOT NULL
+        CONSTRAINT DF_TipoTicketUsuario_Afinidade
+        DEFAULT 0,
+
+    ExperienciaTipoTicket INT NOT NULL
+        CONSTRAINT DF_TipoTicketUsuario_Experiencia
+        DEFAULT 0,
+
+    NivelTipoTicket INT NOT NULL
+        CONSTRAINT DF_TipoTicketUsuario_Nivel
+        DEFAULT 1,
+
+    NumeroAtribuicoes INT NOT NULL
+        CONSTRAINT DF_TipoTicketUsuario_Numero
+        DEFAULT 0,
+
+    ValorAtribuicoes DECIMAL(18,2) NOT NULL
+        CONSTRAINT DF_TipoTicketUsuario_Valor
+        DEFAULT 0,
+
+    DataAtualizacao DATETIME2 NOT NULL
+        CONSTRAINT DF_TipoTicketUsuario_Data
+        DEFAULT SYSUTCDATETIME(),
+
+    CONSTRAINT PK_TipoTicketUsuario
+        PRIMARY KEY (UsuarioId, TipoTicketId),
+
+    CONSTRAINT FK_TipoTicketUsuario_Usuario
+        FOREIGN KEY (UsuarioId)
+        REFERENCES Usuario(UsuarioId)
+        ON DELETE CASCADE,
+
+    CONSTRAINT FK_TipoTicketUsuario_TipoTicket
+        FOREIGN KEY (TipoTicketId)
+        REFERENCES TipoTicket(TipoTicketId)
+        ON DELETE CASCADE,
+
+    CONSTRAINT CK_TipoTicketUsuario_Afinidade
+        CHECK (AfinidadeMedia >= 0 AND AfinidadeMedia <= 100),
+
+    CONSTRAINT CK_TipoTicketUsuario_Experiencia
+        CHECK (ExperienciaTipoTicket >= 0),
+
+    CONSTRAINT CK_TipoTicketUsuario_Nivel
+        CHECK (NivelTipoTicket BETWEEN 1 AND 10),
+
+    CONSTRAINT CK_TipoTicketUsuario_Atribuicoes
+        CHECK (NumeroAtribuicoes >= 0 AND ValorAtribuicoes >= 0)
+);
+GO
+
 CREATE TABLE ProjetoUsuario (
     ProjetoId UNIQUEIDENTIFIER NOT NULL,
     UsuarioId UNIQUEIDENTIFIER NOT NULL,
@@ -606,6 +662,101 @@ CREATE TABLE UsuarioProjetoTecnologia
 
     CONSTRAINT CK_UsuarioProjetoTecnologia_Pontuacao
         CHECK (PontuacaoProjeto >= 0 AND PontuacaoProjeto <= 100)
+);
+GO
+
+-- =============================================================================
+-- TRILHAS DE TREINAMENTO
+-- =============================================================================
+
+CREATE TABLE TrilhaTreinamento
+(
+    TrilhaTreinamentoId INT IDENTITY(1,1) NOT NULL,
+    NomeTrilha VARCHAR(100) NOT NULL,
+    Descricao VARCHAR(MAX) NULL,
+
+    NivelInicial INT NOT NULL
+        CONSTRAINT DF_TrilhaTreinamento_NivelInicial
+        DEFAULT 1,
+
+    NivelFinal INT NOT NULL
+        CONSTRAINT DF_TrilhaTreinamento_NivelFinal
+        DEFAULT 10,
+
+    Ativa BIT NOT NULL
+        CONSTRAINT DF_TrilhaTreinamento_Ativa
+        DEFAULT 1,
+
+    CONSTRAINT PK_TrilhaTreinamento
+        PRIMARY KEY (TrilhaTreinamentoId),
+
+    CONSTRAINT UQ_TrilhaTreinamento_Nome
+        UNIQUE (NomeTrilha),
+
+    CONSTRAINT CK_TrilhaTreinamento_Niveis
+        CHECK (NivelInicial BETWEEN 1 AND 10 AND NivelFinal BETWEEN 1 AND 10 AND NivelFinal >= NivelInicial)
+);
+GO
+
+CREATE TABLE TrilhaTreinamentoTecnologia
+(
+    TrilhaTreinamentoId INT NOT NULL,
+    TecnologiaId INT NOT NULL,
+
+    Ordem INT NOT NULL
+        CONSTRAINT DF_TrilhaTreinamentoTecnologia_Ordem
+        DEFAULT 1,
+
+    Obrigatoria BIT NOT NULL
+        CONSTRAINT DF_TrilhaTreinamentoTecnologia_Obrigatoria
+        DEFAULT 1,
+
+    CONSTRAINT PK_TrilhaTreinamentoTecnologia
+        PRIMARY KEY (TrilhaTreinamentoId, TecnologiaId),
+
+    CONSTRAINT FK_TrilhaTreinamentoTecnologia_TrilhaTreinamento
+        FOREIGN KEY (TrilhaTreinamentoId)
+        REFERENCES TrilhaTreinamento(TrilhaTreinamentoId)
+        ON DELETE CASCADE,
+
+    CONSTRAINT FK_TrilhaTreinamentoTecnologia_Tecnologia
+        FOREIGN KEY (TecnologiaId)
+        REFERENCES Tecnologia(TecnologiaId)
+        ON DELETE CASCADE,
+
+    CONSTRAINT CK_TrilhaTreinamentoTecnologia_Ordem
+        CHECK (Ordem >= 1)
+);
+GO
+
+CREATE TABLE TrilhaTreinamentoTipoTicket
+(
+    TrilhaTreinamentoId INT NOT NULL,
+    TipoTicketId INT NOT NULL,
+
+    Ordem INT NOT NULL
+        CONSTRAINT DF_TrilhaTreinamentoTipoTicket_Ordem
+        DEFAULT 1,
+
+    Obrigatoria BIT NOT NULL
+        CONSTRAINT DF_TrilhaTreinamentoTipoTicket_Obrigatoria
+        DEFAULT 1,
+
+    CONSTRAINT PK_TrilhaTreinamentoTipoTicket
+        PRIMARY KEY (TrilhaTreinamentoId, TipoTicketId),
+
+    CONSTRAINT FK_TrilhaTreinamentoTipoTicket_TrilhaTreinamento
+        FOREIGN KEY (TrilhaTreinamentoId)
+        REFERENCES TrilhaTreinamento(TrilhaTreinamentoId)
+        ON DELETE CASCADE,
+
+    CONSTRAINT FK_TrilhaTreinamentoTipoTicket_TipoTicket
+        FOREIGN KEY (TipoTicketId)
+        REFERENCES TipoTicket(TipoTicketId)
+        ON DELETE CASCADE,
+
+    CONSTRAINT CK_TrilhaTreinamentoTipoTicket_Ordem
+        CHECK (Ordem >= 1)
 );
 GO
 

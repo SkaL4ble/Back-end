@@ -20,7 +20,7 @@ public class ConversaoGameficacao
                 gameficacao.ExperienciaTotal,
 
             NivelGeral =
-                gameficacao.NivelGeral,
+                gameficacao.Nivel,
 
             DataAtualizacao =
                 gameficacao.DataAtualizacao,

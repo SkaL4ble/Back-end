@@ -9,11 +9,13 @@ using API.Applications.Validacoes;
 using API.Contexts;
 using API.Interfaces;
 using API.Repositories;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using Microsoft.AspNetCore.Mvc;
 using System.Reflection;
-
+using System.Security.Claims;
+using System.Text;
 
 // CARREGA O .env
 DotNetEnv.Env.Load();
@@ -26,19 +28,30 @@ string connectionString = Environment.GetEnvironmentVariable("CONNECTION_STRING"
 
 builder.Services.AddDbContext<SkaL4bleContext>(options => options.UseSqlServer(connectionString));
 
-var jwtKey = Environment.GetEnvironmentVariable("JWT_KEY")
+builder.Services.AddControllers();
+
+string jwtKey = Environment.GetEnvironmentVariable("JWT_KEY")
     ?? throw new InvalidOperationException("JWT_KEY não definida no .env");
-var jwtIssuer = Environment.GetEnvironmentVariable("JWT_ISSUER")
+string jwtIssuer = Environment.GetEnvironmentVariable("JWT_ISSUER")
     ?? throw new InvalidOperationException("JWT_ISSUER não definida no .env");
-var jwtAudience = Environment.GetEnvironmentVariable("JWT_AUDIENCE")
+string jwtAudience = Environment.GetEnvironmentVariable("JWT_AUDIENCE")
     ?? throw new InvalidOperationException("JWT_AUDIENCE não definida no .env");
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException(
+        "JWT_KEY precisa ter pelo menos 32 bytes.");
+}
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtKey)),
             ValidateIssuer = true,
             ValidIssuer = jwtIssuer,
             ValidateAudience = true,
@@ -47,12 +60,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ClockSkew = TimeSpan.Zero
         };
     });
-builder.Services.AddAuthorization();
 
-builder.Services.AddControllers();
-// Permite que null/"" cheguem às regras de domínio. O Swagger passa a
-// descrevê-los como opcionais e os serviços devolvem 400 controlado, em vez
-// de o model binding interromper a requisição antes da validação de negócio.
+builder.Services.AddAuthorization();
 
 
 builder.Services.AddCors(options =>
@@ -104,12 +113,13 @@ builder.Services.AddSwaggerGen(c =>
     }
 });
 
-// ======================= VALIDACAO =======================
+// ======================= VALIDACOES ======================
 builder.Services.AddScoped<IValidacoesRepository, ValidacoesRepository>();
 builder.Services.AddScoped<ValidacoesGerais>();
 
 // ======================= PROJETOS =======================
 builder.Services.AddScoped<IProjetoRepository, ProjetoRepository>();
+builder.Services.AddScoped<ValidacoesGerais>();
 builder.Services.AddScoped<ProjetoService>();
 
 // ======================= CARGOS =======================
@@ -165,6 +175,12 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IMetricaRepository, MetricaRepository>();
 builder.Services.AddScoped<MetricaService>();
 
+// ======================= GAMIFICAÇÃO =======================
+builder.Services.AddScoped<IGameficacaoRepository, GameficacaoRepository>();
+builder.Services.AddScoped<GameficacaoService>();
+builder.Services.AddScoped<CriarRecomendacaoTreinamento>();
+
+
 
 // ======================= SONARQUBE =======================
 builder.Services.AddDataProtection();
@@ -173,10 +189,7 @@ builder.Services.AddScoped<ProjetoSonarService>();
 builder.Services.AddHttpClient<SonarQubeService>();
 builder.Services.AddScoped<CriptografiaService>();
 
-// ====================== GAMEFICACAO ======================
-builder.Services.AddScoped<IGameficacaoRepository, GameficacaoRepository>();
-builder.Services.AddScoped<GameficacaoService>();
-builder.Services.AddScoped<CriarRecomendacaoTreinamento>();
+
 
 builder.Services.AddOpenApi();
 

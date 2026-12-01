@@ -31,15 +31,15 @@ namespace API.Controllers
             return NoContent();
         }
 
-        [Authorize]
+        //[Authorize]
         [HttpGet("{usuarioId:guid}")]
         public async Task<IActionResult>
         ObterMetricasPorFuncionario(Guid usuarioId, CancellationToken cancellationToken)
         {
-            if (!PodeConsultar(usuarioId))
-            {
-                return Forbid();
-            }
+            //if (!PodeConsultar(usuarioId))
+            //{
+            //    return Forbid();
+            //}
 
             try
             {

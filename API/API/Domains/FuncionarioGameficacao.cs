@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace API.Domains;
 
-public partial class FuncionarioGamificacao
+public partial class FuncionarioGameficacao
 {
     public Guid UsuarioId { get; set; }
 

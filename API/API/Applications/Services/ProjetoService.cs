@@ -48,7 +48,7 @@ public class ProjetoService
             ?? throw new DomainException("Projeto não encontrado");
     }
 
-    private void ValidarProjeto(CriarProjetoDto dto, Guid? idIgnorado = null)
+    private void ValidarProjeto(CriarProjetoDto dto, Guid? idIgnorado = null, Guid? autorId = null)
     {
         if (dto is null)
             throw new DomainException("Informe os dados do projeto");
@@ -56,7 +56,7 @@ public class ProjetoService
         dto.Nome = _validacoes.NormalizarNome(dto.Nome);
         dto.LinkRepositorio = NormalizarLink(dto.LinkRepositorio);
 
-        _validacoes.ValidarUsuario(dto.AutorId);
+        _validacoes.ValidarUsuario(autorId);
         _validacoes.ValidarStatusProjeto(dto.StatusId);
         _validacoes.ValidarTipoProjeto(dto.TipoId);
 
@@ -92,21 +92,20 @@ public class ProjetoService
     {
         if (dto is null)
             throw new DomainException("Informe os dados do projeto");
-        dto.AutorId = autorId;
         ValidarProjeto(dto);
         var projetoId = Guid.NewGuid();
 
-        _repository.CadastrarProjeto(ConversaoProjeto.ConverterParaDomain(dto, projetoId));
+        _repository.CadastrarProjeto(ConversaoProjeto.ConverterParaDomain(dto, projetoId, autorId));
         _repository.AtualizarColaboradores(projetoId, dto.UsuariosId);
-        await _sonarService.CriarProjetoSonarJuntoAProjeto(ConversaoProjeto.ConverterParaDomain(dto, projetoId), dto.WorkflowId);
+        await _sonarService.CriarProjetoSonarJuntoAProjeto(ConversaoProjeto.ConverterParaDomain(dto, projetoId, autorId), dto.WorkflowId);
 
     }
 
-    public void Atualizar(Guid id, CriarProjetoDto dto)
+    public void Atualizar(Guid id, CriarProjetoDto dto, Guid autorId)
     {
         _ = BuscarOuFalhar(id);
         ValidarProjeto(dto, id);
-        _repository.AtualizarProjeto(id, ConversaoProjeto.ConverterParaDomain(dto, id));
+        _repository.AtualizarProjeto(id, ConversaoProjeto.ConverterParaDomain(dto, id, autorId));
         _repository.AtualizarColaboradores(id, dto.UsuariosId);
     }
 

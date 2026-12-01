@@ -11,10 +11,12 @@ namespace API.Applications.Services;
 public class MetricaService
 {
     private readonly IMetricaRepository _repository;
+    private readonly GameficacaoService _serviceGameficacao;
 
-    public MetricaService(IMetricaRepository repository)
+    public MetricaService(IMetricaRepository repository, GameficacaoService serviceGameficacao)
     {
         _repository = repository;
+        _serviceGameficacao = serviceGameficacao;
     }
 
     public async Task RegistrarTicketAtribuidoAsync(
@@ -71,6 +73,8 @@ public class MetricaService
         MetricaCalculos.RecalcularNotas(ConversaoMetrica.ConverterParaDto(metrica));
         await _repository.SalvarAsync(cancellationToken);
     }
+
+
 
     public async Task AtualizarQualidadeSonarAsync(
         Guid usuarioId,

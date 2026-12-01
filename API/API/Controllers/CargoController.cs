@@ -35,7 +35,7 @@ public class CargoController : ControllerBase
     /// <response code="200">Retorna o cargo</response>
     /// <response code="404">Cargo não encontrado</response>
     [HttpGet("{id}")]
-    [Authorize(Roles = "Tech Lead")]
+    //[Authorize(Roles = "Tech Lead")]
     public ActionResult<ListarCargoDto> ObterPorId(int id)
     {
         try

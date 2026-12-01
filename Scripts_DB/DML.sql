@@ -142,15 +142,15 @@ FROM #Colaboradores c
 WHERE c.Ordem IN (1, 3, 5)
   AND NOT EXISTS (SELECT 1 FROM dbo.UsuarioEmailGit e WHERE e.EmailGit = REPLACE(c.EmailGit, '.git@', '.alt@'));
 
--- _____________________________FuncionarioGamificacao___________________________
-INSERT INTO dbo.FuncionarioGamificacao (UsuarioId, ExperienciaTotal, Nivel)
+-- _____________________________UsuarioGameficacao_______________________________
+INSERT INTO dbo.UsuarioGameficacao (UsuarioId, ExperienciaTotal, Nivel)
 SELECT x.UsuarioId, x.Experiencia,
        CASE WHEN 1 + x.Experiencia / 100 > 10 THEN 10 ELSE 1 + x.Experiencia / 100 END
 FROM (
     SELECT c.UsuarioId, c.Perfil * 120 + c.Ordem * 15 AS Experiencia
     FROM #Colaboradores c
 ) x
-WHERE NOT EXISTS (SELECT 1 FROM dbo.FuncionarioGamificacao g WHERE g.UsuarioId = x.UsuarioId);
+WHERE NOT EXISTS (SELECT 1 FROM dbo.UsuarioGameficacao g WHERE g.UsuarioId = x.UsuarioId);
 
 -- ______________________________UsuarioIdeToken_________________________________
 -- O hash e apenas ilustrativo (SHA-256 de um texto fixo)
@@ -252,6 +252,24 @@ FROM (
 WHERE NOT EXISTS (
     SELECT 1 FROM dbo.TecnologiaUsuario tu
     WHERE tu.UsuarioId = x.UsuarioId AND tu.TecnologiaId = x.TecnologiaId);
+
+-- ______________________________TipoTicketUsuario_______________________________
+INSERT INTO dbo.TipoTicketUsuario (UsuarioId, TipoTicketId, AfinidadeMedia, ExperienciaTipoTicket, NivelTipoTicket, NumeroAtribuicoes, ValorAtribuicoes)
+SELECT x.UsuarioId, x.TipoTicketId, x.Afinidade, x.Experiencia,
+       CASE WHEN 1 + x.Experiencia / 100 > 10 THEN 10 ELSE 1 + x.Experiencia / 100 END,
+       x.Numero,
+       CAST(x.Numero * x.Afinidade AS DECIMAL(18,2))
+FROM (
+    SELECT c.UsuarioId, tt.TipoTicketId,
+           CAST(40 + c.Perfil * 10 + ABS(CHECKSUM(c.UsuarioId, tt.TipoTicketId) % 10) AS DECIMAL(5,2)) AS Afinidade,
+           c.Perfil * 80 + ABS(CHECKSUM(tt.TipoTicketId, c.UsuarioId) % 50) AS Experiencia,
+           c.Perfil * 2 + ABS(CHECKSUM(c.UsuarioId, tt.TipoTicketId, 1) % 4) AS Numero
+    FROM #Colaboradores c
+    CROSS JOIN dbo.TipoTicket tt
+) x
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.TipoTicketUsuario ttu
+    WHERE ttu.UsuarioId = x.UsuarioId AND ttu.TipoTicketId = x.TipoTicketId);
 
 -- ___________________________UsuarioProjetoTecnologia___________________________
 INSERT INTO dbo.UsuarioProjetoTecnologia (ProjetoId, UsuarioId, TecnologiaId, LinhasAdicionadas, PontuacaoProjeto)
@@ -517,12 +535,202 @@ WHERE m.N = 6
   AND NOT EXISTS (SELECT 1 FROM dbo.FuncionarioMetrica f WHERE f.UsuarioId = m.UsuarioId);
 GO
 
+USE SkaL4ble;
+GO
+
+INSERT INTO dbo.FuncionarioMetrica
+(
+    UsuarioId,
+    PeriodoInicio,
+    PeriodoFim,
+    TicketsAtribuidos,
+    TicketsConcluidos,
+    TicketsAltaConcluidos,
+    TicketsMediaConcluidos,
+    TicketsBaixaConcluidos,
+    PontosQuantidade,
+    NotaQuantidade,
+    TicketsComPrazo,
+    TicketsConcluidosNoPrazo,
+    TicketsConcluidosAtrasados,
+    TicketsAbertosAtrasados,
+    DiasAtrasoAcumulados,
+    DiasSemAtividade,
+    NotaVelocidade,
+    QualidadeSonar,
+    QualidadeManutencao,
+    QualidadeConfiabilidade,
+    QualidadeSeguranca,
+    IssuesManutencao,
+    IssuesConfiabilidade,
+    IssuesSeguranca,
+    DataUltimaQualidadeSonar,
+    UltimaAtividade
+)
+VALUES
+-- 1. Tech Lead Teste (Alta entrega e excelente qualidade)
+(
+    'B0000000-0000-0000-0000-000000000001',
+    '2026-10-01 00:00:00',
+    '2026-12-31 23:59:59.9999999',
+    22, 20, 8, 9, 3,
+    45.00, 92.50,
+    18, 17, 1, 0,
+    2, 0, 94.00,
+    93.50, 95.00, 92.00, 94.00,
+    1, 2, 1,
+    DATEADD(DAY, -1, SYSUTCDATETIME()),
+    SYSUTCDATETIME()
+),
+-- 2. Colaborador Teste 1 (Desempenho equilibrado)
+(
+    'B0000000-0000-0000-0000-000000000002',
+    '2026-10-01 00:00:00',
+    '2026-12-31 23:59:59.9999999',
+    15, 13, 3, 6, 4,
+    25.00, 76.00,
+    12, 10, 2, 1,
+    5, 1, 79.50,
+    81.00, 82.50, 79.00, 81.50,
+    5, 6, 4,
+    DATEADD(DAY, -2, SYSUTCDATETIME()),
+    DATEADD(DAY, -1, SYSUTCDATETIME())
+),
+-- 3. Colaborador Teste 2 (Alguns atrasos e issues moderadas)
+(
+    'B0000000-0000-0000-0000-000000000003',
+    '2026-10-01 00:00:00',
+    '2026-12-31 23:59:59.9999999',
+    12, 9, 1, 5, 3,
+    16.00, 62.00,
+    9, 6, 3, 2,
+    11, 3, 61.00,
+    68.50, 70.00, 66.00, 69.50,
+    10, 11, 9,
+    DATEADD(DAY, -3, SYSUTCDATETIME()),
+    DATEADD(DAY, -3, SYSUTCDATETIME())
+),
+-- 4. Ana Souza (Pleno - Forte em qualidade e prazo)
+(
+    'B0000000-0000-0000-0000-000000000004',
+    '2026-10-01 00:00:00',
+    '2026-12-31 23:59:59.9999999',
+    18, 17, 5, 8, 4,
+    35.00, 88.00,
+    15, 14, 1, 0,
+    1, 0, 91.00,
+    89.00, 90.00, 88.50, 88.50,
+    3, 4, 3,
+    DATEADD(DAY, -1, SYSUTCDATETIME()),
+    SYSUTCDATETIME()
+),
+-- 5. Bruno Lima (Estagiario - Curva de aprendizado, mais lento e com issues)
+(
+    'B0000000-0000-0000-0000-000000000005',
+    '2026-10-01 00:00:00',
+    '2026-12-31 23:59:59.9999999',
+    8, 5, 0, 2, 3,
+    7.00, 48.00,
+    5, 3, 2, 2,
+    14, 4, 52.00,
+    58.00, 60.00, 55.00, 59.00,
+    13, 15, 12,
+    DATEADD(DAY, -5, SYSUTCDATETIME()),
+    DATEADD(DAY, -4, SYSUTCDATETIME())
+),
+-- 6. Carla Mendes (Senior - Destaque maximo do time)
+(
+    'B0000000-0000-0000-0000-000000000006',
+    '2026-10-01 00:00:00',
+    '2026-12-31 23:59:59.9999999',
+    25, 24, 9, 11, 4,
+    53.00, 97.00,
+    22, 22, 0, 0,
+    0, 0, 99.00,
+    96.50, 97.00, 96.00, 96.50,
+    1, 1, 1,
+    DATEADD(HOUR, -12, SYSUTCDATETIME()),
+    SYSUTCDATETIME()
+),
+-- 7. Diego Alves (Pleno - Bom ritmo, pouquissimos atrasos)
+(
+    'B0000000-0000-0000-0000-000000000007',
+    '2026-10-01 00:00:00',
+    '2026-12-31 23:59:59.9999999',
+    17, 15, 4, 7, 4,
+    30.00, 84.50,
+    14, 13, 1, 1,
+    3, 1, 86.00,
+    85.00, 84.00, 86.00, 85.00,
+    5, 4, 5,
+    DATEADD(DAY, -2, SYSUTCDATETIME()),
+    DATEADD(DAY, -1, SYSUTCDATETIME())
+),
+-- 8. Elisa Rocha (Junior - Boa qualidade de codigo, volume moderado)
+(
+    'B0000000-0000-0000-0000-000000000008',
+    '2026-10-01 00:00:00',
+    '2026-12-31 23:59:59.9999999',
+    14, 12, 2, 6, 4,
+    22.00, 74.00,
+    11, 9, 2, 0,
+    4, 2, 80.00,
+    83.00, 85.00, 81.00, 83.00,
+    4, 6, 5,
+    DATEADD(DAY, -2, SYSUTCDATETIME()),
+    DATEADD(DAY, -2, SYSUTCDATETIME())
+),
+-- 9. Felipe Costa (Estagiario - Muitos dias sem atividade / gargalo)
+(
+    'B0000000-0000-0000-0000-000000000009',
+    '2026-10-01 00:00:00',
+    '2026-12-31 23:59:59.9999999',
+    10, 6, 1, 2, 3,
+    10.00, 54.00,
+    6, 3, 3, 3,
+    19, 6, 43.00,
+    64.00, 62.00, 65.00, 65.00,
+    12, 11, 10,
+    DATEADD(DAY, -7, SYSUTCDATETIME()),
+    DATEADD(DAY, -6, SYSUTCDATETIME())
+),
+-- 10. Gabriela Nunes (Pleno - Alta velocidade e entregas no prazo)
+(
+    'B0000000-0000-0000-0000-00000000000A',
+    '2026-10-01 00:00:00',
+    '2026-12-31 23:59:59.9999999',
+    19, 18, 5, 9, 4,
+    37.00, 89.50,
+    16, 15, 1, 0,
+    2, 0, 93.00,
+    87.50, 88.00, 87.00, 87.50,
+    4, 4, 3,
+    DATEADD(DAY, -1, SYSUTCDATETIME()),
+    SYSUTCDATETIME()
+),
+-- 11. Henrique Dias (Junior - Desempenho mediano)
+(
+    'B0000000-0000-0000-0000-00000000000B',
+    '2026-10-01 00:00:00',
+    '2026-12-31 23:59:59.9999999',
+    13, 11, 2, 5, 4,
+    20.00, 71.50,
+    10, 8, 2, 1,
+    6, 2, 74.00,
+    76.00, 75.00, 77.00, 76.00,
+    8, 7, 8,
+    DATEADD(DAY, -3, SYSUTCDATETIME()),
+    DATEADD(DAY, -2, SYSUTCDATETIME())
+);
+GO
+
 -- =============================================================================
 -- CONFERENCIA
 -- =============================================================================
 SELECT 'Usuario'                        AS Tabela, COUNT(*) AS Linhas FROM dbo.Usuario
 UNION ALL SELECT 'UsuarioEmailGit',                COUNT(*) FROM dbo.UsuarioEmailGit
-UNION ALL SELECT 'FuncionarioGamificacao',         COUNT(*) FROM dbo.FuncionarioGamificacao
+UNION ALL SELECT 'UsuarioGameficacao',             COUNT(*) FROM dbo.UsuarioGameficacao
+UNION ALL SELECT 'TipoTicketUsuario',              COUNT(*) FROM dbo.TipoTicketUsuario
 UNION ALL SELECT 'FuncionarioMetrica',             COUNT(*) FROM dbo.FuncionarioMetrica
 UNION ALL SELECT 'Log_FuncionarioMetrica',         COUNT(*) FROM dbo.Log_FuncionarioMetrica
 UNION ALL SELECT 'HistoricoPontuacaoMetrica',      COUNT(*) FROM dbo.HistoricoPontuacaoMetrica

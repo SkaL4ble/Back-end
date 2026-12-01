@@ -156,7 +156,7 @@ public class GameficacaoService
         _repository.Salvar();
     }
 
-    public void RegistrarTicketConcluido(
+    public async Task RegistrarTicketConcluidoAsync(
         Ticket ticket)
     {
         if (!ticket.UsuarioResponsavel.HasValue)
@@ -177,28 +177,7 @@ public class GameficacaoService
                 ticket));
     }
 
-    public void RegistrarTicketEntregueNoPrazo(
-        Ticket ticket)
-    {
-        if (!ticket.UsuarioResponsavel.HasValue)
-            return;
-
-        if (!ticket.DataPrazo.HasValue ||
-            !ticket.DataEntrega.HasValue)
-        {
-            return;
-        }
-
-        if (ticket.DataEntrega.Value >
-            ticket.DataPrazo.Value)
-        {
-            return;
-        }
-
-        AdicionarExperienciaGeral(
-            ticket.UsuarioResponsavel.Value,
-            15);
-    }
+ 
 
     // ================================ FUNÇÕES ================================
 
@@ -222,7 +201,7 @@ public class GameficacaoService
                 ExperienciaTotal =
                     0,
 
-                NivelGeral =
+                Nivel =
                     0,
 
                 DataAtualizacao =
@@ -247,7 +226,7 @@ public class GameficacaoService
 
         if (tiposTicket.Count == 0)
         {
-            gameficacao.NivelGeral = 0;
+            gameficacao.Nivel = 0;
             return;
         }
 
@@ -255,7 +234,7 @@ public class GameficacaoService
             tiposTicket.Average(
                 x => x.NivelTipoTicket);
 
-        gameficacao.NivelGeral =
+        gameficacao.Nivel =
             Math.Clamp(
                 (int)Math.Round(
                     media,

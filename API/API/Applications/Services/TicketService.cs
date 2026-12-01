@@ -136,8 +136,11 @@ public class TicketService
 
         string status = _repository.PegarNomeStatusTicket(id);
 
-        if (status == "Concluido")
+        if (dto.StatusTicketId == 1)
+        {
             await _metricaService.RegistrarTicketConcluidoAsync(ticket);
+            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
+        }
 
         _repository.AtualizarTicket(ticket);
     }
@@ -162,7 +165,11 @@ public class TicketService
         if (ticket.StatusTicketId == statusTicketId)
             throw new DomainException("O ticket já está com este status");
 
-        await _metricaService.RegistrarTicketConcluidoAsync(ticket);
+        if(statusTicketId == 1)
+        {
+            await _metricaService.RegistrarTicketConcluidoAsync(ticket);
+            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
+        }
 
         _repository.MudarEstadoTicket(ticketId, statusTicketId);
     }
@@ -259,10 +266,10 @@ public class TicketService
         filtro ??= new FiltroTicketForaOuDentro();
         if (DentroDoPrazo)
         {
-        if (filtro.ProjetoId != Guid.Empty) _validacoes.ValidarProjeto(filtro.ProjetoId);
-        if (filtro.UsuarioId != Guid.Empty) _validacoes.ValidarUsuario(filtro.UsuarioId);
+            if (filtro.ProjetoId != Guid.Empty) _validacoes.ValidarProjeto(filtro.ProjetoId);
+            if (filtro.UsuarioId != Guid.Empty) _validacoes.ValidarUsuario(filtro.UsuarioId);
 
-        return ParaDtos(_repository.ListarTicketsDentroDoPrazo(filtro));
+            return ParaDtos(_repository.ListarTicketsDentroDoPrazo(filtro));
         }
         else
         {
