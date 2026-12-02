@@ -4,7 +4,7 @@ using API.Domains;
 using API.DTOs.MetricaDto;
 using API.DTOs.SonarQubeDto.ListagemDto;
 using API.Exceptions;
-using API.Interfaces;
+using API.Interfaces.Metrica;
 
 namespace API.Applications.Services;
 

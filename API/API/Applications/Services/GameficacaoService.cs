@@ -19,75 +19,71 @@ public class GameficacaoService
         _recomendacao = recomendacao;
     }
 
-    public ListarGameficacaoDto ListarPorFuncionario(Guid usuarioId)
+    public async Task<ListarGameficacaoDto> ListarPorFuncionarioAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var gameficacao = ObterOuCriarGameficacao(usuarioId);
-        var tiposTicket = GarantirTiposTicket(usuarioId);
-        RecalcularGeral(usuarioId);
-        _repository.Salvar();
+        var gameficacao = await ObterOuCriarGameficacaoAsync(usuarioId, cancellationToken);
+        var tiposTicket = await GarantirTiposTicketAsync(usuarioId, cancellationToken);
+        await RecalcularGeralAsync(usuarioId, cancellationToken);
+        await _repository.SalvarAsync(cancellationToken);
 
-        gameficacao = _repository.ObterPorUsuarioId(usuarioId)!;
-        tiposTicket = _repository.ListarTiposTicketPorUsuarioId(usuarioId);
-        var recomendacoes = _recomendacao.CriarRecomendacoes(tiposTicket);
+        gameficacao = (await _repository.ObterPorUsuarioIdAsync(usuarioId, cancellationToken))!;
+        tiposTicket = await _repository.ListarTiposTicketPorUsuarioIdAsync(usuarioId, cancellationToken);
+        var recomendacoes = _recomendacao.CriarRecomendacoesAsync(tiposTicket);
 
         return ConversaoGameficacao.ConverterParaDto(gameficacao, tiposTicket, recomendacoes);
     }
 
-    public void InicializarParaUsuario(Guid usuarioId)
+    public async Task InicializarParaUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        ObterOuCriarGameficacao(usuarioId);
-        GarantirTiposTicket(usuarioId);
-        RecalcularGeral(usuarioId);
-        _repository.Salvar();
+        await ObterOuCriarGameficacaoAsync(usuarioId, cancellationToken);
+        await GarantirTiposTicketAsync(usuarioId, cancellationToken);
+        await RecalcularGeralAsync(usuarioId, cancellationToken);
+        await _repository.SalvarAsync(cancellationToken);
     }
 
     /// <summary>
     /// Concede experiência uma única vez e grava no próprio ticket o lançamento aplicado.
     /// </summary>
-    public Task RegistrarTicketConcluidoAsync(Ticket ticket)
+    public async Task RegistrarTicketConcluidoAsync(Ticket ticket, CancellationToken cancellationToken = default)
     {
         if (ticket.GamificacaoAplicada || !ticket.UsuarioResponsavel.HasValue)
-            return Task.CompletedTask;
+            return;
 
         var experiencia = CalcularNivelGameficacao.CalcularExperienciaPorPrioridade(ticket.Prioridade);
         var pontuacao = CalcularPontuacao(ticket);
-        var tipo = ObterOuCriarTipoTicket(ticket.UsuarioResponsavel.Value, ticket.TipoTicketId);
+        var tipo = await ObterOuCriarTipoTicketAsync(ticket.UsuarioResponsavel.Value, ticket.TipoTicketId, cancellationToken);
 
         tipo.ExperienciaTipoTicket = checked(tipo.ExperienciaTipoTicket + experiencia);
         tipo.NumeroAtribuicoes++;
         tipo.ValorAtribuicoes += pontuacao;
         AtualizarTipo(tipo);
-        RecalcularGeral(ticket.UsuarioResponsavel.Value);
+        await RecalcularGeralAsync(ticket.UsuarioResponsavel.Value, cancellationToken);
 
         ticket.ExperienciaGamificacao = experiencia;
         ticket.PontuacaoGamificacao = pontuacao;
         ticket.GamificacaoAplicada = true;
-        _repository.Salvar();
-
-        return Task.CompletedTask;
+        await _repository.SalvarAsync(cancellationToken);
     }
 
     /// <summary>
     /// Reverte exatamente o XP e a pontuação armazenados no ticket.
     /// </summary>
-    public Task ReverterTicketConcluidoAsync(Ticket ticket)
+    public async Task ReverterTicketConcluidoAsync(Ticket ticket, CancellationToken cancellationToken = default)
     {
         if (!ticket.GamificacaoAplicada || !ticket.UsuarioResponsavel.HasValue)
-            return Task.CompletedTask;
+            return;
 
-        var tipo = ObterOuCriarTipoTicket(ticket.UsuarioResponsavel.Value, ticket.TipoTicketId);
+        var tipo = await ObterOuCriarTipoTicketAsync(ticket.UsuarioResponsavel.Value, ticket.TipoTicketId, cancellationToken);
         tipo.ExperienciaTipoTicket = Math.Max(0, tipo.ExperienciaTipoTicket - ticket.ExperienciaGamificacao);
         tipo.NumeroAtribuicoes = Math.Max(0, tipo.NumeroAtribuicoes - 1);
         tipo.ValorAtribuicoes = Math.Max(0, tipo.ValorAtribuicoes - ticket.PontuacaoGamificacao);
         AtualizarTipo(tipo);
-        RecalcularGeral(ticket.UsuarioResponsavel.Value);
+        await RecalcularGeralAsync(ticket.UsuarioResponsavel.Value, cancellationToken);
 
         ticket.ExperienciaGamificacao = 0;
         ticket.PontuacaoGamificacao = 0;
         ticket.GamificacaoAplicada = false;
-        _repository.Salvar();
-
-        return Task.CompletedTask;
+        await _repository.SalvarAsync(cancellationToken);
     }
 
     public static bool EhStatusConcluido(string? nomeStatus) =>
@@ -97,9 +93,9 @@ public class GameficacaoService
          nomeStatus.Equals("Finalizado", StringComparison.OrdinalIgnoreCase) ||
          nomeStatus.Equals("Fechado", StringComparison.OrdinalIgnoreCase));
 
-    private UsuarioGameficacao ObterOuCriarGameficacao(Guid usuarioId)
+    private async Task<UsuarioGameficacao> ObterOuCriarGameficacaoAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var gameficacao = _repository.ObterPorUsuarioId(usuarioId);
+        var gameficacao = await _repository.ObterPorUsuarioIdAsync(usuarioId, cancellationToken);
         if (gameficacao is not null)
         {
             if (gameficacao.Nivel < CalcularNivelGameficacao.NivelMinimo)
@@ -116,16 +112,16 @@ public class GameficacaoService
         };
 
         _repository.AdicionarGameficacao(gameficacao);
-        _repository.Salvar();
+        await _repository.SalvarAsync(cancellationToken);
         return gameficacao;
     }
 
-    private List<TipoTicketUsuario> GarantirTiposTicket(Guid usuarioId)
+    private async Task<List<TipoTicketUsuario>> GarantirTiposTicketAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var existentes = _repository.ListarTiposTicketPorUsuarioId(usuarioId);
+        var existentes = await _repository.ListarTiposTicketPorUsuarioIdAsync(usuarioId, cancellationToken);
         var existentesIds = existentes.Select(x => x.TipoTicketId).ToHashSet();
 
-        foreach (var tipo in _repository.ListarTiposTicket())
+        foreach (var tipo in await _repository.ListarTiposTicketAsync(cancellationToken))
         {
             if (existentesIds.Contains(tipo.TipoTicketId))
                 continue;
@@ -144,18 +140,18 @@ public class GameficacaoService
             });
         }
 
-        _repository.Salvar();
-        return _repository.ListarTiposTicketPorUsuarioId(usuarioId);
+        await _repository.SalvarAsync(cancellationToken);
+        return await _repository.ListarTiposTicketPorUsuarioIdAsync(usuarioId, cancellationToken);
     }
 
-    private TipoTicketUsuario ObterOuCriarTipoTicket(Guid usuarioId, int tipoTicketId)
+    private async Task<TipoTicketUsuario> ObterOuCriarTipoTicketAsync(Guid usuarioId, int tipoTicketId, CancellationToken cancellationToken = default)
     {
-        var tipo = _repository.ObterTipoTicketDoUsuario(usuarioId, tipoTicketId);
+        var tipo = await _repository.ObterTipoTicketDoUsuarioAsync(usuarioId, tipoTicketId, cancellationToken);
         if (tipo is not null)
             return tipo;
 
-        GarantirTiposTicket(usuarioId);
-        return _repository.ObterTipoTicketDoUsuario(usuarioId, tipoTicketId)
+        await GarantirTiposTicketAsync(usuarioId, cancellationToken);
+        return await _repository.ObterTipoTicketDoUsuarioAsync(usuarioId, tipoTicketId, cancellationToken)
             ?? throw new InvalidOperationException("Tipo de ticket não encontrado para o funcionário.");
     }
 
@@ -169,10 +165,10 @@ public class GameficacaoService
         _repository.AtualizarTipoTicketUsuario(tipo);
     }
 
-    private void RecalcularGeral(Guid usuarioId)
+    private async Task RecalcularGeralAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var gameficacao = ObterOuCriarGameficacao(usuarioId);
-        var tipos = _repository.ListarTiposTicketPorUsuarioId(usuarioId);
+        var gameficacao = await ObterOuCriarGameficacaoAsync(usuarioId, cancellationToken);
+        var tipos = await _repository.ListarTiposTicketPorUsuarioIdAsync(usuarioId, cancellationToken);
         gameficacao.ExperienciaTotal = checked(tipos.Sum(x => x.ExperienciaTipoTicket));
         gameficacao.Nivel = CalcularNivelGameficacao.CalcularNivel(gameficacao.ExperienciaTotal);
         gameficacao.DataAtualizacao = DateTime.UtcNow;

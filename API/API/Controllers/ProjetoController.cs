@@ -24,16 +24,17 @@ namespace API.Controllers
         /// Retorna um projeto por ID
         /// </summary>
         /// <param name="id">ID do projeto</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição</param>
         /// <returns>O projeto encontrado</returns>
         /// <response code="200">Retorna o projeto</response>
         /// <response code="404">Projeto não encontrado</response>
         [HttpGet("{id}")]
         [Authorize(Roles = "Tech Lead")]
-        public ActionResult<ListarProjetoDto> ObterPorId(Guid id)
+        public async Task<ActionResult<ListarProjetoDto>> ObterPorId(Guid id, CancellationToken cancellationToken)
         {
             try
             {
-                return Ok(_service.ObterPorId(id));
+                return Ok(await _service.ObterPorIdAsync(id, cancellationToken));
             }
             catch (DomainException ex)
             {
@@ -45,18 +46,19 @@ namespace API.Controllers
         /// Adiciona um projeto
         /// </summary>
         /// <param name="dto">Dados do novo projeto</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição</param>
         /// <response code="201">Projeto criado com sucesso</response>
         /// <response code="400">Dados inválidos ou projeto já existente</response>
         [HttpPost]
         [Consumes("multipart/form-data")]
         //[Authorize(Roles = "Tech Lead")]
-        public async Task<IActionResult> Adicionar([FromForm] CriarProjetoDto dto)
+        public async Task<IActionResult> Adicionar([FromForm] CriarProjetoDto dto, CancellationToken cancellationToken)
         {
             try
             {
                 var autorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-                await _service.AdicionarProjeto(dto, autorId);
+                await _service.AdicionarProjetoAsync(dto, autorId, cancellationToken);
                 return StatusCode(StatusCodes.Status201Created);
             }
             catch (DomainException ex)
@@ -70,16 +72,17 @@ namespace API.Controllers
         /// </summary>
         /// <param name="id">ID do projeto a ser atualizado</param>
         /// <param name="dto">Novos dados do projeto</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição</param>
         /// <response code="204">Projeto atualizado com sucesso</response>
         /// <response code="400">Dados inválidos, projeto não encontrado ou já existente</response>
         [HttpPut("{id}")]
         [Authorize(Roles = "Tech Lead")]
-        public ActionResult Atualizar(Guid id, CriarProjetoDto dto)
+        public async Task<ActionResult> Atualizar(Guid id, CriarProjetoDto dto, CancellationToken cancellationToken)
         {
             try
             {
                 var autorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-                _service.Atualizar(id, dto, autorId);
+                await _service.AtualizarAsync(id, dto, autorId, cancellationToken);
                 return NoContent();
             }
             catch (DomainException ex)
@@ -92,15 +95,16 @@ namespace API.Controllers
         /// Deleta um projeto
         /// </summary>
         /// <param name="id">ID do projeto a ser deletado</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição</param>
         /// <response code="204">Projeto deletado com sucesso</response>
         /// <response code="400">Projeto não encontrado ou possui tickets vinculados</response>
         [HttpDelete("{id}")]
         [Authorize(Roles = "Tech Lead")]
-        public ActionResult Deletar(Guid id)
+        public async Task<ActionResult> Deletar(Guid id, CancellationToken cancellationToken)
         {
             try
             {
-                _service.Remover(id);
+                await _service.RemoverAsync(id, cancellationToken);
                 return NoContent();
             }
             catch (DomainException ex)
@@ -118,10 +122,10 @@ namespace API.Controllers
         /// <response code="200">Retorna todos os projetos do banco</response>
         [HttpGet]
         [Authorize(Roles = "Tech Lead")]
-        public ActionResult<List<ListarProjetoDto>> Listar(
-            [FromQuery] FiltroProjetoDto filtro)
+        public async Task<ActionResult<List<ListarProjetoDto>>> Listar(
+            [FromQuery] FiltroProjetoDto filtro, CancellationToken cancellationToken)
         {
-            return Ok(_service.ListarProjetos(filtro));
+            return Ok(await _service.ListarProjetosAsync(filtro, cancellationToken));
         }
 
         /// <summary>
@@ -131,10 +135,10 @@ namespace API.Controllers
         /// <response code="200">Retorna os projetos fora do prazo</response>
         [HttpGet("fora-do-prazo")]
         [Authorize(Roles = "Tech Lead")]
-        public ActionResult<List<ListarProjetoDto>> ListarProjetosForaDoPrazo(
-            [FromQuery] FiltroProjetoDto filtro)
+        public async Task<ActionResult<List<ListarProjetoDto>>> ListarProjetosForaDoPrazo(
+            [FromQuery] FiltroProjetoDto filtro, CancellationToken cancellationToken)
         {
-            return Ok(_service.ListarProjetosForaDoPrazo(filtro));
+            return Ok(await _service.ListarProjetosForaDoPrazoAsync(filtro, cancellationToken));
         }
 
         /// <summary>
@@ -144,28 +148,28 @@ namespace API.Controllers
         /// <response code="200">Retorna os projetos dentro do prazo</response>
         [HttpGet("dentro-do-prazo")]
         [Authorize(Roles = "Tech Lead")]
-        public ActionResult<List<ListarProjetoDto>> ListarProjetosDentroDoPrazo(
-            [FromQuery] FiltroProjetoDto filtro)
+        public async Task<ActionResult<List<ListarProjetoDto>>> ListarProjetosDentroDoPrazo(
+            [FromQuery] FiltroProjetoDto filtro, CancellationToken cancellationToken)
         {
-            return Ok(_service.ListarProjetosDentroDoPrazo(filtro));
+            return Ok(await _service.ListarProjetosDentroDoPrazoAsync(filtro, cancellationToken));
         }
 
         // ========================================= FUNCOES =========================================
 
         [HttpGet("{id}/link-repositorio")]
         [Authorize(Roles = "Tech Lead")]
-        public ActionResult<string?> ObterLinkRepositorio(Guid id)
+        public async Task<ActionResult<string?>> ObterLinkRepositorio(Guid id, CancellationToken cancellationToken)
         {
-            return Ok(_service.ObterLinkRepositorioPorId(id));
+            return Ok(await _service.ObterLinkRepositorioPorIdAsync(id, cancellationToken));
         }
 
         [HttpPatch("{projetoId}/associar-usuario/{usuarioId}")]
         [Authorize(Roles = "Tech Lead")]
-        public ActionResult AssociarUsuario(Guid projetoId, Guid usuarioId)
+        public async Task<ActionResult> AssociarUsuario(Guid projetoId, Guid usuarioId, CancellationToken cancellationToken)
         {
             try
             {
-                _service.AssociarUsuarioAoProjeto(projetoId, usuarioId);
+                await _service.AssociarUsuarioAoProjetoAsync(projetoId, usuarioId, cancellationToken);
                 return NoContent();
             }
             catch (DomainException ex)
@@ -176,11 +180,11 @@ namespace API.Controllers
 
         [HttpPatch("{projetoId}/desassociar-usuario/{usuarioId}")]
         [Authorize(Roles = "Tech Lead")]
-        public ActionResult DesassociarUsuario(Guid projetoId, Guid usuarioId)
+        public async Task<ActionResult> DesassociarUsuario(Guid projetoId, Guid usuarioId, CancellationToken cancellationToken)
         {
             try
             {
-                _service.DesassociarUsuarioDoProjeto(projetoId, usuarioId);
+                await _service.DesassociarUsuarioDoProjetoAsync(projetoId, usuarioId, cancellationToken);
                 return NoContent();
             }
             catch (DomainException ex)

@@ -1,13 +1,12 @@
 ﻿using API.Applications.Constantes;
 using API.Applications.Conversoes.ConversoesDeDto;
 using API.Applications.Regras;
+using API.Applications.Validacoes;
 using API.Domains;
+using API.DTOs.AutenticacaoDto;
 using API.DTOs.UsuarioDto;
 using API.Exceptions;
 using API.Interfaces;
-using API.DTOs.AutenticacaoDto;
-using API.Repositories;
-using API.Applications.Validacoes;
 
 namespace API.Applications.Services
 {
@@ -65,13 +64,14 @@ namespace API.Applications.Services
             }
         }
 
-        public List<LerUsuarioDto> Listar(FiltroUsuarioDto filtro)
+        public async Task<List<LerUsuarioDto>> ListarAsync(FiltroUsuarioDto filtro)
         {
             filtro ??= new FiltroUsuarioDto();
             var atuacaoIds = filtro.AtuacaoIds ?? [];
             var cargoIds = filtro.CargoIds ?? [];
             var projetosIds = filtro.ProjetosIds ?? [];
             var tecnologiasIds = filtro.TecnologiasIds ?? [];
+
             if (atuacaoIds.Count > 0)
             {
                 ValidarAtuacao(atuacaoIds);
@@ -95,18 +95,18 @@ namespace API.Applications.Services
             if (filtro.TipoUsuarioId.HasValue)
                 _validacoes.ValidarTipoUsuario(filtro.TipoUsuarioId);
 
-            List<Usuario> usuarios = _repository.Listar(filtro);
+            List<Usuario> usuarios = await _repository.ListarAsync(filtro);
             return ConversaoUsuario.ToDtoList(usuarios).ToList();
         }
 
-        public LerUsuarioDto BuscarPorId(Guid id)
+        public async Task<LerUsuarioDto> BuscarPorIdAsync(Guid id)
         {
             if (id == Guid.Empty)
             {
                 throw new DomainException("ID inválido.");
             }
 
-            Usuario usuario = _repository.BuscarPorId(id);
+            Usuario? usuario = await _repository.BuscarPorIdAsync(id);
 
             if (usuario == null)
             {
@@ -116,17 +116,17 @@ namespace API.Applications.Services
             return ConversaoUsuario.ToDto(usuario);
         }
 
-        public async Task Cadastrar(CriarUsuarioDto dto)
+        public async Task CadastrarAsync(CriarUsuarioDto dto)
         {
             ValidarCriacao(dto);
 
-            if (_repository.EmailExistente(dto.EmailPessoal, Guid.Empty))
+            if (await _repository.EmailExistenteAsync(dto.EmailPessoal, Guid.Empty))
             {
                 throw new DomainException(
                     "Já existe um usuário com este email.");
             }
 
-            if (_repository.EmailGitExistente(dto.EmailsGit, Guid.Empty))
+            if (await _repository.EmailGitExistenteAsync(dto.EmailsGit, Guid.Empty))
             {
                 throw new DomainException(
                     "Já existe um usuário com este email GitHub.");
@@ -147,8 +147,8 @@ namespace API.Applications.Services
             usuario.Senha = null; // Será atribuida pelo email enviado ao email pessoal do colaborador
             usuario.Ativo = true;
 
-            _repository.Cadastrar(usuario);
-            _gameficacaoService.InicializarParaUsuario(usuario.UsuarioId);
+            await _repository.CadastrarAsync(usuario);
+            await _gameficacaoService.InicializarParaUsuarioAsync(usuario.UsuarioId);
 
             await _autenticacaoService.SolicitarRedefinicaoSenhaAsync(
                 new SolicitarRedefinicaoSenhaDto
@@ -157,7 +157,7 @@ namespace API.Applications.Services
                 });
         }
 
-        public void Atualizar(AtualizarUsuarioDto dto, Guid id)
+        public async Task AtualizarAsync(AtualizarUsuarioDto dto, Guid id)
         {
             if (id == Guid.Empty)
             {
@@ -174,44 +174,21 @@ namespace API.Applications.Services
             dto.NomeUsuario?.Nome();
             dto.EmailPessoal?.EmailPessoal();
 
-            if (_repository.EmailExistente(dto.EmailPessoal, id))
+            if (await _repository.EmailExistenteAsync(dto.EmailPessoal!, id))
             {
                 throw new DomainException("Já existe um usuário com este email pessoal.");
             }
 
-            Usuario usuario = _repository.BuscarPorId(id);
+            Usuario usuario = (await _repository.BuscarPorIdAsync(id))!;
             ConversaoUsuario.UpdateEntity(dto, usuario);
-            _repository.Atualizar(usuario, id);
+            await _repository.AtualizarAsync(usuario, id);
         }
 
-        //public void AtribuirSenha(AtribuirSenha dto, Guid id)
-        //{
-        //    if (id == Guid.Empty)
-        //    {
-        //        throw new DomainException("Preencha o campo de ID do usuário.");
-        //    }
-
-        //    if (dto == null || dto.Senha == null || dto.Senha.Length == 0)
-        //    {
-        //        throw new DomainException("Informe uma senha válida.");
-        //    }
-
-        //    Usuario usuario = _repository.BuscarPorId(id);
-
-        //    if (usuario == null)
-        //    {
-        //        throw new DomainException("Usuário não encontrado.");
-        //    }
-
-        //    ConversaoUsuario.UpdatePassword(dto, usuario);
-        //    _repository.Atualizar(usuario, id);
-        //}
-
-        public void Inativar(Guid id)
+        public async Task InativarAsync(Guid id)
         {
             _validacoes.ValidarUsuario(id);
 
-            _repository.Inativar(id);
+            await _repository.InativarAsync(id);
         }
 
         private static void ValidarCriacao(CriarUsuarioDto dto)

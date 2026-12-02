@@ -7,8 +7,7 @@ namespace API.Applications.Auxiliares;
 
 public class CriarRecomendacaoTreinamento
 {
-    private readonly IGameficacaoRepository
-        _repository;
+    private readonly IGameficacaoRepository _repository;
 
     public CriarRecomendacaoTreinamento(
         IGameficacaoRepository repository)
@@ -16,13 +15,11 @@ public class CriarRecomendacaoTreinamento
         _repository = repository;
     }
 
-    public List<RecomendacaoTipoTicketDto>
-        CriarRecomendacoes(
-            List<TipoTicketUsuario>
-                tiposTicketUsuario)
+    public async Task<List<RecomendacaoTipoTicketDto>> CriarRecomendacoesAsync(
+        List<TipoTicketUsuario> tiposTicketUsuario,
+        CancellationToken cancellationToken = default)
     {
-        var demandas =
-            _repository.ListarDemandasPorTipoTicket();
+        var demandas = await _repository.ListarDemandasPorTipoTicketAsync(cancellationToken);
 
         var tiposConhecidos =
             tiposTicketUsuario
@@ -55,8 +52,9 @@ public class CriarRecomendacaoTreinamento
                     nivelAtual);
 
             var trilhas =
-                _repository.ListarTrilhasPorTipoTicket(
-                    demanda.TipoTicketId);
+                await _repository.ListarTrilhasPorTipoTicketAsync(
+                    demanda.TipoTicketId,
+                    cancellationToken);
 
             recomendacoes.Add(
                 CriarRecomendacao(
@@ -78,9 +76,7 @@ public class CriarRecomendacaoTreinamento
             .ToList();
     }
 
-    private static string?
-        ObterTipoRecomendacao(
-            int nivelAtual)
+    private static string? ObterTipoRecomendacao(int nivelAtual)
     {
         if (nivelAtual == 0)
             return "Aprender";
@@ -95,17 +91,15 @@ public class CriarRecomendacaoTreinamento
         DemandaTipoTicketDto demanda,
         int nivelAtual)
     {
-        return demanda.QuantidadeTickets
-            * (11 - nivelAtual);
+        return demanda.QuantidadeTickets - (11 - nivelAtual);
     }
 
-    private static RecomendacaoTipoTicketDto
-        CriarRecomendacao(
-            DemandaTipoTicketDto demanda,
-            int nivelAtual,
-            string tipoRecomendacao,
-            decimal prioridade,
-            List<TrilhaTreinamento> trilhas)
+    private static RecomendacaoTipoTicketDto CriarRecomendacao(
+        DemandaTipoTicketDto demanda,
+        int nivelAtual,
+        string tipoRecomendacao,
+        decimal prioridade,
+        List<TrilhaTreinamento> trilhas)
     {
         var nivelRecomendado =
             Math.Min(

@@ -1,9 +1,9 @@
 ﻿using API.Applications.Conversoes.ConversoesDeDto.ConversoesStatus;
-using API.Applications.Validacoes;
+using API.Applications.Regras;
 using API.Domains;
 using API.DTOs.StatusDto.StatusTicketDto;
 using API.Exceptions;
-using API.Interfaces;
+using API.Interfaces.Ticket;
 
 namespace API.Applications.Services.Status;
 

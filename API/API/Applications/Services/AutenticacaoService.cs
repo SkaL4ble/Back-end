@@ -47,7 +47,7 @@ namespace API.Applications.Services
 
         public async Task<TokenDto> Login(LoginDto loginDto)
         {
-            Usuario? usuario = await _repository.BuscarEmail(loginDto.Email);
+            Usuario? usuario = await _repository.BuscarEmailAsync(loginDto.Email);
 
             if (usuario == null ||
                 !usuario.Ativo ||
@@ -68,7 +68,7 @@ namespace API.Applications.Services
         public async Task<bool> SolicitarRedefinicaoSenhaAsync(
             SolicitarRedefinicaoSenhaDto dto)
         {
-            Usuario? usuario = await _repository.BuscarEmail(dto.Email);
+            Usuario? usuario = await _repository.BuscarEmailAsync(dto.Email);
 
             if (usuario == null)
             {
@@ -98,7 +98,7 @@ namespace API.Applications.Services
         public async Task<bool> RedefinirSenhaAsync(
             RedefinirSenhaDto dto)
         {
-            Usuario? usuario = await _repository.BuscarEmail(dto.Email);
+            Usuario? usuario = await _repository.BuscarEmailAsync(dto.Email);
 
             if (usuario == null || string.IsNullOrWhiteSpace(dto.NovaSenha))
             {
@@ -121,7 +121,7 @@ namespace API.Applications.Services
             byte[] senhaHash =
                 CriptografiaUsuario.CriptografarSenha(dto.NovaSenha);
 
-            bool senhaAtualizada = await _repository.AtualizarSenha(
+            bool senhaAtualizada = await _repository.AtualizarSenhaAsync(
                 usuario.UsuarioId,
                 senhaHash);
 

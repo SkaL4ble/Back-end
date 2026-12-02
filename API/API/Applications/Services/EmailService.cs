@@ -1,9 +1,8 @@
 ﻿using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
-
-using API.Interfaces;
 using MailKit;
+using API.Interfaces.Validacao;
 
 namespace API.Applications.Services
 {

@@ -25,7 +25,7 @@ public class SonarQubeController : ControllerBase
     /// </summary>
     [HttpGet("workflows")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public IActionResult ListarWorkflows() => Ok(_service.ListarTiposWorkflow());
+    public IActionResult ListarWorkflows() => Ok(_service.ListarTiposWorkflowAsync());
 
     /// <summary>
     /// Cria um projeto local no SonarQube e gera o token de análise, guardado de forma criptografada.
@@ -64,7 +64,7 @@ public class SonarQubeController : ControllerBase
     {
         try
         {
-            return Ok(_service.ObterPorId(id));
+            return Ok(_service.ObterPorIdAsync(id));
         }
         catch (DomainException ex)
         {
@@ -89,7 +89,7 @@ public class SonarQubeController : ControllerBase
     {
         try
         {
-            return Ok(new TokenSonarDto { Token = _service.ObterTokenSonar(id) });
+            return Ok(new TokenSonarDto { Token = _service.ObterTokenSonarAsync(id).ToString() });
         }
         catch (DomainException ex)
         {
@@ -113,7 +113,7 @@ public class SonarQubeController : ControllerBase
     {
         try
         {
-            return Ok(_service.ObterConfiguracao(id));
+            return Ok(_service.ObterConfiguracaoAsync(id));
         }
         catch (DomainException ex) when (ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase))
         {

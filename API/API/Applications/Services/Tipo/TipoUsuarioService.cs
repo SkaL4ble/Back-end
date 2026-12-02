@@ -1,6 +1,5 @@
 ﻿using API.Applications.Conversoes.ConversoesDeDto.ConversoesTipo;
 using API.Applications.Regras;
-using API.Applications.Validacoes;
 using API.Domains;
 using API.DTOs.TipoDto.TipoUsuarioDto;
 using API.Exceptions;

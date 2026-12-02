@@ -1,10 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using API.Applications.Services;
+﻿using API.Applications.Services;
 using API.DTOs.UsuarioDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
@@ -22,11 +19,11 @@ namespace API.Controllers
 
         [HttpGet]
         //[Authorize(Roles = "Tech Lead")]
-        public ActionResult<List<LerUsuarioDto>> Listar([FromQuery] FiltroUsuarioDto filtro)
+        public async Task<ActionResult<List<LerUsuarioDto>>> Listar([FromQuery] FiltroUsuarioDto filtro)
         {
             try
             {
-                List<LerUsuarioDto> usuarios = _service.Listar(filtro);
+                List<LerUsuarioDto> usuarios = await _service.ListarAsync(filtro);
                 return Ok(usuarios);
             }
             catch (DomainException ex)
@@ -37,11 +34,11 @@ namespace API.Controllers
 
         [HttpGet("{id}")]
         //[Authorize(Roles = "Tech Lead")]
-        public ActionResult<LerUsuarioDto> BuscarPorId(Guid id)
+        public async Task<ActionResult<LerUsuarioDto>> BuscarPorId(Guid id)
         {
             try
             {
-                LerUsuarioDto usuario = _service.BuscarPorId(id);
+                LerUsuarioDto usuario = await _service.BuscarPorIdAsync(id);
                 return Ok(usuario);
             }
             catch (DomainException ex)
@@ -52,11 +49,11 @@ namespace API.Controllers
 
         [HttpPost]
         [Authorize(Roles = "Tech Lead")]
-        public async Task<ActionResult> Cadastrar(CriarUsuarioDto dto)
+        public async Task<ActionResult> Cadastrar(CriarUsuarioDto dto, CancellationToken cancellationToken)
         {
             try
             {
-                await _service.Cadastrar(dto);
+                await _service.CadastrarAsync(dto);
                 return StatusCode(StatusCodes.Status201Created);
             }
             catch (DomainException ex)
@@ -67,11 +64,11 @@ namespace API.Controllers
 
         [HttpPut("{id}")]
         [Authorize(Roles = "Tech Lead")]
-        public ActionResult Atualizar(AtualizarUsuarioDto dto, Guid id)
+        public async Task<ActionResult> Atualizar(AtualizarUsuarioDto dto, Guid id, CancellationToken cancellationToken)
         {
             try
             {
-                _service.Atualizar(dto, id);
+                await _service.AtualizarAsync(dto, id);
                 return NoContent();
             }
             catch (DomainException ex)
@@ -82,11 +79,11 @@ namespace API.Controllers
 
         [HttpPatch("{id}/inativar")]
         [Authorize(Roles = "Tech Lead")]
-        public ActionResult Inativar(Guid id)
+        public async Task<ActionResult> Inativar(Guid id)
         {
             try
             {
-                _service.Inativar(id);
+                await _service.InativarAsync(id);
                 return NoContent();
             }
             catch (DomainException ex)

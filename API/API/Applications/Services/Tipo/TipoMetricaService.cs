@@ -3,7 +3,7 @@ using API.Contexts;
 using API.Domains;
 using API.DTOs.TipoDto.TipoMetricaDto;
 using API.Exceptions;
-using API.Interfaces;
+using API.Interfaces.Metrica;
 namespace API.Applications.Services.Tipo
 {
     public class TipoMetricaService

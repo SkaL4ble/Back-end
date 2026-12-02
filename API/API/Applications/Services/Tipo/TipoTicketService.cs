@@ -1,5 +1,5 @@
 ﻿using API.Applications.Conversoes.ConversoesDeDto.ConversoesTipo;
-using API.Applications.Validacoes;
+using API.Applications.Regras;
 using API.Domains;
 using API.DTOs.TipoDto.TipoTicketDto;
 using API.Exceptions;

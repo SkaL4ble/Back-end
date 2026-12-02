@@ -17,17 +17,12 @@ namespace API.Applications.Services;
 
 public class ProjetoSonarService
 {
-
-
     private readonly IProjetoSonarRepository _repository;
-
     private readonly ValidacoesGerais _validacoes;
-
     private readonly SonarQubeService _sonar;
     private readonly CriptografiaService _criptografia;
     private readonly UsuarioService _usuarioService;
     private readonly MetricaService _metricaService;
-
     private readonly string _urlBase;
 
     public ProjetoSonarService(IProjetoSonarRepository repository, SonarQubeService sonar, ValidacoesGerais validacoes,
@@ -44,10 +39,9 @@ public class ProjetoSonarService
 
     // ============================== VALIDACOES ==============================
 
-    private ProjetoSonar BuscarOuFalharSonar(Guid id) =>
-        _repository.ObterPorId(id)
+    private async Task<ProjetoSonar> BuscarOuFalharSonarAsync(Guid id, CancellationToken cancellationToken = default) =>
+        await _repository.ObterPorIdAsync(id, cancellationToken)
         ?? throw new DomainException("Projeto do SonarQube não encontrado");
-
 
     // Chave do SonarQube: só aceita letras, números, '-', '_', '.' e ':'.
     // O sufixo aleatório evita colisão entre projetos com o mesmo nome.
@@ -68,15 +62,15 @@ public class ProjetoSonarService
 
     // ============================== CRIACAO ==============================
 
-    public List<ListarWorkFlowDto> ListarTiposWorkflow()
+    public async Task<List<ListarWorkFlowDto>> ListarTiposWorkflowAsync(CancellationToken cancellationToken = default)
     {
-        List<ListarWorkFlowDto> workFlowDtos = _repository.ObterWorkflows()
+        var workflows = await _repository.ObterWorkflowsAsync(cancellationToken);
+        return workflows
             .Select(ConversaoSonarQube.ConverterWorkFlowParaDto)
             .ToList();
-        return workFlowDtos;
     }
 
-    public async Task<ListarProjetoSonarDto> CriarProjetoAsync(CriarProjetoSonarDto dto)
+    public async Task<ListarProjetoSonarDto> CriarProjetoAsync(CriarProjetoSonarDto dto, CancellationToken cancellationToken = default)
     {
         _validacoes.ValidarProjeto(dto.ProjetoId);
         var nome = _validacoes.NormalizarNome(dto.Nome);
@@ -85,27 +79,27 @@ public class ProjetoSonarService
 
         await _sonar.CriarProjetoAsync(chave, nome);
 
-        return await RegistrarAsync(dto.ProjetoId, chave, nome, descricao, "LOCAL", dto.WorkflowId);
+        return await RegistrarAsync(dto.ProjetoId, chave, nome, descricao, "LOCAL", dto.WorkflowId, cancellationToken);
     }
 
-    public async Task<ListarProjetoSonarDto> CriarProjetoSonarJuntoAProjeto(Projeto projeto, int workflowId)
+    public async Task<ListarProjetoSonarDto> CriarProjetoSonarJuntoAProjetoAsync(Projeto projeto, int workflowId, CancellationToken cancellationToken = default)
     {
         _validacoes.ValidarProjeto(projeto.ProjetoId);
         var nome = _validacoes.NormalizarNome(projeto.NomeProjeto);
         var descricao = _validacoes.NormalizarNome(projeto.Descricao, 3, 500);
-        if (!_repository.WorkflowExiste(workflowId))
+        if (!await _repository.WorkflowExisteAsync(workflowId, cancellationToken))
             workflowId = 1;
         var chave = GerarChave(nome);
 
         await _sonar.CriarProjetoAsync(chave, nome);
 
-        return await RegistrarAsync(projeto.ProjetoId, chave, nome, descricao, "LOCAL", workflowId);
+        return await RegistrarAsync(projeto.ProjetoId, chave, nome, descricao, "LOCAL", workflowId, cancellationToken);
     }
 
     // Gera o token de análise e salva tudo no banco. Se o salvamento falhar,
     // remove o projeto recém-criado no SonarQube para não deixar registro órfão.
     private async Task<ListarProjetoSonarDto> RegistrarAsync(Guid projetoId, string chave, string nome,
-        string? descricao, string origem, int workflowId)
+        string? descricao, string origem, int workflowId, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -123,7 +117,7 @@ public class ProjetoSonarService
                 DataCriacao = DateTime.UtcNow
             };
 
-            _repository.Adicionar(entidade);
+            await _repository.AdicionarAsync(entidade, cancellationToken);
 
             var dto = ConversaoSonarQube.ConverterParaDto(entidade, _urlBase);
             dto.TokenAnalise = new TokenSonarDto { Token = tokenSonar };
@@ -138,21 +132,23 @@ public class ProjetoSonarService
 
     // ============================== CONSULTAS E TOKENS ==============================
 
-    public ListarProjetoSonarDto ObterPorId(Guid id)
+    public async Task<ListarProjetoSonarDto> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var usuario = ConversaoSonarQube.ConverterParaDto(BuscarOuFalharSonar(id), _urlBase);
-        if (usuario == null)
+        var projetoSonar = await BuscarOuFalharSonarAsync(id, cancellationToken);
+        var dto = ConversaoSonarQube.ConverterParaDto(projetoSonar, _urlBase);
+        if (dto == null)
             throw new DomainException("ID invaliado");
-        return usuario;
+        return dto;
     }
 
-    public string ObterTokenSonar(Guid id)
+    public async Task<string> ObterTokenSonarAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var projetoSonar = BuscarOuFalharSonar(id);
+        var projetoSonar = await BuscarOuFalharSonarAsync(id, cancellationToken);
 
         try
         {
-            return _criptografia.Desproteger(projetoSonar.TokenSonarCriptografado);
+           return _criptografia.Desproteger(projetoSonar.TokenSonarCriptografado);
+         
         }
         catch (CryptographicException)
         {
@@ -160,9 +156,9 @@ public class ProjetoSonarService
         }
     }
 
-    public ConfiguracaoSonarQubeDto ObterConfiguracao(Guid id)
+    public async Task<ConfiguracaoSonarQubeDto> ObterConfiguracaoAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var projetoSonar = BuscarOuFalharSonar(id);
+        var projetoSonar = await BuscarOuFalharSonarAsync(id, cancellationToken);
         const string branch = "develop";
 
         string token;
@@ -203,12 +199,15 @@ public class ProjetoSonarService
         };
     }
 
-    public async Task<List<IssueSonarDto>> ListarIssuesAsync(Guid id) =>
-       await _sonar.ListarIssuesAsync(BuscarOuFalharSonar(id).ChaveSonar);
-
-    public async Task<List<IssueSonarDto>> ListarIssuesPorUsuarioAsync(Guid usuarioId)
+    public async Task<List<IssueSonarDto>> ListarIssuesAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var usuario = _usuarioService.BuscarPorId(usuarioId);
+        var projetoSonar = await BuscarOuFalharSonarAsync(id, cancellationToken);
+        return await _sonar.ListarIssuesAsync(projetoSonar.ChaveSonar);
+    }
+
+    public async Task<List<IssueSonarDto>> ListarIssuesPorUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default)
+    {
+        var usuario = await _usuarioService.BuscarPorIdAsync(usuarioId);
 
         var emailsGit = (usuario.EmailsGit ?? Enumerable.Empty<string>())
             .Where(email => !string.IsNullOrWhiteSpace(email))
@@ -222,7 +221,7 @@ public class ProjetoSonarService
                 "O funcionário não possui e-mail git cadastrado");
         }
 
-        var idsProjetos = _repository.ListarIdsPorUsuario(usuarioId);
+        var idsProjetos = await _repository.ListarIdsPorUsuarioAsync(usuarioId, cancellationToken);
 
         if (idsProjetos.Count == 0)
         {
@@ -230,8 +229,14 @@ public class ProjetoSonarService
                 "O funcionário não está cadastrado em nenhum projeto");
         }
 
-        var chavesSonar = idsProjetos
-            .SelectMany(projetoId => _repository.ListarChavesSonarPorProjeto(projetoId))
+        var chavesSonarLista = new List<string>();
+        foreach (var projetoId in idsProjetos)
+        {
+            var chaves = await _repository.ListarChavesSonarPorProjetoAsync(projetoId, cancellationToken);
+            chavesSonarLista.AddRange(chaves);
+        }
+
+        var chavesSonar = chavesSonarLista
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -256,10 +261,9 @@ public class ProjetoSonarService
 
     // ============================== METRICAS ================================
 
-    public async Task<MetricasAutorSonarDto>
-    ObterMetricasPorUsuarioAsync(Guid usuarioId)
+    public async Task<MetricasAutorSonarDto> ObterMetricasPorUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var usuario = _usuarioService.BuscarPorId(usuarioId);
+        var usuario = await _usuarioService.BuscarPorIdAsync(usuarioId);
         var emailAutor = usuario.EmailPessoal?.Trim();
 
         if (string.IsNullOrWhiteSpace(emailAutor))
@@ -268,7 +272,7 @@ public class ProjetoSonarService
                 "O funcionário não possui e-mail cadastrado");
         }
 
-        var issues = await ListarIssuesPorUsuarioAsync(usuarioId);
+        var issues = await ListarIssuesPorUsuarioAsync(usuarioId, cancellationToken);
 
         var issuesManutencao = issues
             .Where(EhIssueDeManutencao)
@@ -302,10 +306,10 @@ public class ProjetoSonarService
             metricas.NivelConfiabilidade,
             metricas.NivelSeguranca);
 
-        await _metricaService
-    .AtualizarQualidadeSonarAsync(
-        usuarioId,
-        metricas);
+        await _metricaService.AtualizarQualidadeSonarAsync(
+            usuarioId,
+            metricas,
+            cancellationToken);
 
         foreach (var issue in issues)
         {
@@ -356,7 +360,6 @@ public class ProjetoSonarService
                    "SECURITY_HOTSPOT",
                    StringComparison.OrdinalIgnoreCase);
     }
-
 
     private static decimal CalcularNivel(
         IReadOnlyCollection<IssueSonarDto> issues)

@@ -1,9 +1,9 @@
 ﻿using API.Applications.Conversoes.ConversoesDeDto;
-using API.Applications.Validacoes;
+using API.Applications.Regras;
 using API.Domains;
 using API.DTOs.AtuacaoDto;
 using API.Exceptions;
-using API.Interfaces;
+using API.Interfaces.Usuario;
 
 namespace API.Applications.Services
 {

@@ -9,7 +9,7 @@ public class ConversaoGameficacao
     public static ListarGameficacaoDto ConverterParaDto(
         UsuarioGameficacao gameficacao,
         List<TipoTicketUsuario> tiposTicket,
-        List<RecomendacaoTipoTicketDto> recomendacoes)
+        Task<List<RecomendacaoTipoTicketDto>> recomendacoes)
     {
         return new ListarGameficacaoDto
         {

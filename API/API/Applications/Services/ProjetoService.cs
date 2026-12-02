@@ -26,7 +26,6 @@ public class ProjetoService
 
     // ================================ VALIDAÇÕES =================================
 
-
     private static string NormalizarLink(string? link)
     {
         if (string.IsNullOrWhiteSpace(link))
@@ -39,16 +38,16 @@ public class ProjetoService
         return linkNormalizado;
     }
 
-    public Projeto BuscarOuFalhar(Guid id)
+    public async Task<Projeto> BuscarOuFalharAsync(Guid id, CancellationToken cancellationToken = default)
     {
         if (id == Guid.Empty)
             throw new DomainException("Projeto não encontrado");
 
-        return _repository.ObterPorId(id)
+        return await _repository.ObterPorIdAsync(id, cancellationToken)
             ?? throw new DomainException("Projeto não encontrado");
     }
 
-    private void ValidarProjeto(CriarProjetoDto dto, Guid? autorId, Guid? projetoId = null)
+    private async Task ValidarProjetoAsync(CriarProjetoDto dto, Guid? autorId, Guid? projetoId = null, CancellationToken cancellationToken = default)
     {
         if (dto is null)
             throw new DomainException("Informe os dados do projeto");
@@ -59,7 +58,7 @@ public class ProjetoService
         _validacoes.ValidarStatusProjeto(dto.StatusId);
         _validacoes.ValidarTipoProjeto(dto.TipoId);
 
-        if (_repository.NomeProjetoExiste(dto.Nome, projetoId))
+        if (await _repository.NomeProjetoExisteAsync(dto.Nome, projetoId, cancellationToken))
             throw new DomainException("Projeto já existe");
 
         if (dto.TecnologiasIds.Count() > 0)
@@ -90,100 +89,105 @@ public class ProjetoService
     }
 
     // ================================ CRUD =================================
-    public ListarProjetoDto ObterPorId(Guid id)
+    public async Task<ListarProjetoDto> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return ConversaoProjeto.ConverterParaDto(BuscarOuFalhar(id));
+        var projeto = await BuscarOuFalharAsync(id, cancellationToken);
+        return ConversaoProjeto.ConverterParaDto(projeto);
     }
 
-    public async Task AdicionarProjeto(CriarProjetoDto dto, Guid autorId)
+    public async Task AdicionarProjetoAsync(CriarProjetoDto dto, Guid autorId, CancellationToken cancellationToken = default)
     {
         if (dto is null)
             throw new DomainException("Informe os dados do projeto");
 
-        if(autorId == Guid.Empty)
+        if (autorId == Guid.Empty)
             throw new DomainException("Usuario nao autenticado");
 
-        //ValidarProjeto(dto, autorId);
+        // await ValidarProjetoAsync(dto, autorId, null, cancellationToken);
         var projetoId = Guid.NewGuid();
 
-        if (dto.LinkRepositorio != null && _repository.LinkRepositorioExiste(dto.LinkRepositorio, projetoId))
+        if (dto.LinkRepositorio != null && await _repository.LinkRepositorioExisteAsync(dto.LinkRepositorio, projetoId, cancellationToken))
             throw new DomainException("Link de repositório já existe");
-        _repository.CadastrarProjeto(ConversaoProjeto.ConverterParaDomain(dto, projetoId, autorId));
 
-        if(dto.UsuariosId.Count > 0)
-            _repository.AtualizarColaboradores(projetoId, dto.UsuariosId);
+        await _repository.CadastrarProjetoAsync(ConversaoProjeto.ConverterParaDomain(dto, projetoId, autorId), cancellationToken);
 
-        await _sonarService.CriarProjetoSonarJuntoAProjeto(ConversaoProjeto.ConverterParaDomain(dto, projetoId, autorId), dto.WorkflowId);
+        if (dto.UsuariosId.Count > 0)
+            await _repository.AtualizarColaboradoresAsync(projetoId, dto.UsuariosId, cancellationToken);
 
+        await _sonarService.CriarProjetoSonarJuntoAProjetoAsync(ConversaoProjeto.ConverterParaDomain(dto, projetoId, autorId), dto.WorkflowId, cancellationToken);
     }
 
-    public void Atualizar(Guid id, CriarProjetoDto dto, Guid autorId)
+    public async Task AtualizarAsync(Guid id, CriarProjetoDto dto, Guid autorId, CancellationToken cancellationToken = default)
     {
-        _ = BuscarOuFalhar(id);
-        ValidarProjeto(dto, id);
-        _repository.AtualizarProjeto(id, ConversaoProjeto.ConverterParaDomain(dto, autorId, id));
-        _repository.AtualizarColaboradores(id, dto.UsuariosId);
+        _ = await BuscarOuFalharAsync(id, cancellationToken);
+        await ValidarProjetoAsync(dto, autorId, id, cancellationToken);
+        await _repository.AtualizarProjetoAsync(id, ConversaoProjeto.ConverterParaDomain(dto, id, autorId), cancellationToken);
+        await _repository.AtualizarColaboradoresAsync(id, dto.UsuariosId, cancellationToken);
     }
 
-    public void Remover(Guid id)
+    public async Task RemoverAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        _ = BuscarOuFalhar(id);
-        _repository.DeletarProjeto(id);
+        _ = await BuscarOuFalharAsync(id, cancellationToken);
+        await _repository.DeletarProjetoAsync(id, cancellationToken);
     }
 
     // ================================ LISTAGEM =================================
-    public List<ListarProjetoDto> ListarProjetos(FiltroProjetoDto filtro)
+    public async Task<List<ListarProjetoDto>> ListarProjetosAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
     {
         filtro ??= new FiltroProjetoDto();
         ValidarFiltro(filtro);
-        return _repository.ListarProjetos(filtro)
+        var projetos = await _repository.ListarProjetosAsync(filtro, cancellationToken);
+        return projetos
             .Select(ConversaoProjeto.ConverterParaDto)
             .ToList();
     }
 
-    public List<ListarProjetoDto> ListarProjetosForaDoPrazo(FiltroProjetoDto filtro)
+    public async Task<List<ListarProjetoDto>> ListarProjetosForaDoPrazoAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
     {
         filtro ??= new FiltroProjetoDto();
         ValidarFiltro(filtro);
-        return _repository.ListarProjetosForaDoPrazo(filtro)
+        var projetos = await _repository.ListarProjetosForaDoPrazoAsync(filtro, cancellationToken);
+        return projetos
             .Select(ConversaoProjeto.ConverterParaDto)
             .ToList();
     }
 
-    public List<ListarProjetoDto> ListarProjetosDentroDoPrazo(FiltroProjetoDto filtro)
+    public async Task<List<ListarProjetoDto>> ListarProjetosDentroDoPrazoAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
     {
         filtro ??= new FiltroProjetoDto();
         ValidarFiltro(filtro);
-        return _repository.ListarProjetosDentroDoPrazo(filtro)
+        var projetos = await _repository.ListarProjetosDentroDoPrazoAsync(filtro, cancellationToken);
+        return projetos
             .Select(ConversaoProjeto.ConverterParaDto)
             .ToList();
     }
 
     // ================================ FUNCOES =================================
-    public string ObterLinkRepositorioPorId(Guid id)
+    public async Task<string> ObterLinkRepositorioPorIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return BuscarOuFalhar(id).LinkRepositorio;
+        var projeto = await BuscarOuFalharAsync(id, cancellationToken);
+        return projeto.LinkRepositorio;
     }
 
-    public void AssociarUsuarioAoProjeto(Guid projetoId, Guid usuarioId)
+    public async Task AssociarUsuarioAoProjetoAsync(Guid projetoId, Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        _ = BuscarOuFalhar(projetoId);
+        _ = await BuscarOuFalharAsync(projetoId, cancellationToken);
 
         _validacoes.ValidarUsuario(usuarioId);
 
-        if (_repository.UsuarioEstaAssociadoAoProjeto(usuarioId, projetoId))
+        if (await _repository.UsuarioEstaAssociadoAoProjetoAsync(usuarioId, projetoId, cancellationToken))
             throw new DomainException("Usuário já associado ao projeto");
 
-        _repository.AssociarUsuarioAoProjeto(usuarioId, projetoId);
+        await _repository.AssociarUsuarioAoProjetoAsync(usuarioId, projetoId, cancellationToken);
     }
 
-    public void DesassociarUsuarioDoProjeto(Guid projetoId, Guid usuarioId)
+    public async Task DesassociarUsuarioDoProjetoAsync(Guid projetoId, Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        _ = BuscarOuFalhar(projetoId);
+        _ = await BuscarOuFalharAsync(projetoId, cancellationToken);
 
-        if (!_repository.UsuarioEstaAssociadoAoProjeto(usuarioId, projetoId))
+        if (!await _repository.UsuarioEstaAssociadoAoProjetoAsync(usuarioId, projetoId, cancellationToken))
             throw new DomainException("Usuário não associado ao projeto");
 
-        _repository.DesassociarUsuarioDoProjeto(usuarioId, projetoId);
+        await _repository.DesassociarUsuarioDoProjetoAsync(usuarioId, projetoId, cancellationToken);
     }
 }

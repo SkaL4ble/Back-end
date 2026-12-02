@@ -26,17 +26,18 @@ public class TicketService
     }
 
     //================================= VALIDAÇÕES ==========================================
-    private Ticket BuscarOuFalhar(int id)
+    private async Task<Ticket> BuscarOuFalharAsync(int id, CancellationToken cancellationToken = default)
     {
         if (id <= 0)
             throw new DomainException("O ID do ticket deve ser maior que zero");
 
-        return _repository.ObterPorId(id)
+        return await _repository.ObterPorIdAsync(id, cancellationToken)
             ?? throw new DomainException("Ticket não encontrado");
     }
-    private Ticket BuscarAtivoOuFalhar(int id)
+
+    private async Task<Ticket> BuscarAtivoOuFalharAsync(int id, CancellationToken cancellationToken = default)
     {
-        var ticket = BuscarOuFalhar(id);
+        var ticket = await BuscarOuFalharAsync(id, cancellationToken);
         if (!ticket.Ativo)
             throw new DomainException("Ticket não encontrado");
 
@@ -57,9 +58,8 @@ public class TicketService
             throw new DomainException("A data de entrega não pode ser anterior à data de criação");
     }
 
-
-    private void ValidarRelacionamentos(Guid projetoId, int tipoTicketId,
-        int statusTicketId, Guid? usuarioResponsavel)
+    private async Task ValidarRelacionamentosAsync(Guid projetoId, int tipoTicketId,
+        int statusTicketId, Guid? usuarioResponsavel, CancellationToken cancellationToken = default)
     {
         _validacoes.ValidarProjeto(projetoId);
         _validacoes.ValidarTipoTicket(tipoTicketId);
@@ -68,7 +68,7 @@ public class TicketService
         if (usuarioResponsavel.HasValue)
         {
             _validacoes.ValidarUsuario(usuarioResponsavel);
-            if (!_repository.UsuarioParticipaDoProjeto(usuarioResponsavel.Value, projetoId))
+            if (!await _repository.UsuarioParticipaDoProjetoAsync(usuarioResponsavel.Value, projetoId, cancellationToken))
             {
                 throw new DomainException("Usuario nao participa do projeto");
             }
@@ -79,20 +79,21 @@ public class TicketService
         tickets.Select(ConversaoTicket.ConverterParaDto).ToList();
 
     //========================================= CRUD =========================================
-    public ListarTicketDto ObterPorId(int id)
+    public async Task<ListarTicketDto> ObterPorIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return ConversaoTicket.ConverterParaDto(BuscarAtivoOuFalhar(id));
+        var ticket = await BuscarAtivoOuFalharAsync(id, cancellationToken);
+        return ConversaoTicket.ConverterParaDto(ticket);
     }
 
-    public async Task AdicionarTicket(CriarTicketDto dto)
+    public async Task AdicionarTicketAsync(CriarTicketDto dto, CancellationToken cancellationToken = default)
     {
         if (dto is null)
             throw new DomainException("Informe os dados do ticket.");
         var nome = _validacoes.NormalizarNome(dto.NomeTicket);
 
         ValidarPrioridade(dto.Prioridade);
-        ValidarRelacionamentos(dto.ProjetoId, dto.TipoTicketId,
-            dto.StatusTicketId, dto.UsuarioResponsavel);
+        await ValidarRelacionamentosAsync(dto.ProjetoId, dto.TipoTicketId,
+            dto.StatusTicketId, dto.UsuarioResponsavel, cancellationToken);
 
         var agora = DateTime.UtcNow;
         ValidarDatas(agora, dto.DataPrazo, null);
@@ -110,35 +111,38 @@ public class TicketService
             TipoTicketId = dto.TipoTicketId,
             StatusTicketId = dto.StatusTicketId
         };
-        string status = _repository.PegarNomeStatusTicket(dto.StatusTicketId);
-        _repository.AdicionarTicket(ticket);
+
+        string status = await _repository.PegarNomeStatusTicketAsync(dto.StatusTicketId, cancellationToken);
+        await _repository.AdicionarTicketAsync(ticket, cancellationToken);
 
         if (GameficacaoService.EhStatusConcluido(status))
         {
-            await _metricaService.RegistrarTicketConcluidoAsync(ticket);
-            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
+            await _metricaService.RegistrarTicketConcluidoAsync(ticket, cancellationToken);
+            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket, cancellationToken);
         }
         else
-            _metricaService.RegistrarTicketAtribuidoAsync(ticket);
+        {
+            await _metricaService.RegistrarTicketAtribuidoAsync(ticket, cancellationToken);
+        }
     }
 
-    public async Task Atualizar(int id, AtualizarTicketDto dto)
+    public async Task AtualizarAsync(int id, AtualizarTicketDto dto, CancellationToken cancellationToken = default)
     {
         if (dto is null)
             throw new DomainException("Informe os dados do ticket.");
-        var ticket = BuscarAtivoOuFalhar(id);
+        var ticket = await BuscarAtivoOuFalharAsync(id, cancellationToken);
         var estavaConcluido = GameficacaoService.EhStatusConcluido(
-            _repository.PegarNomeStatusTicket(ticket.StatusTicketId));
-        var statusNovo = _repository.PegarNomeStatusTicket(dto.StatusTicketId);
+            await _repository.PegarNomeStatusTicketAsync(ticket.StatusTicketId, cancellationToken));
+        var statusNovo = await _repository.PegarNomeStatusTicketAsync(dto.StatusTicketId, cancellationToken);
         var nome = _validacoes.NormalizarNome(dto.NomeTicket);
 
         ValidarPrioridade(dto.Prioridade);
-        ValidarRelacionamentos(dto.ProjetoId, dto.TipoTicketId,
-            dto.StatusTicketId, dto.UsuarioResponsavel);
+        await ValidarRelacionamentosAsync(dto.ProjetoId, dto.TipoTicketId,
+            dto.StatusTicketId, dto.UsuarioResponsavel, cancellationToken);
         ValidarDatas(ticket.DataCriacao, dto.DataPrazo, dto.DataEntrega);
 
         if (estavaConcluido)
-            await _gameficacaoService.ReverterTicketConcluidoAsync(ticket);
+            await _gameficacaoService.ReverterTicketConcluidoAsync(ticket, cancellationToken);
 
         ConversaoTicket.AplicarAtualizacao(ticket, dto);
 
@@ -149,26 +153,26 @@ public class TicketService
 
         if (!estavaConcluido && estaConcluido)
         {
-            await _metricaService.RegistrarTicketConcluidoAsync(ticket);
+            await _metricaService.RegistrarTicketConcluidoAsync(ticket, cancellationToken);
         }
 
         if (estaConcluido)
-            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
+            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket, cancellationToken);
 
-        _repository.AtualizarTicket(ticket);
+        await _repository.AtualizarTicketAsync(ticket, cancellationToken);
     }
 
-    public void Deletar(int id)
+    public async Task DeletarAsync(int id, CancellationToken cancellationToken = default)
     {
         // Ticket já inativo (ou inexistente) => 404, o que torna o DELETE repetido previsível.
-        var ticket = BuscarAtivoOuFalhar(id);
-        _repository.DeletarTicket(ticket);
+        var ticket = await BuscarAtivoOuFalharAsync(id, cancellationToken);
+        await _repository.DeletarTicketAsync(ticket, cancellationToken);
     }
 
     //==================================== FUNCOES ====================================
-    public async Task MudarEstadoTicket(int ticketId, int statusTicketId)
+    public async Task MudarEstadoTicketAsync(int ticketId, int statusTicketId, CancellationToken cancellationToken = default)
     {
-        var ticket = BuscarOuFalhar(ticketId);
+        var ticket = await BuscarOuFalharAsync(ticketId, cancellationToken);
 
         _validacoes.ValidarStatusTicket(statusTicketId);
 
@@ -179,12 +183,12 @@ public class TicketService
             throw new DomainException("O ticket já está com este status");
 
         var estavaConcluido = GameficacaoService.EhStatusConcluido(
-            _repository.PegarNomeStatusTicket(ticket.StatusTicketId));
+            await _repository.PegarNomeStatusTicketAsync(ticket.StatusTicketId, cancellationToken));
         var estaConcluido = GameficacaoService.EhStatusConcluido(
-            _repository.PegarNomeStatusTicket(statusTicketId));
+            await _repository.PegarNomeStatusTicketAsync(statusTicketId, cancellationToken));
 
         if (estavaConcluido)
-            await _gameficacaoService.ReverterTicketConcluidoAsync(ticket);
+            await _gameficacaoService.ReverterTicketConcluidoAsync(ticket, cancellationToken);
 
         ticket.StatusTicketId = statusTicketId;
 
@@ -195,78 +199,79 @@ public class TicketService
 
         if (!estavaConcluido && estaConcluido)
         {
-            await _metricaService.RegistrarTicketConcluidoAsync(ticket);
+            await _metricaService.RegistrarTicketConcluidoAsync(ticket, cancellationToken);
         }
 
         if (estaConcluido)
-            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
-        _repository.AtualizarTicket(ticket);
+            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket, cancellationToken);
+
+        await _repository.AtualizarTicketAsync(ticket, cancellationToken);
     }
 
-    public async Task TransferirResponsavel(int ticketId, Guid usuarioId)
+    public async Task TransferirResponsavelAsync(int ticketId, Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var ticket = BuscarOuFalhar(ticketId);
+        var ticket = await BuscarOuFalharAsync(ticketId, cancellationToken);
         if (!ticket.Ativo)
             throw new DomainException("Não é possível transferir um ticket inativo");
 
         _validacoes.ValidarUsuario(usuarioId);
 
-        if (!_repository.UsuarioParticipaDoProjeto(usuarioId, ticket.ProjetoId))
+        if (!await _repository.UsuarioParticipaDoProjetoAsync(usuarioId, ticket.ProjetoId, cancellationToken))
         {
             throw new DomainException("Usuario nao participa do projeto");
         }
 
         var estaConcluido = GameficacaoService.EhStatusConcluido(
-            _repository.PegarNomeStatusTicket(ticket.StatusTicketId));
+            await _repository.PegarNomeStatusTicketAsync(ticket.StatusTicketId, cancellationToken));
 
         if (estaConcluido)
-            await _gameficacaoService.ReverterTicketConcluidoAsync(ticket);
+            await _gameficacaoService.ReverterTicketConcluidoAsync(ticket, cancellationToken);
 
-        _repository.TransferirResponsavel(ticketId, usuarioId);
+        await _repository.TransferirResponsavelAsync(ticketId, usuarioId, cancellationToken);
         ticket.UsuarioResponsavel = usuarioId;
 
         if (estaConcluido)
-            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
+            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket, cancellationToken);
     }
 
-    public void AdicionarColaborador(int ticketId, Guid usuarioId)
+    public async Task AdicionarColaboradorAsync(int ticketId, Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        var ticket = BuscarOuFalhar(ticketId);
+        var ticket = await BuscarOuFalharAsync(ticketId, cancellationToken);
         if (!ticket.Ativo)
             throw new DomainException("Não é possível adicionar colaborador a um ticket inativo");
 
         _validacoes.ValidarUsuario(usuarioId);
 
-        if (_repository.UsuarioParticipaDoTicket(usuarioId, ticketId))
+        if (await _repository.UsuarioParticipaDoTicketAsync(usuarioId, ticketId, cancellationToken))
         {
             throw new DomainException("Usuário já está no ticket");
         }
 
-        if (!_repository.UsuarioParticipaDoProjeto(usuarioId, ticket.ProjetoId))
+        if (!await _repository.UsuarioParticipaDoProjetoAsync(usuarioId, ticket.ProjetoId, cancellationToken))
         {
             throw new DomainException("Usuario nao participa do projeto");
         }
 
-        if (_repository.ColaboradorExiste(ticketId, usuarioId))
+        if (await _repository.ColaboradorExisteAsync(ticketId, usuarioId, cancellationToken))
             throw new DomainException("Este usuário já é colaborador do ticket");
 
-        _repository.AdicionarColaborador(ticketId, usuarioId);
+        await _repository.AdicionarColaboradorAsync(ticketId, usuarioId, cancellationToken);
     }
 
-    public void RemoverColaborador(int ticketId, Guid usuarioId)
+    public async Task RemoverColaboradorAsync(int ticketId, Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        BuscarOuFalhar(ticketId);
+        await BuscarOuFalharAsync(ticketId, cancellationToken);
 
         // Sem ValidarUsuario: um colaborador que foi desativado ainda precisa poder ser removido.
-        if (!_repository.ColaboradorExiste(ticketId, usuarioId))
+        if (!await _repository.ColaboradorExisteAsync(ticketId, usuarioId, cancellationToken))
             throw new DomainException("Este usuário não é colaborador deste ticket");
 
-        _repository.RemoverColaborador(ticketId, usuarioId);
+        await _repository.RemoverColaboradorAsync(ticketId, usuarioId, cancellationToken);
     }
 
     //============================== LISTAGEM =================================
-    public List<ListarTicketDto> ListarTickets(
-    FiltroTicketDto filtro)
+    public async Task<List<ListarTicketDto>> ListarTicketsAsync(
+        FiltroTicketDto filtro, CancellationToken cancellationToken = default)
     {
         filtro ??= new FiltroTicketDto();
         if (filtro.DataInicio.HasValue &&
@@ -287,35 +292,38 @@ public class TicketService
             ValidarPrioridade(filtro.Prioridade.Value);
         }
 
-        var tickets = _repository.ListarTickets(filtro);
+        var tickets = await _repository.ListarTicketsAsync(filtro, cancellationToken);
 
         return ParaDtos(tickets);
     }
 
-    public List<ListarTicketDto> ListarTicketsPorPeriodo(DateTime dataInicio, DateTime dataFim)
+    public async Task<List<ListarTicketDto>> ListarTicketsPorPeriodoAsync(DateTime dataInicio, DateTime dataFim, CancellationToken cancellationToken = default)
     {
         if (dataInicio > dataFim)
             throw new DomainException("A data de início não pode ser maior que a data de fim");
 
-        return ParaDtos(_repository.ListarTicketsPorPeriodo(dataInicio, dataFim));
+        var tickets = await _repository.ListarTicketsPorPeriodoAsync(dataInicio, dataFim, cancellationToken);
+        return ParaDtos(tickets);
     }
 
-    public List<ListarTicketDto> ListarTicketsPrazo(FiltroTicketForaOuDentro filtro, bool DentroDoPrazo)
+    public async Task<List<ListarTicketDto>> ListarTicketsPrazoAsync(FiltroTicketForaOuDentro filtro, bool dentroDoPrazo, CancellationToken cancellationToken = default)
     {
         filtro ??= new FiltroTicketForaOuDentro();
-        if (DentroDoPrazo)
+        if (dentroDoPrazo)
         {
             if (filtro.ProjetoId != Guid.Empty) _validacoes.ValidarProjeto(filtro.ProjetoId);
             if (filtro.UsuarioId != Guid.Empty) _validacoes.ValidarUsuario(filtro.UsuarioId);
 
-            return ParaDtos(_repository.ListarTicketsDentroDoPrazo(filtro));
+            var tickets = await _repository.ListarTicketsDentroDoPrazoAsync(filtro, cancellationToken);
+            return ParaDtos(tickets);
         }
         else
         {
             if (filtro.ProjetoId != Guid.Empty) _validacoes.ValidarProjeto(filtro.ProjetoId);
             if (filtro.UsuarioId != Guid.Empty) _validacoes.ValidarUsuario(filtro.UsuarioId);
 
-            return ParaDtos(_repository.ListarTicketsForaDoPrazo(filtro));
+            var tickets = await _repository.ListarTicketsForaDoPrazoAsync(filtro, cancellationToken);
+            return ParaDtos(tickets);
         }
     }
 }

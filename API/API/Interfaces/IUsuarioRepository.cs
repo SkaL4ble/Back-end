@@ -5,24 +5,16 @@ namespace API.Interfaces
 {
     public interface IUsuarioRepository
     {
-        List<Usuario> Listar(FiltroUsuarioDto filtro);
-
-        Usuario BuscarPorId(Guid id);
-
-
-        void Cadastrar(Usuario usuario);
-
-        void Atualizar(Usuario usuario, Guid id);
-
-        Task<Usuario?> BuscarEmail(string email);
-
-        Task<bool> AtualizarSenha(Guid id, byte[] senha);
-
-        void Inativar(Guid id);
+        Task<List<Usuario>> ListarAsync(FiltroUsuarioDto filtro, CancellationToken cancellationToken = default);
+        Task<Usuario?> BuscarPorIdAsync(Guid id, CancellationToken cancellationToken = default);
+        Task CadastrarAsync(Usuario usuario, CancellationToken cancellationToken = default);
+        Task AtualizarAsync(Usuario usuario, Guid id, CancellationToken cancellationToken = default);
+        Task<Usuario?> BuscarEmailAsync(string email, CancellationToken cancellationToken = default);
+        Task<bool> AtualizarSenhaAsync(Guid id, byte[] senha, CancellationToken cancellationToken = default);
+        Task InativarAsync(Guid id, CancellationToken cancellationToken = default);
 
         //====================== VALIDACOES ===========================
-        bool EmailExistente(string email, Guid id);
-
-        bool EmailGitExistente(string emailGit, Guid id);
+        Task<bool> EmailExistenteAsync(string email, Guid id, CancellationToken cancellationToken = default);
+        Task<bool> EmailGitExistenteAsync(string emailGit, Guid id, CancellationToken cancellationToken = default);
     }
 }

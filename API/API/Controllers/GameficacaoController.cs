@@ -1,5 +1,4 @@
-﻿
-using API.Applications.Services;
+﻿using API.Applications.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,19 +6,19 @@ namespace API.Controllers;
 
 [ApiController]
 [Route("api/funcionarios-gameficacao")]
-public class FuncionarioGameficacaoController : ControllerBase
+public class GameficacaoController : ControllerBase
 {
     private readonly GameficacaoService _service;
 
-    public FuncionarioGameficacaoController(GameficacaoService service)
+    public GameficacaoController(GameficacaoService service)
     {
         _service = service;
     }
 
     [HttpGet("{usuarioId}")]
-    public IActionResult ListarPorFuncionario(Guid usuarioId)
+    public async Task<IActionResult> ListarPorFuncionario(Guid usuarioId, CancellationToken cancellationToken)
     {
-        var resultado = _service.ListarPorFuncionario(usuarioId);
+        var resultado = await _service.ListarPorFuncionarioAsync(usuarioId, cancellationToken);
 
         return Ok(resultado);
     }
