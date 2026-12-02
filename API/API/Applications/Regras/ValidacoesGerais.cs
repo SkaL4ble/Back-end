@@ -1,6 +1,6 @@
 ﻿using API.Domains;
 using API.Exceptions;
-using API.Interfaces;
+using API.Interfaces.ValidacaoInterfaces;
 
 namespace API.Applications.Validacoes
 {

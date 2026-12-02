@@ -1,4 +1,4 @@
-﻿using API.Applications.Services.Status;
+﻿using API.Applications.Services.ProjetoService.ProjetoService;
 using API.DTOs.StatusDto.StatusProjetoDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;

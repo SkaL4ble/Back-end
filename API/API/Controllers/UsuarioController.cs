@@ -1,4 +1,4 @@
-﻿using API.Applications.Services;
+﻿using API.Applications.Services.UsuarioServices;
 using API.DTOs.UsuarioDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
@@ -11,7 +11,7 @@ namespace API.Controllers
     public class UsuarioController : ControllerBase
     {
         private readonly UsuarioService _service;
-
+        
         public UsuarioController(UsuarioService service)
         {
             _service = service;

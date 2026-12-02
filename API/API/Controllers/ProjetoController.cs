@@ -1,4 +1,5 @@
-﻿using API.Applications.Services;
+﻿using API.Applications.Services.ProjetoService;
+using API.Applications.Services.ProjetoServices;
 using API.DTOs.ProjetoDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
@@ -51,19 +52,23 @@ namespace API.Controllers
         /// <response code="400">Dados inválidos ou projeto já existente</response>
         [HttpPost]
         [Consumes("multipart/form-data")]
-        //[Authorize(Roles = "Tech Lead")]
+        [Authorize]
         public async Task<IActionResult> Adicionar([FromForm] CriarProjetoDto dto, CancellationToken cancellationToken)
         {
             try
             {
-                var autorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+                var claimUsuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!Guid.TryParse(claimUsuarioId, out var autorId) || autorId == Guid.Empty)
+                    throw new DomainException("Usuário autenticado não identificado");
 
                 await _service.AdicionarProjetoAsync(dto, autorId, cancellationToken);
                 return StatusCode(StatusCodes.Status201Created);
             }
             catch (DomainException ex)
             {
-                return BadRequest(ex.Message);
+                return ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(ex.Message)
+                    : BadRequest(ex.Message);
             }
         }
 
@@ -81,13 +86,17 @@ namespace API.Controllers
         {
             try
             {
-                var autorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+                var claimUsuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!Guid.TryParse(claimUsuarioId, out var autorId) || autorId == Guid.Empty)
+                    throw new DomainException("Usuário autenticado não identificado");
                 await _service.AtualizarAsync(id, dto, autorId, cancellationToken);
                 return NoContent();
             }
             catch (DomainException ex)
             {
-                return BadRequest(ex.Message);
+                return ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(ex.Message)
+                    : BadRequest(ex.Message);
             }
         }
 
@@ -109,7 +118,9 @@ namespace API.Controllers
             }
             catch (DomainException ex)
             {
-                return BadRequest(ex.Message);
+                return ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(ex.Message)
+                    : BadRequest(ex.Message);
             }
         }
 
@@ -125,7 +136,14 @@ namespace API.Controllers
         public async Task<ActionResult<List<ListarProjetoDto>>> Listar(
             [FromQuery] FiltroProjetoDto filtro, CancellationToken cancellationToken)
         {
-            return Ok(await _service.ListarProjetosAsync(filtro, cancellationToken));
+            try
+            {
+                return Ok(await _service.ListarProjetosAsync(filtro, cancellationToken));
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         /// <summary>
@@ -138,7 +156,14 @@ namespace API.Controllers
         public async Task<ActionResult<List<ListarProjetoDto>>> ListarProjetosForaDoPrazo(
             [FromQuery] FiltroProjetoDto filtro, CancellationToken cancellationToken)
         {
-            return Ok(await _service.ListarProjetosForaDoPrazoAsync(filtro, cancellationToken));
+            try
+            {
+                return Ok(await _service.ListarProjetosForaDoPrazoAsync(filtro, cancellationToken));
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         /// <summary>
@@ -151,7 +176,14 @@ namespace API.Controllers
         public async Task<ActionResult<List<ListarProjetoDto>>> ListarProjetosDentroDoPrazo(
             [FromQuery] FiltroProjetoDto filtro, CancellationToken cancellationToken)
         {
-            return Ok(await _service.ListarProjetosDentroDoPrazoAsync(filtro, cancellationToken));
+            try
+            {
+                return Ok(await _service.ListarProjetosDentroDoPrazoAsync(filtro, cancellationToken));
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         // ========================================= FUNCOES =========================================
@@ -160,7 +192,14 @@ namespace API.Controllers
         [Authorize(Roles = "Tech Lead")]
         public async Task<ActionResult<string?>> ObterLinkRepositorio(Guid id, CancellationToken cancellationToken)
         {
-            return Ok(await _service.ObterLinkRepositorioPorIdAsync(id, cancellationToken));
+            try
+            {
+                return Ok(await _service.ObterLinkRepositorioPorIdAsync(id, cancellationToken));
+            }
+            catch (DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
         }
 
         [HttpPatch("{projetoId}/associar-usuario/{usuarioId}")]

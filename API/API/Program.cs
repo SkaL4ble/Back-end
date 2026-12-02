@@ -1,27 +1,34 @@
 
 using API.Applications.Autenticacao;
-using API.Applications.Auxiliares;
-using API.Applications.Regras;
 using API.Applications.Services;
+using API.Applications.Services.GameficacaoServices;
+using API.Applications.Services.MetricasServices;
+using API.Applications.Services.ProjetoService.ProjetoService;
+using API.Applications.Services.ProjetoService.ProjetoServices;
+using API.Applications.Services.ProjetoServices;
 using API.Applications.Services.SonarCube;
-using API.Applications.Services.Status;
-using API.Applications.Services.Tipo;
+using API.Applications.Services.TecnologiaService;
+using API.Applications.Services.TicketService.TicketService;
+using API.Applications.Services.TicketServices;
+using API.Applications.Services.UsuarioServices;
+using API.Applications.Services.ValidacaoService;
+using API.Applications.Validacoes;
 using API.Contexts;
-using API.Interfaces;
-using API.Interfaces.Gameficacao;
-using API.Interfaces.Metrica;
-using API.Interfaces.Projeto;
-using API.Interfaces.Tecnologia;
-using API.Interfaces.Ticket;
-using API.Interfaces.Usuario;
-using API.Interfaces.Validacao;
-using API.Repositories.Gameficacao;
-using API.Repositories.Metrica;
-using API.Repositories.Projeto;
-using API.Repositories.Tecnologia;
-using API.Repositories.Ticket;
-using API.Repositories.Usuario;
-using API.Repositories.Validacao;
+using API.Features.GameficacaoFeature;
+using API.Interfaces.GameficacaoInterfaces;
+using API.Interfaces.MetricaInterfaces;
+using API.Interfaces.ProjetoInterfaces;
+using API.Interfaces.TecnologiaInterfaces;
+using API.Interfaces.TicketInterfaces;
+using API.Interfaces.UsuarioInterfaces;
+using API.Interfaces.ValidacaoInterfaces;
+using API.Repositories.GameficacaoRepositorys;
+using API.Repositories.MetricaRepositorys;
+using API.Repositories.ProjetoRepositorys;
+using API.Repositories.TecnologiaRepositorys;
+using API.Repositories.TicketRepositorys;
+using API.Repositories.UsuarioRepositorys;
+using API.Repositories.ValidacaoRepository;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -186,7 +193,7 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 
 // ======================= MÉTRICAS =======================
 builder.Services.AddScoped<IMetricaRepository, MetricaRepository>();
-builder.Services.AddScoped<MetricaService>();
+builder.Services.AddScoped<MetricasService>();
 
 // ======================= GAMIFICAÇÃO =======================
 builder.Services.AddScoped<IGameficacaoRepository, GameficacaoRepository>();

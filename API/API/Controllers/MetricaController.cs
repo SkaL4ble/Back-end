@@ -1,4 +1,5 @@
-﻿using API.Applications.Services;
+﻿
+using API.Applications.Services.MetricasServices;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -11,10 +12,10 @@ namespace API.Controllers
     [ApiController]
     public class MetricaController : ControllerBase
     {
-        private readonly MetricaService _service;
+        private readonly MetricasService _service;
 
         public MetricaController(
-            MetricaService service)
+            MetricasService service)
         {
             _service = service;
         }
@@ -24,22 +25,29 @@ namespace API.Controllers
         public async Task<IActionResult> FecharTrimestre(
             CancellationToken cancellationToken)
         {
-            await _service.FecharTrimestreAsync(
-                DateTime.UtcNow,
-                cancellationToken);
+            try
+            {
+                await _service.FecharTrimestreAsync(
+                    DateTime.UtcNow,
+                    cancellationToken);
 
-            return NoContent();
+                return NoContent();
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
-        //[Authorize]
+        [Authorize]
         [HttpGet("{usuarioId:guid}")]
         public async Task<IActionResult>
         ObterMetricasPorFuncionario(Guid usuarioId, CancellationToken cancellationToken)
         {
-            //if (!PodeConsultar(usuarioId))
-            //{
-            //    return Forbid();
-            //}
+            if (!PodeConsultar(usuarioId))
+            {
+                return Forbid();
+            }
 
             try
             {
@@ -48,13 +56,12 @@ namespace API.Controllers
                     cancellationToken);
                 return Ok(metricas);
             }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
             catch (DomainException ex)
             {
-                return BadRequest(ex.Message);
+                return ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase)
+                    || ex.Message.Contains("não existem", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(ex.Message)
+                    : BadRequest(ex.Message);
             }
         }
 
@@ -81,13 +88,12 @@ namespace API.Controllers
 
                 return Ok(historico);
             }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
             catch (DomainException ex)
             {
-                return BadRequest(ex.Message);
+                return ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase)
+                    || ex.Message.Contains("não existem", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(ex.Message)
+                    : BadRequest(ex.Message);
             }
         }
 

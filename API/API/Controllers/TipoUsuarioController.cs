@@ -1,4 +1,4 @@
-﻿using API.Applications.Services.Tipo;
+﻿using API.Applications.Services.UsuarioServices;
 using API.DTOs.TipoDto.TipoUsuarioDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;

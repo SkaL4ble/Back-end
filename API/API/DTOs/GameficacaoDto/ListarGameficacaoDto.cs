@@ -14,7 +14,7 @@ public class ListarGameficacaoDto
         TiposTicket
     { get; set; } = new();
 
-    public Task<List<RecomendacaoTipoTicketDto>>
+    public List<RecomendacaoTipoTicketDto>
         Recomendacoes
-    { get; set; }
+    { get; set; } = new();
 }

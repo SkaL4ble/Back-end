@@ -1,4 +1,4 @@
-using API.Applications.Services.Tipo;
+using API.Applications.Services.MetricasServices;
 using API.Domains;
 using API.DTOs.TipoDto.TipoMetricaDto;
 using Microsoft.AspNetCore.Authorization;

@@ -1,4 +1,4 @@
-﻿using API.Applications.Services;
+﻿using API.Applications.Services.ValidacaoService;
 using API.DTOs.AutenticacaoDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;

@@ -1,4 +1,5 @@
-﻿using API.Applications.Services;
+﻿using API.Applications.Services.TicketService;
+using API.Applications.Services.TicketServices;
 using API.DTOs.TicketDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Mvc;

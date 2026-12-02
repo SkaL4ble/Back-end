@@ -1,4 +1,4 @@
-﻿using API.Applications.Services;
+﻿using API.Applications.Services.ProjetoService.ProjetoServices;
 using API.DTOs.SonarQubeDto;
 using API.DTOs.SonarQubeDto.CommitDto;
 using API.DTOs.SonarQubeDto.ListagemDto;

@@ -1,4 +1,4 @@
-﻿using API.Applications.Services.Status;
+﻿using API.Applications.Services.TicketService.TicketService;
 using API.DTOs.StatusDto.StatusTicketDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;

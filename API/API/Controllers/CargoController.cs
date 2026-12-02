@@ -1,4 +1,4 @@
-﻿using API.Applications.Services;
+﻿using API.Applications.Services.UsuarioServices;
 using API.DTOs.CargoDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;

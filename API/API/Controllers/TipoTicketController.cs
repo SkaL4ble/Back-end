@@ -1,4 +1,4 @@
-﻿using API.Applications.Services.Tipo;
+﻿using API.Applications.Services.TicketService.TicketService;
 using API.DTOs.TipoDto.TipoTicketDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
