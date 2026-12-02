@@ -26,7 +26,7 @@ namespace API.Interfaces
         List<Ticket> ListarTicketsDentroDoPrazo(FiltroTicketForaOuDentro filtro);
 
         // ================================ FUNCOES =================================
-        public string PegarNomeStatusTicket(int id);
+        public string PegarNomeStatusTicket(int statusTicketId);
         public void MudarEstadoTicket(int ticketId, int statusTicketId);
         public void AdicionarColaborador(int ticketId, Guid usuarioId);
         public void RemoverColaborador(int ticketId, Guid usuarioId);

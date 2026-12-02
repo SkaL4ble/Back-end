@@ -1,9 +1,7 @@
 ﻿using API.Applications.Auxiliares;
 using API.Applications.Conversoes.ConversoesDeDto;
 using API.Domains;
-using API.DTOs;
 using API.DTOs.GameficacaoDto;
-using API.Exceptions;
 using API.Interfaces;
 
 namespace API.Applications.Services;
@@ -21,301 +19,179 @@ public class GameficacaoService
         _recomendacao = recomendacao;
     }
 
-    // ================================ VALIDAÇÕES ================================
-
-    private static void ValidarQuantidadeExperiencia(
-        int quantidade)
+    public ListarGameficacaoDto ListarPorFuncionario(Guid usuarioId)
     {
-        if (quantidade <= 0)
-        {
-            throw new DomainException(
-                "Quantidade não pode ser menor ou igual a zero.");
-        }
+        var gameficacao = ObterOuCriarGameficacao(usuarioId);
+        var tiposTicket = GarantirTiposTicket(usuarioId);
+        RecalcularGeral(usuarioId);
+        _repository.Salvar();
+
+        gameficacao = _repository.ObterPorUsuarioId(usuarioId)!;
+        tiposTicket = _repository.ListarTiposTicketPorUsuarioId(usuarioId);
+        var recomendacoes = _recomendacao.CriarRecomendacoes(tiposTicket);
+
+        return ConversaoGameficacao.ConverterParaDto(gameficacao, tiposTicket, recomendacoes);
     }
 
-    private static void ValidarPontuacao(
-        decimal? pontuacao)
+    public void InicializarParaUsuario(Guid usuarioId)
     {
-        if (!pontuacao.HasValue)
-            return;
-
-        if (pontuacao.Value < 0 ||
-            pontuacao.Value > 100)
-        {
-            throw new DomainException(
-                "A pontuação deve estar entre 0 e 100.");
-        }
-    }
-
-    // ================================ LISTAGEM ================================
-
-    public ListarGameficacaoDto ListarPorFuncionario(
-        Guid usuarioId)
-    {
-        var gameficacao =
-            ObterOuCriarGameficacao(usuarioId);
-
-        var tiposTicket =
-            _repository.ListarTiposTicketPorUsuarioId(
-                usuarioId);
-
-        var recomendacoes =
-            _recomendacao.CriarRecomendacoes(
-                tiposTicket);
-
-        return ConversaoGameficacao.ConverterParaDto(
-            gameficacao,
-            tiposTicket,
-            recomendacoes);
-    }
-
-    // ================================ EXPERIÊNCIA ================================
-
-    public void AdicionarExperienciaGeral(
-        Guid usuarioId,
-        int quantidade)
-    {
-        ValidarQuantidadeExperiencia(
-            quantidade);
-
-        var gameficacao =
-            ObterOuCriarGameficacao(usuarioId);
-
-        checked
-        {
-            gameficacao.ExperienciaTotal +=
-                quantidade;
-        }
-
-        gameficacao.DataAtualizacao =
-            DateTime.UtcNow;
-
-        _repository.AtualizarGameficacao(
-            gameficacao);
-
+        ObterOuCriarGameficacao(usuarioId);
+        GarantirTiposTicket(usuarioId);
+        RecalcularGeral(usuarioId);
         _repository.Salvar();
     }
 
-    public void AdicionarExperienciaTipoTicket(
-        Guid usuarioId,
-        int tipoTicketId,
-        int quantidade,
-        decimal? pontuacao = null)
+    /// <summary>
+    /// Concede experiência uma única vez e grava no próprio ticket o lançamento aplicado.
+    /// </summary>
+    public Task RegistrarTicketConcluidoAsync(Ticket ticket)
     {
-        ValidarQuantidadeExperiencia(
-            quantidade);
+        if (ticket.GamificacaoAplicada || !ticket.UsuarioResponsavel.HasValue)
+            return Task.CompletedTask;
 
-        ValidarPontuacao(
-            pontuacao);
+        var experiencia = CalcularNivelGameficacao.CalcularExperienciaPorPrioridade(ticket.Prioridade);
+        var pontuacao = CalcularPontuacao(ticket);
+        var tipo = ObterOuCriarTipoTicket(ticket.UsuarioResponsavel.Value, ticket.TipoTicketId);
 
-        var tipoTicketUsuario =
-            _repository.ObterTipoTicketDoUsuario(
-                usuarioId,
-                tipoTicketId);
+        tipo.ExperienciaTipoTicket = checked(tipo.ExperienciaTipoTicket + experiencia);
+        tipo.NumeroAtribuicoes++;
+        tipo.ValorAtribuicoes += pontuacao;
+        AtualizarTipo(tipo);
+        RecalcularGeral(ticket.UsuarioResponsavel.Value);
 
-        if (tipoTicketUsuario is null)
-        {
-            tipoTicketUsuario =
-                ConversaoGameficacao
-                    .CriarTipoTicketUsuario(
-                        usuarioId,
-                        tipoTicketId,
-                        quantidade,
-                        pontuacao);
-
-            _repository.AdicionarTipoTicketUsuario(
-                tipoTicketUsuario);
-        }
-        else
-        {
-            AtualizarTipoTicketUsuario(
-                tipoTicketUsuario,
-                quantidade,
-                pontuacao);
-
-            _repository.AtualizarTipoTicketUsuario(
-                tipoTicketUsuario);
-        }
-
+        ticket.ExperienciaGamificacao = experiencia;
+        ticket.PontuacaoGamificacao = pontuacao;
+        ticket.GamificacaoAplicada = true;
         _repository.Salvar();
 
-        var gameficacao =
-            ObterOuCriarGameficacao(
-                usuarioId);
+        return Task.CompletedTask;
+    }
 
-        AtualizarNivelGeral(
-            gameficacao,
-            usuarioId);
+    /// <summary>
+    /// Reverte exatamente o XP e a pontuação armazenados no ticket.
+    /// </summary>
+    public Task ReverterTicketConcluidoAsync(Ticket ticket)
+    {
+        if (!ticket.GamificacaoAplicada || !ticket.UsuarioResponsavel.HasValue)
+            return Task.CompletedTask;
 
-        gameficacao.DataAtualizacao =
-            DateTime.UtcNow;
+        var tipo = ObterOuCriarTipoTicket(ticket.UsuarioResponsavel.Value, ticket.TipoTicketId);
+        tipo.ExperienciaTipoTicket = Math.Max(0, tipo.ExperienciaTipoTicket - ticket.ExperienciaGamificacao);
+        tipo.NumeroAtribuicoes = Math.Max(0, tipo.NumeroAtribuicoes - 1);
+        tipo.ValorAtribuicoes = Math.Max(0, tipo.ValorAtribuicoes - ticket.PontuacaoGamificacao);
+        AtualizarTipo(tipo);
+        RecalcularGeral(ticket.UsuarioResponsavel.Value);
 
-        _repository.AtualizarGameficacao(
-            gameficacao);
-
+        ticket.ExperienciaGamificacao = 0;
+        ticket.PontuacaoGamificacao = 0;
+        ticket.GamificacaoAplicada = false;
         _repository.Salvar();
+
+        return Task.CompletedTask;
     }
 
-    public async Task RegistrarTicketConcluidoAsync(
-        Ticket ticket)
+    public static bool EhStatusConcluido(string? nomeStatus) =>
+        nomeStatus is not null &&
+        (nomeStatus.Equals("Concluido", StringComparison.OrdinalIgnoreCase) ||
+         nomeStatus.Equals("Concluído", StringComparison.OrdinalIgnoreCase) ||
+         nomeStatus.Equals("Finalizado", StringComparison.OrdinalIgnoreCase) ||
+         nomeStatus.Equals("Fechado", StringComparison.OrdinalIgnoreCase));
+
+    private UsuarioGameficacao ObterOuCriarGameficacao(Guid usuarioId)
     {
-        if (!ticket.UsuarioResponsavel.HasValue)
-            return;
-
-        var usuarioId =
-            ticket.UsuarioResponsavel.Value;
-
-        AdicionarExperienciaGeral(
-            usuarioId,
-            10);
-
-        AdicionarExperienciaTipoTicket(
-            usuarioId,
-            ticket.TipoTicketId,
-            10,
-            CalcularPontuacaoTicket(
-                ticket));
-    }
- 
-
-    // ================================ FUNÇÕES ================================
-
-    private UsuarioGameficacao
-        ObterOuCriarGameficacao(
-            Guid usuarioId)
-    {
-        var gameficacao =
-            _repository.ObterPorUsuarioId(
-                usuarioId);
-
+        var gameficacao = _repository.ObterPorUsuarioId(usuarioId);
         if (gameficacao is not null)
+        {
+            if (gameficacao.Nivel < CalcularNivelGameficacao.NivelMinimo)
+                gameficacao.Nivel = CalcularNivelGameficacao.NivelMinimo;
             return gameficacao;
+        }
 
-        gameficacao =
-            new UsuarioGameficacao
-            {
-                UsuarioId =
-                    usuarioId,
+        gameficacao = new UsuarioGameficacao
+        {
+            UsuarioId = usuarioId,
+            ExperienciaTotal = 0,
+            Nivel = CalcularNivelGameficacao.NivelMinimo,
+            DataAtualizacao = DateTime.UtcNow
+        };
 
-                ExperienciaTotal =
-                    0,
-
-                Nivel =
-                    0,
-
-                DataAtualizacao =
-                    DateTime.UtcNow
-            };
-
-        _repository.AdicionarGameficacao(
-            gameficacao);
-
+        _repository.AdicionarGameficacao(gameficacao);
         _repository.Salvar();
-
         return gameficacao;
     }
 
-    private void AtualizarNivelGeral(
-        UsuarioGameficacao gameficacao,
-        Guid usuarioId)
+    private List<TipoTicketUsuario> GarantirTiposTicket(Guid usuarioId)
     {
-        var tiposTicket =
-            _repository.ListarTiposTicketPorUsuarioId(
-                usuarioId);
+        var existentes = _repository.ListarTiposTicketPorUsuarioId(usuarioId);
+        var existentesIds = existentes.Select(x => x.TipoTicketId).ToHashSet();
 
-        if (tiposTicket.Count == 0)
+        foreach (var tipo in _repository.ListarTiposTicket())
         {
-            gameficacao.Nivel = 0;
-            return;
+            if (existentesIds.Contains(tipo.TipoTicketId))
+                continue;
+
+            _repository.AdicionarTipoTicketUsuario(new TipoTicketUsuario
+            {
+                UsuarioId = usuarioId,
+                TipoTicketId = tipo.TipoTicketId,
+                NivelTipoTicket = CalcularNivelGameficacao.NivelMinimo,
+                ExperienciaTipoTicket = 0,
+                AfinidadeMedia = 0,
+                NumeroAtribuicoes = 0,
+                ValorAtribuicoes = 0,
+                DataAtualizacao = DateTime.UtcNow,
+                TipoTicket = tipo
+            });
         }
 
-        var media =
-            tiposTicket.Average(
-                x => x.NivelTipoTicket);
-
-        gameficacao.Nivel =
-            Math.Clamp(
-                (int)Math.Round(
-                    media,
-                    MidpointRounding.AwayFromZero),
-                0,
-                10);
+        _repository.Salvar();
+        return _repository.ListarTiposTicketPorUsuarioId(usuarioId);
     }
 
-    private static void AtualizarTipoTicketUsuario(
-        TipoTicketUsuario tipoTicketUsuario,
-        int quantidade,
-        decimal? pontuacao)
+    private TipoTicketUsuario ObterOuCriarTipoTicket(Guid usuarioId, int tipoTicketId)
     {
-        checked
-        {
-            tipoTicketUsuario
-                .ExperienciaTipoTicket +=
-                quantidade;
-        }
+        var tipo = _repository.ObterTipoTicketDoUsuario(usuarioId, tipoTicketId);
+        if (tipo is not null)
+            return tipo;
 
-        if (pontuacao.HasValue)
-        {
-            tipoTicketUsuario
-                .NumeroAtribuicoes++;
-
-            tipoTicketUsuario
-                .ValorAtribuicoes +=
-                pontuacao.Value;
-
-            tipoTicketUsuario
-                .AfinidadeMedia =
-                Math.Round(
-                    tipoTicketUsuario
-                        .ValorAtribuicoes
-                    / tipoTicketUsuario
-                        .NumeroAtribuicoes,
-                    2,
-                    MidpointRounding.AwayFromZero);
-        }
-
-        tipoTicketUsuario
-            .NivelTipoTicket =
-            CalcularNivelGameficacao
-                .CalcularNivel(
-                    tipoTicketUsuario
-                        .ExperienciaTipoTicket);
-
-        tipoTicketUsuario.DataAtualizacao =
-            DateTime.UtcNow;
+        GarantirTiposTicket(usuarioId);
+        return _repository.ObterTipoTicketDoUsuario(usuarioId, tipoTicketId)
+            ?? throw new InvalidOperationException("Tipo de ticket não encontrado para o funcionário.");
     }
 
-    private static decimal CalcularPontuacaoTicket(
-        Ticket ticket)
+    private void AtualizarTipo(TipoTicketUsuario tipo)
     {
-        decimal pontuacao = 50;
+        tipo.NivelTipoTicket = CalcularNivelGameficacao.CalcularNivel(tipo.ExperienciaTipoTicket);
+        tipo.AfinidadeMedia = tipo.NumeroAtribuicoes == 0
+            ? 0
+            : Math.Round(tipo.ValorAtribuicoes / tipo.NumeroAtribuicoes, 2, MidpointRounding.AwayFromZero);
+        tipo.DataAtualizacao = DateTime.UtcNow;
+        _repository.AtualizarTipoTicketUsuario(tipo);
+    }
 
-        if (ticket.DataPrazo.HasValue &&
-            ticket.DataEntrega.HasValue)
-        {
-            if (ticket.DataEntrega.Value <=
-                ticket.DataPrazo.Value)
-            {
-                pontuacao += 30;
-            }
-            else
-            {
-                pontuacao -= 20;
-            }
-        }
+    private void RecalcularGeral(Guid usuarioId)
+    {
+        var gameficacao = ObterOuCriarGameficacao(usuarioId);
+        var tipos = _repository.ListarTiposTicketPorUsuarioId(usuarioId);
+        gameficacao.ExperienciaTotal = checked(tipos.Sum(x => x.ExperienciaTipoTicket));
+        gameficacao.Nivel = CalcularNivelGameficacao.CalcularNivel(gameficacao.ExperienciaTotal);
+        gameficacao.DataAtualizacao = DateTime.UtcNow;
+        _repository.AtualizarGameficacao(gameficacao);
+    }
 
-        if (ticket.Prioridade == 1)
+    private static decimal CalcularPontuacao(Ticket ticket)
+    {
+        decimal pontuacao = ticket.Prioridade switch
         {
-            pontuacao += 20;
-        }
-        else if (ticket.Prioridade == 2)
-        {
-            pontuacao += 10;
-        }
+            1 => 100,
+            2 => 75,
+            3 => 50,
+            _ => 0
+        };
 
-        return Math.Clamp(
-            pontuacao,
-            0,
-            100);
+        if (ticket.DataPrazo.HasValue && ticket.DataEntrega.HasValue)
+            pontuacao += ticket.DataEntrega.Value <= ticket.DataPrazo.Value ? 10 : -10;
+
+        return CalcularNivelGameficacao.LimitarNota(pontuacao);
     }
 }

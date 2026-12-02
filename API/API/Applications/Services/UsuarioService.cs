@@ -17,17 +17,20 @@ namespace API.Applications.Services
         private readonly ITipoUsuarioRepository _tipoUsuarioRepository;
         private readonly AutenticacaoService _autenticacaoService;
         private readonly ValidacoesGerais _validacoes;
+        private readonly GameficacaoService _gameficacaoService;
 
         public UsuarioService(
-    IUsuarioRepository repository,
-    ITipoUsuarioRepository tipoUsuarioRepository,
-    AutenticacaoService autenticacaoService,
-    ValidacoesGerais validacoes)
+            IUsuarioRepository repository,
+            ITipoUsuarioRepository tipoUsuarioRepository,
+            AutenticacaoService autenticacaoService,
+            ValidacoesGerais validacoes,
+            GameficacaoService gameficacaoService)
         {
             _repository = repository;
             _tipoUsuarioRepository = tipoUsuarioRepository;
             _autenticacaoService = autenticacaoService;
             _validacoes = validacoes;
+            _gameficacaoService = gameficacaoService;
         }
 
         private void ValidarAtuacao(List<int> atuacaoId)
@@ -145,6 +148,7 @@ namespace API.Applications.Services
             usuario.Ativo = true;
 
             _repository.Cadastrar(usuario);
+            _gameficacaoService.InicializarParaUsuario(usuario.UsuarioId);
 
             await _autenticacaoService.SolicitarRedefinicaoSenhaAsync(
                 new SolicitarRedefinicaoSenhaDto

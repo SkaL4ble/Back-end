@@ -110,12 +110,14 @@ public class TicketService
             TipoTicketId = dto.TipoTicketId,
             StatusTicketId = dto.StatusTicketId
         };
+        string status = _repository.PegarNomeStatusTicket(dto.StatusTicketId);
         _repository.AdicionarTicket(ticket);
 
-        string status = _repository.PegarNomeStatusTicket(dto.StatusTicketId);
-
-        if (status == "Concluido")
+        if (GameficacaoService.EhStatusConcluido(status))
+        {
             await _metricaService.RegistrarTicketConcluidoAsync(ticket);
+            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
+        }
         else
             _metricaService.RegistrarTicketAtribuidoAsync(ticket);
     }
@@ -125,6 +127,9 @@ public class TicketService
         if (dto is null)
             throw new DomainException("Informe os dados do ticket.");
         var ticket = BuscarAtivoOuFalhar(id);
+        var estavaConcluido = GameficacaoService.EhStatusConcluido(
+            _repository.PegarNomeStatusTicket(ticket.StatusTicketId));
+        var statusNovo = _repository.PegarNomeStatusTicket(dto.StatusTicketId);
         var nome = _validacoes.NormalizarNome(dto.NomeTicket);
 
         ValidarPrioridade(dto.Prioridade);
@@ -132,15 +137,23 @@ public class TicketService
             dto.StatusTicketId, dto.UsuarioResponsavel);
         ValidarDatas(ticket.DataCriacao, dto.DataPrazo, dto.DataEntrega);
 
+        if (estavaConcluido)
+            await _gameficacaoService.ReverterTicketConcluidoAsync(ticket);
+
         ConversaoTicket.AplicarAtualizacao(ticket, dto);
 
-        string status = _repository.PegarNomeStatusTicket(id);
+        var estaConcluido = GameficacaoService.EhStatusConcluido(statusNovo);
 
-        if (dto.StatusTicketId == 1)
+        if (estaConcluido && !ticket.DataEntrega.HasValue)
+            ticket.DataEntrega = DateTime.UtcNow;
+
+        if (!estavaConcluido && estaConcluido)
         {
             await _metricaService.RegistrarTicketConcluidoAsync(ticket);
-            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
         }
+
+        if (estaConcluido)
+            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
 
         _repository.AtualizarTicket(ticket);
     }
@@ -165,16 +178,32 @@ public class TicketService
         if (ticket.StatusTicketId == statusTicketId)
             throw new DomainException("O ticket já está com este status");
 
-        if(statusTicketId == 1)
+        var estavaConcluido = GameficacaoService.EhStatusConcluido(
+            _repository.PegarNomeStatusTicket(ticket.StatusTicketId));
+        var estaConcluido = GameficacaoService.EhStatusConcluido(
+            _repository.PegarNomeStatusTicket(statusTicketId));
+
+        if (estavaConcluido)
+            await _gameficacaoService.ReverterTicketConcluidoAsync(ticket);
+
+        ticket.StatusTicketId = statusTicketId;
+
+        if (estaConcluido && !ticket.DataEntrega.HasValue)
+            ticket.DataEntrega = DateTime.UtcNow;
+        else if (!estaConcluido)
+            ticket.DataEntrega = null;
+
+        if (!estavaConcluido && estaConcluido)
         {
             await _metricaService.RegistrarTicketConcluidoAsync(ticket);
-            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
         }
 
-        _repository.MudarEstadoTicket(ticketId, statusTicketId);
+        if (estaConcluido)
+            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
+        _repository.AtualizarTicket(ticket);
     }
 
-    public void TransferirResponsavel(int ticketId, Guid usuarioId)
+    public async Task TransferirResponsavel(int ticketId, Guid usuarioId)
     {
         var ticket = BuscarOuFalhar(ticketId);
         if (!ticket.Ativo)
@@ -187,7 +216,17 @@ public class TicketService
             throw new DomainException("Usuario nao participa do projeto");
         }
 
+        var estaConcluido = GameficacaoService.EhStatusConcluido(
+            _repository.PegarNomeStatusTicket(ticket.StatusTicketId));
+
+        if (estaConcluido)
+            await _gameficacaoService.ReverterTicketConcluidoAsync(ticket);
+
         _repository.TransferirResponsavel(ticketId, usuarioId);
+        ticket.UsuarioResponsavel = usuarioId;
+
+        if (estaConcluido)
+            await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket);
     }
 
     public void AdicionarColaborador(int ticketId, Guid usuarioId)

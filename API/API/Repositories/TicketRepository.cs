@@ -187,20 +187,11 @@ public class TicketRepository : ITicketRepository
 
     // ================================ FUNCOES =================================
 
-    public string PegarNomeStatusTicket(int id)
-    {
-        string nome = _context.Ticket.Include(t => t.StatusTicket).FirstOrDefault(t => t.TicketId == id).StatusTicket.NomeStatusTicket;
-        if (nome is null)
-        {
-            return nome;
-        }
-        else
-        {
-            nome = _context.StatusTicket.Find(id).NomeStatusTicket;
-            return nome;
-        }
-
-    }
+    public string PegarNomeStatusTicket(int statusTicketId) =>
+        _context.StatusTicket
+            .Where(x => x.StatusTicketId == statusTicketId)
+            .Select(x => x.NomeStatusTicket)
+            .FirstOrDefault() ?? string.Empty;
     public void MudarEstadoTicket(int ticketId, int statusTicketId)
     {
         var ticket = _context.Ticket.FirstOrDefault(t => t.TicketId == ticketId && t.Ativo);
@@ -253,7 +244,7 @@ public class TicketRepository : ITicketRepository
             return;
 
         ticket.UsuarioResponsavel = usuarioId;
-        _context.SaveChangesAsync();
+        _context.SaveChanges();
     }
 
     public void EditarNome(int ticketId, string nome)

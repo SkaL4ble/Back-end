@@ -5,9 +5,9 @@ namespace API.Interfaces;
 
 public interface IGameficacaoRepository
 {
-    // ================================ CONSULTAS ================================
-
     UsuarioGameficacao? ObterPorUsuarioId(Guid usuarioId);
+
+    List<TipoTicket> ListarTiposTicket();
 
     List<TipoTicketUsuario> ListarTiposTicketPorUsuarioId(Guid usuarioId);
 
@@ -17,19 +17,13 @@ public interface IGameficacaoRepository
 
     List<TrilhaTreinamento> ListarTrilhasPorTipoTicket(int tipoTicketId);
 
-    // ================================ CADASTRO ================================
-
     void AdicionarGameficacao(UsuarioGameficacao gameficacao);
 
     void AdicionarTipoTicketUsuario(TipoTicketUsuario tipoTicketUsuario);
 
-    // ================================ ATUALIZAÇÃO ================================
-
     void AtualizarGameficacao(UsuarioGameficacao gameficacao);
 
     void AtualizarTipoTicketUsuario(TipoTicketUsuario tipoTicketUsuario);
-
-    // ================================ PERSISTÊNCIA ================================
 
     void Salvar();
 }
