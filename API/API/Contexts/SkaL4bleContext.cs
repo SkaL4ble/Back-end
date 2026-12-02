@@ -341,6 +341,7 @@ public partial class SkaL4bleContext : DbContext
             entity.Property(e => e.NomeTicket)
                 .HasMaxLength(125)
                 .IsUnicode(false);
+            entity.Property(e => e.PontuacaoGamificacao).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.Prioridade).HasDefaultValue(1);
 
             entity.HasOne(d => d.Projeto).WithMany(p => p.Ticket)
@@ -425,14 +426,9 @@ public partial class SkaL4bleContext : DbContext
 
         modelBuilder.Entity<TipoUsuario>(entity =>
         {
-            entity.HasIndex(e => e.CodigoTipoUsuario, "UQ_TipoUsuario_Codigo").IsUnique();
-
             entity.HasIndex(e => e.NomeTipoUsuario, "UQ_TipoUsuario_Nome").IsUnique();
 
             entity.Property(e => e.TipoUsuarioId).HasDefaultValueSql("(newid())");
-            entity.Property(e => e.CodigoTipoUsuario)
-                .HasMaxLength(30)
-                .IsUnicode(false);
             entity.Property(e => e.NomeTipoUsuario)
                 .HasMaxLength(30)
                 .IsUnicode(false);
