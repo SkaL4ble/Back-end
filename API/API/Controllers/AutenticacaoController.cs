@@ -1,56 +1,69 @@
-﻿using API.Applications.Services.ValidacaoService;
+﻿using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using API.Applications.Services.ValidacaoService;
+using API.Applications.Services.ValidacaoServices;
 using API.DTOs.AutenticacaoDto;
 using API.Exceptions;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace API.Controllers
+namespace API.Controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+public class AutenticacaoController : ControllerBase
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class AutenticacaoController : ControllerBase
+    private readonly AutenticacaoService _service;
+    private readonly AutenticacaoGitHubService _serviceGit;
+
+    public AutenticacaoController(
+        AutenticacaoService service, AutenticacaoGitHubService serviceGit)
     {
-        private readonly AutenticacaoService _service;
+        _service = service;
+        _serviceGit = serviceGit;
+    }
 
-        public AutenticacaoController(AutenticacaoService service)
+    [HttpPost("login")]
+    public async Task<ActionResult<TokenDto>> Login(LoginDto loginDto)
+    {
+        try
         {
-            _service = service;
+            return Ok(await _service.Login(loginDto));
         }
-
-        [HttpPost("login")]
-        public async Task<ActionResult<TokenDto>> Login(LoginDto loginDto)
+        catch (DomainException ex)
         {
-            try
-            {
-                TokenDto token = await _service.Login(loginDto);
-                return Ok(token);
-            }
-            catch (DomainException ex)
-            {
-                return BadRequest(ex.Message);
-            }
+            return BadRequest(ex.Message);
         }
+    }
 
-        [HttpPost("solicitar-redefinicao")]
-        public async Task<IActionResult> SolicitarRedefinicaoSenha(
-            SolicitarRedefinicaoSenhaDto dto)
+    [HttpPost("github")]
+    public async Task<ActionResult<TokenDto>> LoginWithGitHub(
+    [FromBody] GitHubLoginDto request)
+    {
+        try
         {
-            await _service.SolicitarRedefinicaoSenhaAsync(dto);
+            var email = await _serviceGit.ObterEmailVerificadoAsync(request.Code);
 
-            return Ok(
-                "Se o e-mail estiver cadastrado, enviaremos as instruções.");
+            return Ok(await _service.LoginGitHubAsync(email));
         }
-
-        [HttpPost("redefinir-senha")]
-        public async Task<IActionResult> RedefinirSenha(
-            RedefinirSenhaDto dto)
+        catch (DomainException ex)
         {
-            bool resultado = await _service.RedefinirSenhaAsync(dto);
-
-            if (!resultado)
-                return BadRequest("Token inválido ou expirado.");
-
-            return Ok("Senha definida com sucesso.");
+            return BadRequest(ex.Message);
         }
+    }
+    
+
+    [HttpPost("solicitar-redefinicao")]
+    public async Task<IActionResult> SolicitarRedefinicaoSenha(SolicitarRedefinicaoSenhaDto dto)
+    {
+        await _service.SolicitarRedefinicaoSenhaAsync(dto);
+        return Ok("Se o e-mail estiver cadastrado, enviaremos as instruções.");
+    }
+
+    [HttpPost("redefinir-senha")]
+    public async Task<IActionResult> RedefinirSenha(RedefinirSenhaDto dto)
+    {
+        bool resultado = await _service.RedefinirSenhaAsync(dto);
+        return resultado ? Ok("Senha definida com sucesso.") : BadRequest("Token inválido ou expirado.");
     }
 }

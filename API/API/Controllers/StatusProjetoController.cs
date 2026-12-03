@@ -1,5 +1,5 @@
 ﻿using API.Applications.Services.ProjetoService.ProjetoService;
-using API.DTOs.StatusDto.StatusProjetoDto;
+using API.DTOs.ProjetoDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

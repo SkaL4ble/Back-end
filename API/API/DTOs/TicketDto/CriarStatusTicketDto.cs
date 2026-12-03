@@ -1,4 +1,4 @@
-﻿namespace API.DTOs.StatusDto.StatusTicketDto
+﻿namespace API.DTOs.TicketDto
 {
     public class CriarStatusTicketDto
     {

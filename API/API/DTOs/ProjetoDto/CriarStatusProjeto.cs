@@ -1,4 +1,4 @@
-﻿namespace API.DTOs.StatusDto.StatusProjetoDto
+﻿namespace API.DTOs.ProjetoDto
 {
     public class ListarStatusProjetoDto
     {

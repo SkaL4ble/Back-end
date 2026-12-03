@@ -97,6 +97,20 @@ namespace API.Repositories.UsuarioRepositorys
                 .SingleOrDefaultAsync(u => u.EmailPessoal == email, cancellationToken);
         }
 
+        public async Task<Usuario?> BuscarEmailGitHubAsync(string email, CancellationToken cancellationToken = default)
+        {
+            var emailNormalizado = email.Trim().ToLower();
+
+            return await _context.Usuario
+                .Include(u => u.TipoUsuario)
+                .Include(u => u.UsuarioEmailGit)
+                .SingleOrDefaultAsync(u =>
+                    u.Ativo &&
+                    (u.EmailPessoal.ToLower() == emailNormalizado ||
+                     u.UsuarioEmailGit.Any(e => e.Ativo && e.EmailGit.ToLower() == emailNormalizado)),
+                    cancellationToken);
+        }
+
         public async Task<bool> AtualizarSenhaAsync(Guid id, byte[] senha, CancellationToken cancellationToken = default)
         {
             Usuario? usuario = await _context.Usuario.FindAsync(new object[] { id }, cancellationToken);

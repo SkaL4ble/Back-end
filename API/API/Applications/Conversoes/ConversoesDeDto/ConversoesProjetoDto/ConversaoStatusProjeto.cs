@@ -1,5 +1,5 @@
 ﻿using API.Domains;
-using API.DTOs.StatusDto.StatusProjetoDto;
+using API.DTOs.ProjetoDto;
 
 namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesProjetoDto
 {

@@ -2,7 +2,7 @@
 using API.Applications.Regras;
 using API.Applications.Validacoes;
 using API.Domains;
-using API.DTOs.StatusDto.StatusTicketDto;
+using API.DTOs.TicketDto;
 using API.Exceptions;
 using API.Interfaces.TicketInterfaces;
 

@@ -1,5 +1,5 @@
 ﻿using API.Domains;
-using API.DTOs.StatusDto.StatusTicketDto;
+using API.DTOs.TicketDto;
 
 namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesTicketDto
 {

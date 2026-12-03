@@ -66,6 +66,21 @@ namespace API.Applications.Services.ValidacaoService
             };
         }
 
+        public async Task<TokenDto> LoginGitHubAsync(string email)
+        {
+            Usuario? usuario = await _repository.BuscarEmailGitHubAsync(email);
+
+            if (usuario is null || !usuario.Ativo || usuario.TipoUsuario is null)
+            {
+                throw new DomainException("Este e-mail do GitHub não está vinculado a um usuário ativo.");
+            }
+
+            return new TokenDto
+            {
+                Token = _tokenJwt.GerarToken(usuario)
+            };
+        }
+
         public async Task<bool> SolicitarRedefinicaoSenhaAsync(
             SolicitarRedefinicaoSenhaDto dto)
         {

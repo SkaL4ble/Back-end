@@ -12,6 +12,7 @@ using API.Applications.Services.TicketService.TicketService;
 using API.Applications.Services.TicketServices;
 using API.Applications.Services.UsuarioServices;
 using API.Applications.Services.ValidacaoService;
+using API.Applications.Services.ValidacaoServices;
 using API.Applications.Validacoes;
 using API.Contexts;
 using API.Features.GameficacaoFeature;
@@ -189,6 +190,8 @@ builder.Services.AddScoped<GeradorTokenRecuperacaoSenha>();
 builder.Services.AddScoped<AutenticacaoService>();
 builder.Services.AddScoped<ITokenRedefinicaoSenhaRepository, TokenRedefinicaoSenhaRepository>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<AutenticacaoGitHubService>();
+builder.Services.AddHttpClient();
 
 
 // ======================= MÉTRICAS =======================

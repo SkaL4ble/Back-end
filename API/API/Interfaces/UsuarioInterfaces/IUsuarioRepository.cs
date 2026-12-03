@@ -10,6 +10,7 @@ namespace API.Interfaces.UsuarioInterfaces
         Task CadastrarAsync(Usuario usuario, CancellationToken cancellationToken = default);
         Task AtualizarAsync(Usuario usuario, Guid id, CancellationToken cancellationToken = default);
         Task<Usuario?> BuscarEmailAsync(string email, CancellationToken cancellationToken = default);
+        Task<Usuario?> BuscarEmailGitHubAsync(string email, CancellationToken cancellationToken = default);
         Task<bool> AtualizarSenhaAsync(Guid id, byte[] senha, CancellationToken cancellationToken = default);
         Task InativarAsync(Guid id, CancellationToken cancellationToken = default);
 
