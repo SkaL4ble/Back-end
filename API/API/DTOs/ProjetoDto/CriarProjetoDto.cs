@@ -1,4 +1,6 @@
-﻿namespace API.DTOs.ProjetoDto
+﻿using API.DTOs.DocumentacaoDto;
+
+namespace API.DTOs.ProjetoDto
 {
     public class CriarProjetoDto
     {
@@ -12,5 +14,6 @@
         public DateTime? Prazo { get; set; }
         public List<int> TecnologiasIds { get; set; } = new List<int>();
         public List<Guid?> UsuariosId { get; set; } = null;
+        public List<CriarDocumentacaoDto> Documentacoes { get; set; } = new List<CriarDocumentacaoDto>();
     }
 }

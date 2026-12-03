@@ -1,5 +1,4 @@
-﻿using API.Applications.Services.ProjetoService;
-using API.Applications.Services.ProjetoServices;
+﻿using ProjetoServiceApp = API.Applications.Services.ProjetoServices.ProjetoService;
 using API.DTOs.ProjetoDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
@@ -12,9 +11,9 @@ namespace API.Controllers
     [ApiController]
     public class ProjetoController : ControllerBase
     {
-        private readonly ProjetoService _service;
+        private readonly ProjetoServiceApp _service;
 
-        public ProjetoController(ProjetoService service)
+        public ProjetoController(ProjetoServiceApp service)
         {
             _service = service;
         }
@@ -61,8 +60,8 @@ namespace API.Controllers
                 if (!Guid.TryParse(claimUsuarioId, out var autorId) || autorId == Guid.Empty)
                     throw new DomainException("Usuário autenticado não identificado");
 
-                await _service.AdicionarProjetoAsync(dto, autorId, cancellationToken);
-                return StatusCode(StatusCodes.Status201Created);
+                var projetoCriado = await _service.AdicionarProjetoAsync(dto, autorId, cancellationToken);
+                return CreatedAtAction(nameof(ObterPorId), new { id = projetoCriado.ProjetoId }, projetoCriado);
             }
             catch (DomainException ex)
             {

@@ -2,6 +2,7 @@
 using API.Applications.Services.ProjetoService.ProjetoServices;
 using API.Applications.Validacoes;
 using API.Domains;
+using API.DTOs.DocumentacaoDto;
 using API.DTOs.ProjetoDto;
 using API.Exceptions;
 using API.Interfaces.ProjetoInterfaces;
@@ -11,6 +12,7 @@ namespace API.Applications.Services.ProjetoServices;
 public class ProjetoService
 {
     private const int TamanhoMaximoLink = 150;
+    private const int TamanhoMaximoLinkDocumentacao = 500;
 
     private readonly IProjetoRepository _repository;
     private readonly IProjetoSonarRepository _sonarRepository;
@@ -55,6 +57,8 @@ public class ProjetoService
 
         dto.TecnologiasIds ??= new List<int>();
         dto.UsuariosId ??= new List<Guid?>();
+        dto.Documentacoes ??= new List<CriarDocumentacaoDto>();
+        ValidarDocumentacoes(dto.Documentacoes);
         dto.Nome = _validacoes.NormalizarNome(dto.Nome);
         dto.LinkRepositorio = NormalizarLink(dto.LinkRepositorio);
 
@@ -84,6 +88,24 @@ public class ProjetoService
         }
     }
 
+    private static void ValidarDocumentacoes(IEnumerable<CriarDocumentacaoDto> documentacoes)
+    {
+        foreach (var documentacao in documentacoes)
+        {
+            if (documentacao is null || string.IsNullOrWhiteSpace(documentacao.LinkDocumentacao))
+                throw new DomainException("O link da documentação é obrigatório");
+
+            var linkNormalizado = documentacao.LinkDocumentacao.Trim();
+            if (linkNormalizado.Length > TamanhoMaximoLinkDocumentacao ||
+                !Uri.TryCreate(linkNormalizado, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            {
+                throw new DomainException("Informe um link de documentação válido");
+            }
+            documentacao.LinkDocumentacao = linkNormalizado;
+        }
+    }
+
     private void ValidarFiltro(FiltroProjetoDto filtro)
     {
         filtro ??= new FiltroProjetoDto();
@@ -99,7 +121,7 @@ public class ProjetoService
         return ConversaoProjeto.ConverterParaDto(projeto);
     }
 
-    public async Task AdicionarProjetoAsync(CriarProjetoDto dto, Guid autorId, CancellationToken cancellationToken = default)
+    public async Task<ListarProjetoDto> AdicionarProjetoAsync(CriarProjetoDto dto, Guid autorId, CancellationToken cancellationToken = default)
     {
         if (dto is null)
             throw new DomainException("Informe os dados do projeto");
@@ -119,7 +141,8 @@ public class ProjetoService
         if (dto.UsuariosId.Count > 0)
             await _repository.AtualizarColaboradoresAsync(projetoId, dto.UsuariosId, cancellationToken);
 
-        await _sonarService.CriarProjetoSonarJuntoAProjetoAsync(projeto, dto.WorkflowId, cancellationToken);
+        // await _sonarService.CriarProjetoSonarJuntoAProjetoAsync(projeto, dto.WorkflowId, cancellationToken);
+        return await ObterPorIdAsync(projetoId, cancellationToken);
     }
 
     public async Task AtualizarAsync(Guid id, CriarProjetoDto dto, Guid autorId, CancellationToken cancellationToken = default)

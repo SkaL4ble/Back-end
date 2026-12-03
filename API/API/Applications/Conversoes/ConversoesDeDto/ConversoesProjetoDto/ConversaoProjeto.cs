@@ -1,4 +1,5 @@
 ﻿using API.Domains;
+using API.DTOs.DocumentacaoDto;
 using API.DTOs.ProjetoDto;
 using System.Globalization;
 
@@ -35,6 +36,14 @@ public static class ConversaoProjeto
                     "dd/MM/yyyy",
                     CultureInfo.InvariantCulture)
                 : null,
+            Documentacoes = projeto.DocumentacaoProjeto?
+                .Select(d => new ListarDocumentacaoDto
+                {
+                    DocumentacaoId = d.DocumentacaoId,
+                    ProjetoId = d.ProjetoId,
+                    Documentacao = d.LinkDocumentacao
+                })
+                .ToList() ?? new List<ListarDocumentacaoDto>(),
         };
     }
 
@@ -51,7 +60,14 @@ public static class ConversaoProjeto
             TipoProjetoId = dto.TipoId,
             Prazo = dto.Prazo,
             Ativo = true,
-            DataCriacao = DateTime.UtcNow
+            DataCriacao = DateTime.UtcNow,
+            DocumentacaoProjeto = dto.Documentacoes?
+                .Select(documentacao => new DocumentacaoProjeto
+                {
+                    ProjetoId = projetoId,
+                    LinkDocumentacao = documentacao.LinkDocumentacao.Trim()
+                })
+                .ToList() ?? new List<DocumentacaoProjeto>()
         };
     }
 }

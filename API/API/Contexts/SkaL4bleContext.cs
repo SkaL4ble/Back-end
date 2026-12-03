@@ -132,13 +132,13 @@ public partial class SkaL4bleContext : DbContext
 
         modelBuilder.Entity<DocumentacaoProjeto>(entity =>
         {
-            entity.HasNoKey();
-
-            entity.Property(e => e.DocumentacaoId).ValueGeneratedOnAdd();
-
-            entity.HasOne(d => d.Projeto).WithMany()
+            entity.HasKey(e => e.DocumentacaoId);
+            entity.Property(e => e.LinkDocumentacao)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.HasOne(d => d.Projeto).WithMany(p => p.DocumentacaoProjeto)
                 .HasForeignKey(d => d.ProjetoId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("FK_Documentacao_Projeto");
         });
 
