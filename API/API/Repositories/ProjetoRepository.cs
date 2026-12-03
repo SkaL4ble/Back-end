@@ -3,6 +3,7 @@ using API.Domains;
 using API.DTOs.ProjetoDto;
 using API.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace API.Repositories;
 
@@ -23,6 +24,7 @@ public class ProjetoRepository : IProjetoRepository
             .Include(p => p.TipoProjeto)
             .Include(p => p.StatusProjeto)
             .Include(p => p.Usuario)
+            .Include(p => p.ProjetoTecnologia)
             .FirstOrDefault(p => p.ProjetoId == id && p.Ativo);
     }
 
@@ -40,7 +42,6 @@ public class ProjetoRepository : IProjetoRepository
         existente.NomeProjeto = projeto.NomeProjeto;
         existente.Descricao = projeto.Descricao;
         existente.LinkRepositorio = projeto.LinkRepositorio;
-        existente.Autor = projeto.Autor;
         existente.StatusProjetoId = projeto.StatusProjetoId;
         existente.TipoProjetoId = projeto.TipoProjetoId;
         existente.Prazo = projeto.Prazo;
@@ -79,7 +80,7 @@ public class ProjetoRepository : IProjetoRepository
         return query.OrderByDescending(p => p.DataCriacao).ToList();
     }
 
-    public List<Projeto> ListarProjetosForaDoPrazo(FiltroProjetoDentroOuForaPrazo filtro)
+    public List<Projeto> ListarProjetosForaDoPrazo(FiltroProjetoDto filtro)
     {
         var query = AplicarFiltrosPrazo(filtro);
         return query
@@ -88,7 +89,7 @@ public class ProjetoRepository : IProjetoRepository
             .ToList();
     }
 
-    public List<Projeto> ListarProjetosDentroDoPrazo(FiltroProjetoDentroOuForaPrazo filtro)
+    public List<Projeto> ListarProjetosDentroDoPrazo(FiltroProjetoDto filtro)
     {
         var query = AplicarFiltrosPrazo(filtro);
         return query
@@ -97,12 +98,12 @@ public class ProjetoRepository : IProjetoRepository
             .ToList();
     }
 
-    private IQueryable<Projeto> AplicarFiltrosPrazo(FiltroProjetoDentroOuForaPrazo filtro)
+    private IQueryable<Projeto> AplicarFiltrosPrazo(FiltroProjetoDto filtro)
     {
         var query = ListarAtivos();
 
-        if (filtro.AutorId.HasValue)
-            query = query.Where(p => p.Autor == filtro.AutorId.Value);
+        if (filtro.UsuarioId.HasValue)
+            query = query.Where(p => p.Autor == filtro.UsuarioId.Value);
 
         if (filtro.TipoId.HasValue)
             query = query.Where(p => p.TipoProjetoId == filtro.TipoId.Value);
@@ -137,28 +138,13 @@ public class ProjetoRepository : IProjetoRepository
     public bool LinkRepositorioExiste(string linkRepositorio, Guid? idIgnorado = null)
     {
         return _context.Projeto.Any(p =>
-            p.Ativo &&
             p.LinkRepositorio == linkRepositorio &&
             (!idIgnorado.HasValue || p.ProjetoId != idIgnorado.Value));
     }
 
-    public bool UsuarioExiste(Guid? usuarioId)
+    public void AtualizarColaboradores(Guid projetoId, IEnumerable<Guid?> usuariosIds)
     {
-        return usuarioId.HasValue && _context.Usuario.Any(u => u.UsuarioId == usuarioId.Value && u.Ativo);
-    }
 
-    public bool StatusExiste(int? statusId)
-    {
-        return statusId.HasValue && _context.StatusProjeto.Any(s => s.StatusProjetoId == statusId.Value);
-    }
-
-    public bool TipoExiste(int? tipoId)
-    {
-        return tipoId.HasValue && _context.TipoProjeto.Any(t => t.TipoProjetoId == tipoId.Value);
-    }
-
-    public void AtualizarColaboradores(Guid projetoId, IEnumerable<Guid> usuariosIds)
-    {
         var projeto = _context.Projeto
             .Include(p => p.Usuario)
             .FirstOrDefault(p => p.ProjetoId == projetoId && p.Ativo)
@@ -240,5 +226,10 @@ public class ProjetoRepository : IProjetoRepository
             projeto.Usuario.Remove(usuario);
             _context.SaveChanges();
         }
+    }
+
+    public async Task<IDbContextTransaction> ObterTransacaoBanco()
+    {
+        return await _context.Database.BeginTransactionAsync();
     }
 }
