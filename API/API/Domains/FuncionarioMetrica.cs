@@ -7,57 +7,31 @@ public partial class FuncionarioMetrica
 {
     public Guid UsuarioId { get; set; }
 
+    public Guid MetricaQuantidadeId { get; set; }
+
+    public Guid MetricaVelocidadeId { get; set; }
+
+    public Guid MetricaQualidadeId { get; set; }
+
     public DateTime PeriodoInicio { get; set; }
 
     public DateTime PeriodoFim { get; set; }
 
-    public int TicketsAtribuidos { get; set; }
-
-    public int TicketsConcluidos { get; set; }
-
-    public int TicketsAltaConcluidos { get; set; }
-
-    public int TicketsMediaConcluidos { get; set; }
-
-    public int TicketsBaixaConcluidos { get; set; }
-
-    public decimal PontosQuantidade { get; set; }
-
     public decimal NotaQuantidade { get; set; }
-
-    public int TicketsComPrazo { get; set; }
-
-    public int TicketsConcluidosNoPrazo { get; set; }
-
-    public int TicketsConcluidosAtrasados { get; set; }
-
-    public int TicketsAbertosAtrasados { get; set; }
-
-    public int DiasAtrasoAcumulados { get; set; }
-
-    public int DiasSemAtividade { get; set; }
 
     public decimal NotaVelocidade { get; set; }
 
     public decimal QualidadeSonar { get; set; }
 
-    public decimal QualidadeManutencao { get; set; }
-
-    public decimal QualidadeConfiabilidade { get; set; }
-
-    public decimal QualidadeSeguranca { get; set; }
-
-    public int IssuesManutencao { get; set; }
-
-    public int IssuesConfiabilidade { get; set; }
-
-    public int IssuesSeguranca { get; set; }
-
-    public DateTime? DataUltimaQualidadeSonar { get; set; }
-
     public DateTime? UltimaAtividade { get; set; }
 
     public DateTime DataAtualizacao { get; set; }
+
+    public virtual MetricaQualidade MetricaQualidade { get; set; } = null!;
+
+    public virtual MetricaQuantidade MetricaQuantidade { get; set; } = null!;
+
+    public virtual MetricaVelocidade MetricaVelocidade { get; set; } = null!;
 
     public virtual Usuario Usuario { get; set; } = null!;
 }

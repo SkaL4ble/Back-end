@@ -6,140 +6,143 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesMetricaDto
 {
     public class ConversaoMetrica
     {
-        public static Log_FuncionarioMetrica ConverterParaHistorico(FuncionarioMetrica metrica)
+        public static ListarMetricaDto ConverterParaDto(FuncionarioMetrica m) => new()
         {
+            UsuarioId = m.UsuarioId,
+            PeriodoInicio = m.PeriodoInicio,
+            PeriodoFim = m.PeriodoFim,
+            NotaQuantidade = m.NotaQuantidade,
+            NotaVelocidade = m.NotaVelocidade,
+            NotaQualidade = m.NotaQualidade,
+            DataAtualizacao = m.DataAtualizacao,
+            UltimaAtividade = m.UltimaAtividade,
+
+            Velocidade = m.MetricaVelocidade is null ? null : new MetricaVelocidadeDto
+            {
+                TicketsComPrazo = m.MetricaVelocidade.TicketsComPrazo,
+                TicketsConcluidosNoPrazo = m.MetricaVelocidade.TicketsConcluidosNoPrazo,
+                TicketsConcluidosAtrasados = m.MetricaVelocidade.TicketsConcluidosAtrasados,
+                TicketsAbertosAtrasados = m.MetricaVelocidade.TicketsAbertosAtrasados,
+                DiasAtrasoAcumulados = m.MetricaVelocidade.DiasAtrasoAcumulados,
+                DiasSemAtividade = m.MetricaVelocidade.DiasSemAtividade
+            },
+
+            Quantidade = m.MetricaQuantidade is null ? null : new MetricaQuantidadeDto
+            {
+                TicketsAtribuidos = m.MetricaQuantidade.TicketsAtribuidos,
+                TicketsConcluidos = m.MetricaQuantidade.TicketsConcluidos,
+                TicketsAltaConcluidos = m.MetricaQuantidade.TicketsAltaConcluidos,
+                TicketsMediaConcluidos = m.MetricaQuantidade.TicketsMediaConcluidos,
+                TicketsBaixaConcluidos = m.MetricaQuantidade.TicketsBaixaConcluidos,
+                PontosQuantidade = m.MetricaQuantidade.PontosQuantidade
+            },
+
+            Qualidade = m.MetricaQualidade is null ? null : new MetricaQualidadeDto
+            {
+                QualidadeSonar = m.MetricaQualidade.QualidadeSonar,
+                QualidadeManutencao = m.MetricaQualidade.QualidadeManutencao,
+                QualidadeConfiabilidade = m.MetricaQualidade.QualidadeConfiabilidade,
+                QualidadeSeguranca = m.MetricaQualidade.QualidadeSeguranca,
+                IssuesManutencao = m.MetricaQualidade.IssuesManutencao,
+                IssuesConfiabilidade = m.MetricaQualidade.IssuesConfiabilidade,
+                IssuesSeguranca = m.MetricaQualidade.IssuesSeguranca,
+                DataUltimaQualidadeSonar = m.MetricaQualidade.DataUltimaQualidadeSonar
+            }
+        };
+
+        public static Log_FuncionarioMetrica ConverterParaHistorico(FuncionarioMetrica m)
+        {
+            var v = m.MetricaVelocidade;
+            var q = m.MetricaQuantidade;
+            var ql = m.MetricaQualidade;
+
             return new Log_FuncionarioMetrica
             {
-                UsuarioId = metrica.UsuarioId,
+                UsuarioId = m.UsuarioId,
+                PeriodoInicio = m.PeriodoInicio,
+                PeriodoFim = m.PeriodoFim,
+                DataFechamento = DateTime.UtcNow,
 
-                PeriodoInicio = metrica.PeriodoInicio,
-                PeriodoFim = metrica.PeriodoFim,
+                NotaQuantidade = m.NotaQuantidade,
+                NotaVelocidade = m.NotaVelocidade,
+                NotaQualidade = m.NotaQualidade,
 
-                NotaQuantidade = metrica.NotaQuantidade,
-                NotaVelocidade = metrica.NotaVelocidade,
-                NotaQualidade = metrica.QualidadeSonar,
+                Log_MetricaQuantidade = new Log_MetricaQuantidade
+                {
+                    TicketsAtribuidos = q.TicketsAtribuidos,
+                    TicketsConcluidos = q.TicketsConcluidos,
+                    TicketsAltaConcluidos = q.TicketsAltaConcluidos,
+                    TicketsMediaConcluidos = q.TicketsMediaConcluidos,
+                    TicketsBaixaConcluidos = q.TicketsBaixaConcluidos,
+                    PontosQuantidade = q.PontosQuantidade
+                },
 
-                TicketsAtribuidos =
-                    metrica.TicketsAtribuidos,
+                Log_MetricaVelocidade = new Log_MetricaVelocidade
+                {
+                    TicketsComPrazo = v.TicketsComPrazo,
+                    TicketsConcluidosNoPrazo = v.TicketsConcluidosNoPrazo,
+                    TicketsConcluidosAtrasados = v.TicketsConcluidosAtrasados,
+                    TicketsAbertosAtrasados = v.TicketsAbertosAtrasados,
+                    DiasAtrasoAcumulados = v.DiasAtrasoAcumulados,
+                    DiasSemAtividade = v.DiasSemAtividade
+                },
 
-                TicketsConcluidos =
-                    metrica.TicketsConcluidos,
-
-                TicketsAltaConcluidos =
-                    metrica.TicketsAltaConcluidos,
-
-                TicketsMediaConcluidos =
-                    metrica.TicketsMediaConcluidos,
-
-                TicketsBaixaConcluidos =
-                    metrica.TicketsBaixaConcluidos,
-
-                PontosQuantidade =
-                    metrica.PontosQuantidade,
-
-                TicketsComPrazo =
-                    metrica.TicketsComPrazo,
-
-                TicketsConcluidosNoPrazo =
-                    metrica.TicketsConcluidosNoPrazo,
-
-                TicketsConcluidosAtrasados =
-                    metrica.TicketsConcluidosAtrasados,
-
-                TicketsAbertosAtrasados =
-                    metrica.TicketsAbertosAtrasados,
-
-                DiasAtrasoAcumulados =
-                    metrica.DiasAtrasoAcumulados,
-
-                DiasSemAtividade =
-                    metrica.DiasSemAtividade,
-
-                QualidadeSonar =
-                    metrica.QualidadeSonar,
-
-                QualidadeManutencao =
-                    metrica.QualidadeManutencao,
-
-                QualidadeConfiabilidade =
-                    metrica.QualidadeConfiabilidade,
-
-                QualidadeSeguranca =
-                    metrica.QualidadeSeguranca,
-
-                IssuesManutencao =
-                    metrica.IssuesManutencao,
-
-                IssuesConfiabilidade =
-                    metrica.IssuesConfiabilidade,
-
-                IssuesSeguranca =
-                    metrica.IssuesSeguranca,
-
-                DataQualidadeSonar =
-                    metrica.DataUltimaQualidadeSonar,
-
-                DataFechamento = DateTime.UtcNow
+                Log_MetricaQualidade = new Log_MetricaQualidade
+                {
+                    QualidadeSonar = ql.QualidadeSonar,
+                    QualidadeManutencao = ql.QualidadeManutencao,
+                    QualidadeConfiabilidade = ql.QualidadeConfiabilidade,
+                    QualidadeSeguranca = ql.QualidadeSeguranca,
+                    IssuesManutencao = ql.IssuesManutencao,
+                    IssuesConfiabilidade = ql.IssuesConfiabilidade,
+                    IssuesSeguranca = ql.IssuesSeguranca,
+                    DataQualidadeSonar = ql.DataUltimaQualidadeSonar
+                }
             };
         }
 
-        public static ListarMetricaDto ConverterParaDto(
-            FuncionarioMetrica historico)
+        public static ListarHistoricoMetricaDto ConverterHistoricoParaDto(Log_FuncionarioMetrica m) => new()
         {
-            return new ListarMetricaDto
+            Log_MetricaId = m.Log_FuncionarioMetricaId,
+            UsuarioId = m.UsuarioId,
+            PeriodoInicio = m.PeriodoInicio,
+            PeriodoFim = m.PeriodoFim,
+            DataFechamento = m.DataFechamento,
+            NotaQuantidade = m.NotaQuantidade,
+            NotaVelocidade = m.NotaVelocidade,
+            NotaQualidade = m.NotaQualidade,
+
+            Velocidade = m.Log_MetricaVelocidade is null ? null : new MetricaVelocidadeDto
             {
-                UsuarioId = historico.UsuarioId,
-                PeriodoInicio = historico.PeriodoInicio,
-                PeriodoFim = historico.PeriodoFim,
-                NotaQuantidade = historico.NotaQuantidade,
-                NotaVelocidade = historico.NotaVelocidade,
-                TicketsAtribuidos = historico.TicketsAtribuidos,
-                TicketsConcluidos = historico.TicketsConcluidos,
-                TicketsAltaConcluidos = historico.TicketsAltaConcluidos,
-                TicketsMediaConcluidos = historico.TicketsMediaConcluidos,
-                TicketsBaixaConcluidos = historico.TicketsBaixaConcluidos,
-                PontosQuantidade = historico.PontosQuantidade,
-                TicketsComPrazo = historico.TicketsComPrazo,
-                TicketsConcluidosNoPrazo = historico.TicketsConcluidosNoPrazo,
-                TicketsConcluidosAtrasados = historico.TicketsConcluidosAtrasados,
-                TicketsAbertosAtrasados = historico.TicketsAbertosAtrasados,
-                DiasAtrasoAcumulados = historico.DiasAtrasoAcumulados,
-                DiasSemAtividade = historico.DiasSemAtividade,
-                QualidadeSonar = historico.QualidadeSonar,
-                QualidadeManutencao = historico.QualidadeManutencao,
-                QualidadeConfiabilidade = historico.QualidadeConfiabilidade,
-                QualidadeSeguranca = historico.QualidadeSeguranca,
-                IssuesManutencao = historico.IssuesManutencao,
-                IssuesConfiabilidade = historico.IssuesConfiabilidade,
-                IssuesSeguranca = historico.IssuesSeguranca,
-                DataUltimaQualidadeSonar = historico.DataUltimaQualidadeSonar,
-                DataAtualizacao = historico.DataAtualizacao,
-                UltimaAtividade = historico.UltimaAtividade
-            };
-        }
-        public static ListarHistoricoMetricaDto ConverterHistoricoParaDto(Log_FuncionarioMetrica metrica)
-        {
-            return new ListarHistoricoMetricaDto
+                TicketsComPrazo = m.Log_MetricaVelocidade.TicketsComPrazo,
+                TicketsConcluidosNoPrazo = m.Log_MetricaVelocidade.TicketsConcluidosNoPrazo,
+                TicketsConcluidosAtrasados = m.Log_MetricaVelocidade.TicketsConcluidosAtrasados,
+                TicketsAbertosAtrasados = m.Log_MetricaVelocidade.TicketsAbertosAtrasados,
+                DiasAtrasoAcumulados = m.Log_MetricaVelocidade.DiasAtrasoAcumulados,
+                DiasSemAtividade = m.Log_MetricaVelocidade.DiasSemAtividade
+            },
+
+            Quantidade = m.Log_MetricaQuantidade is null ? null : new MetricaQuantidadeDto
             {
-                Log_MetricaId = metrica.Log_FuncionarioMetricaId,
-                UsuarioId = metrica.UsuarioId,
+                TicketsAtribuidos = m.Log_MetricaQuantidade.TicketsAtribuidos,
+                TicketsConcluidos = m.Log_MetricaQuantidade.TicketsConcluidos,
+                TicketsAltaConcluidos = m.Log_MetricaQuantidade.TicketsAltaConcluidos,
+                TicketsMediaConcluidos = m.Log_MetricaQuantidade.TicketsMediaConcluidos,
+                TicketsBaixaConcluidos = m.Log_MetricaQuantidade.TicketsBaixaConcluidos,
+                PontosQuantidade = m.Log_MetricaQuantidade.PontosQuantidade
+            },
 
-                PeriodoInicio = metrica.PeriodoInicio,
-                PeriodoFim = metrica.PeriodoFim,
-                DataFechamento = metrica.DataFechamento,
-
-                NotaQuantidade = metrica.NotaQuantidade,
-                NotaVelocidade = metrica.NotaVelocidade,
-                NotaQualidade = metrica.NotaQualidade,
-
-                TicketsAtribuidos = metrica.TicketsAtribuidos,
-                TicketsConcluidos = metrica.TicketsConcluidos,
-                TicketsConcluidosNoPrazo = metrica.TicketsConcluidosNoPrazo,
-                TicketsConcluidosAtrasados = metrica.TicketsConcluidosAtrasados,
-
-                DiasAtrasoAcumulados = metrica.DiasAtrasoAcumulados,
-                DiasSemAtividade = metrica.DiasSemAtividade
-            };
-        }
+            Qualidade = m.Log_MetricaQualidade is null ? null : new MetricaQualidadeDto
+            {
+                QualidadeSonar = m.Log_MetricaQualidade.QualidadeSonar,
+                QualidadeManutencao = m.Log_MetricaQualidade.QualidadeManutencao,
+                QualidadeConfiabilidade = m.Log_MetricaQualidade.QualidadeConfiabilidade,
+                QualidadeSeguranca = m.Log_MetricaQualidade.QualidadeSeguranca,
+                IssuesManutencao = m.Log_MetricaQualidade.IssuesManutencao,
+                IssuesConfiabilidade = m.Log_MetricaQualidade.IssuesConfiabilidade,
+                IssuesSeguranca = m.Log_MetricaQualidade.IssuesSeguranca,
+                DataUltimaQualidadeSonar = m.Log_MetricaQualidade.DataQualidadeSonar
+            }
+        };
     }
 }

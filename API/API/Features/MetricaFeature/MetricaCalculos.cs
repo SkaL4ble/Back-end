@@ -1,5 +1,4 @@
 ﻿using API.Domains;
-using API.DTOs.ListarMetricaDto;
 using API.DTOs.SonarQubeDto.ListagemDto;
 
 namespace API.Features.MetricaFeature;
@@ -24,20 +23,21 @@ public static class MetricaCalculos
         };
     }
 
+    // Agora recebe a sub-entidade de quantidade (antes recebia o DTO)
     public static void RegistrarPrioridade(
-        ListarMetricaDto metrica,
+        MetricaQuantidade quantidade,
         int prioridade)
     {
         switch (prioridade)
         {
             case 1:
-                metrica.TicketsAltaConcluidos++;
+                quantidade.TicketsAltaConcluidos++;
                 break;
             case 2:
-                metrica.TicketsMediaConcluidos++;
+                quantidade.TicketsMediaConcluidos++;
                 break;
             case 3:
-                metrica.TicketsBaixaConcluidos++;
+                quantidade.TicketsBaixaConcluidos++;
                 break;
             default:
                 throw new InvalidOperationException(
@@ -45,25 +45,27 @@ public static class MetricaCalculos
         }
     }
 
+    // Agora recebe a sub-entidade de velocidade
     public static void RegistrarResultadoComPrazo(
-        ListarMetricaDto metrica,
+        MetricaVelocidade velocidade,
         DateTime prazo,
         DateTime dataEntrega)
     {
-        metrica.TicketsComPrazo++;
+        velocidade.TicketsComPrazo++;
         int diasAtraso = CalcularDiasAtraso(prazo, dataEntrega);
 
         if (diasAtraso == 0)
         {
-            metrica.TicketsConcluidosNoPrazo++;
+            velocidade.TicketsConcluidosNoPrazo++;
             return;
         }
 
-        metrica.TicketsConcluidosAtrasados++;
-        metrica.DiasAtrasoAcumulados += diasAtraso;
+        velocidade.TicketsConcluidosAtrasados++;
+        velocidade.DiasAtrasoAcumulados += diasAtraso;
     }
 
-    public static void RecalcularNotas(ListarMetricaDto metrica)
+    // Agora recebe a entidade e grava as notas nela
+    public static void RecalcularNotas(FuncionarioMetrica metrica)
     {
         metrica.NotaQuantidade = CalcularNotaQuantidade(metrica);
         metrica.NotaVelocidade = CalcularNotaVelocidade(metrica);
@@ -89,7 +91,7 @@ public static class MetricaCalculos
     }
 
     public static int CalcularDiasSemAtividade(
-        ListarMetricaDto metrica,
+        FuncionarioMetrica metrica,
         DateTime agora)
     {
         if (!metrica.UltimaAtividade.HasValue)
@@ -128,6 +130,7 @@ public static class MetricaCalculos
     public static decimal LimitarNota(decimal nota) =>
         Math.Clamp(nota, 0m, 100m);
 
+    // Instancia os três filhos, senão o service dá NullReferenceException
     public static FuncionarioMetrica CriarAtual(
         Guid usuarioId,
         PeriodoMetrica periodo)
@@ -138,26 +141,37 @@ public static class MetricaCalculos
             PeriodoInicio = periodo.Inicio,
             PeriodoFim = periodo.Fim,
             NotaVelocidade = 100,
-            DataAtualizacao = DateTime.UtcNow
+            DataAtualizacao = DateTime.UtcNow,
+            MetricaVelocidade = new MetricaVelocidade(),
+            MetricaQuantidade = new MetricaQuantidade(),
+            MetricaQualidade = new MetricaQualidade()
         };
     }
 
+    // Zera os contadores dos três filhos
     public static void ResetarParaNovoPeriodo(
         FuncionarioMetrica metrica,
         PeriodoMetrica proximoPeriodo)
     {
-        metrica.TicketsAtribuidos = 0;
-        metrica.TicketsConcluidos = 0;
-        metrica.TicketsAltaConcluidos = 0;
-        metrica.TicketsMediaConcluidos = 0;
-        metrica.TicketsBaixaConcluidos = 0;
-        metrica.PontosQuantidade = 0;
-        metrica.TicketsComPrazo = 0;
-        metrica.TicketsConcluidosNoPrazo = 0;
-        metrica.TicketsConcluidosAtrasados = 0;
-        metrica.TicketsAbertosAtrasados = 0;
-        metrica.DiasAtrasoAcumulados = 0;
-        metrica.DiasSemAtividade = 0;
+        var q = metrica.MetricaQuantidade;
+        q.TicketsAtribuidos = 0;
+        q.TicketsConcluidos = 0;
+        q.TicketsAltaConcluidos = 0;
+        q.TicketsMediaConcluidos = 0;
+        q.TicketsBaixaConcluidos = 0;
+        q.PontosQuantidade = 0;
+
+        var v = metrica.MetricaVelocidade;
+        v.TicketsComPrazo = 0;
+        v.TicketsConcluidosNoPrazo = 0;
+        v.TicketsConcluidosAtrasados = 0;
+        v.TicketsAbertosAtrasados = 0;
+        v.DiasAtrasoAcumulados = 0;
+        v.DiasSemAtividade = 0;
+
+        // MetricaQualidade NÃO é zerada: a qualidade vem do Sonar e
+        // o comportamento original não a resetava a cada período.
+
         metrica.UltimaAtividade = null;
         metrica.NotaQuantidade = 0;
         metrica.NotaVelocidade = 100;
@@ -166,14 +180,13 @@ public static class MetricaCalculos
         metrica.DataAtualizacao = DateTime.UtcNow;
     }
 
-    private static decimal CalcularNotaQuantidade(
-        ListarMetricaDto metrica)
+    private static decimal CalcularNotaQuantidade(FuncionarioMetrica metrica)
     {
         int diasPeriodo = Math.Max(
             1,
             (metrica.PeriodoFim.Date - metrica.PeriodoInicio.Date).Days + 1);
         decimal meses = Math.Max(1m, diasPeriodo / 30.44m);
-        decimal media = metrica.PontosQuantidade / meses;
+        decimal media = metrica.MetricaQuantidade.PontosQuantidade / meses;
 
         if (media <= 0)
         {
@@ -197,15 +210,16 @@ public static class MetricaCalculos
             MidpointRounding.AwayFromZero);
     }
 
-    private static decimal CalcularNotaVelocidade(
-        ListarMetricaDto metrica)
+    private static decimal CalcularNotaVelocidade(FuncionarioMetrica metrica)
     {
-        if (metrica.TicketsComPrazo == 0)
+        var velocidade = metrica.MetricaVelocidade;
+
+        if (velocidade.TicketsComPrazo == 0)
         {
             return 100;
         }
 
         return LimitarNota(
-            100 - metrica.DiasAtrasoAcumulados * PenalidadeAtrasoPorDia);
+            100 - velocidade.DiasAtrasoAcumulados * PenalidadeAtrasoPorDia);
     }
 }

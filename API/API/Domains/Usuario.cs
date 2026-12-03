@@ -37,6 +37,12 @@ public partial class Usuario
 
     public virtual ICollection<Log_FuncionarioMetrica> Log_FuncionarioMetrica { get; set; } = new List<Log_FuncionarioMetrica>();
 
+    public virtual MetricaQualidade? MetricaQualidade { get; set; }
+
+    public virtual MetricaQuantidade? MetricaQuantidade { get; set; }
+
+    public virtual MetricaVelocidade? MetricaVelocidade { get; set; }
+
     public virtual ICollection<Projeto> Projeto { get; set; } = new List<Projeto>();
 
     public virtual ICollection<TecnologiaUsuario> TecnologiaUsuario { get; set; } = new List<TecnologiaUsuario>();

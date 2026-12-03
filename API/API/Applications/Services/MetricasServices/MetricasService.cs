@@ -1,6 +1,7 @@
 ﻿using API.Applications.Conversoes.ConversoesDeDto.ConversoesMetricaDto;
 using API.Applications.Services.GameficacaoServices;
 using API.Domains;
+using API.DTOs.ListarMetricaDto;
 using API.DTOs.MetricaDto;
 using API.DTOs.SonarQubeDto.ListagemDto;
 using API.Exceptions;
@@ -34,7 +35,7 @@ public class MetricasService
             ticket.DataCriacao,
             cancellationToken);
 
-        metrica.TicketsAtribuidos++;
+        metrica.MetricaQuantidade.TicketsAtribuidos++;
         metrica.DataAtualizacao = DateTime.UtcNow;
 
         await _repository.SalvarAsync(cancellationToken);
@@ -53,23 +54,23 @@ public class MetricasService
             dataEntrega,
             cancellationToken);
 
-        var pesoPrioridade = MetricaCalculos.ObterPesoPrioridade(ticket.Prioridade);
+        var quantidade = metrica.MetricaQuantidade;
 
-        metrica.TicketsConcluidos++;
-        metrica.PontosQuantidade += pesoPrioridade;
-        MetricaCalculos.RegistrarPrioridade(ConversaoMetrica.ConverterParaDto(metrica), ticket.Prioridade);
+        quantidade.TicketsConcluidos++;
+        quantidade.PontosQuantidade += MetricaCalculos.ObterPesoPrioridade(ticket.Prioridade);
+        MetricaCalculos.RegistrarPrioridade(quantidade, ticket.Prioridade);
 
         if (ticket.DataPrazo.HasValue)
         {
             MetricaCalculos.RegistrarResultadoComPrazo(
-                ConversaoMetrica.ConverterParaDto(metrica),
+                metrica.MetricaVelocidade,
                 ticket.DataPrazo.Value,
                 dataEntrega);
         }
 
         metrica.UltimaAtividade = dataEntrega;
         metrica.DataAtualizacao = DateTime.UtcNow;
-        MetricaCalculos.RecalcularNotas(ConversaoMetrica.ConverterParaDto(metrica));
+        MetricaCalculos.RecalcularNotas(metrica);
 
         await _repository.SalvarAsync(cancellationToken);
     }
@@ -81,15 +82,18 @@ public class MetricasService
     {
         var agora = DateTime.UtcNow;
         var metrica = await ObterOuCriarAtualAsync(usuarioId, agora, cancellationToken);
+        var q = metrica.MetricaQualidade;
 
-        metrica.QualidadeSonar = MetricaCalculos.CalcularQualidade(metricasSonar);
-        metrica.QualidadeManutencao = MetricaCalculos.LimitarNota(metricasSonar.NivelManutencao);
-        metrica.QualidadeConfiabilidade = MetricaCalculos.LimitarNota(metricasSonar.NivelConfiabilidade);
-        metrica.QualidadeSeguranca = MetricaCalculos.LimitarNota(metricasSonar.NivelSeguranca);
-        metrica.IssuesManutencao = metricasSonar.IssuesManutencao;
-        metrica.IssuesConfiabilidade = metricasSonar.IssuesConfiabilidade;
-        metrica.IssuesSeguranca = metricasSonar.IssuesSeguranca;
-        metrica.DataUltimaQualidadeSonar = agora;
+        q.QualidadeSonar = MetricaCalculos.CalcularQualidade(metricasSonar);
+        q.QualidadeManutencao = MetricaCalculos.LimitarNota(metricasSonar.NivelManutencao);
+        q.QualidadeConfiabilidade = MetricaCalculos.LimitarNota(metricasSonar.NivelConfiabilidade);
+        q.QualidadeSeguranca = MetricaCalculos.LimitarNota(metricasSonar.NivelSeguranca);
+        q.IssuesManutencao = metricasSonar.IssuesManutencao;
+        q.IssuesConfiabilidade = metricasSonar.IssuesConfiabilidade;
+        q.IssuesSeguranca = metricasSonar.IssuesSeguranca;
+        q.DataUltimaQualidadeSonar = agora;
+
+        metrica.NotaQualidade = q.QualidadeSonar;
         metrica.DataAtualizacao = agora;
 
         await _repository.SalvarAsync(cancellationToken);
@@ -127,13 +131,11 @@ public class MetricasService
 
                 await AtualizarAtrasosAsync(metrica, periodo, agora, cancellationToken);
 
-                var diasSemAtividade = MetricaCalculos.CalcularDiasSemAtividade(
-                    ConversaoMetrica.ConverterParaDto(metrica),
-                    agora);
+                var diasSemAtividade = MetricaCalculos.CalcularDiasSemAtividade(metrica, agora);
 
                 metrica.NotaVelocidade = MetricaCalculos.LimitarNota(
                     metrica.NotaVelocidade - MetricaCalculos.CalcularPenalidadeInatividade(diasSemAtividade));
-                metrica.DiasSemAtividade = diasSemAtividade;
+                metrica.MetricaVelocidade.DiasSemAtividade = diasSemAtividade;
 
                 _repository.AdicionarHistorico(ConversaoMetrica.ConverterParaHistorico(metrica));
                 MetricaCalculos.ResetarParaNovoPeriodo(metrica, proximoPeriodo);
@@ -151,39 +153,44 @@ public class MetricasService
 
     // ============================== CONSULTAS ==============================
 
-    public async Task<FuncionarioMetrica> ObterMetricasPorFuncionarioAsync(
+    public async Task<List<ListarMetricaDto>> ListarMetricasAsync(
         Guid usuarioId,
+        FiltroMetricaDto filtro,
         CancellationToken cancellationToken = default)
     {
         await ValidarUsuarioAsync(usuarioId, cancellationToken);
 
-        var metrica = await _repository.ObterAtualAsync(usuarioId, cancellationToken);
-
-        return metrica ?? throw new KeyNotFoundException(
-            "Não existem métricas atuais para este funcionário.");
-    }
-
-    public async Task<List<ListarHistoricoMetricaDto>> ListarHistoricoAsync(
-        Guid usuarioId,
-        DateTime? periodoInicio = null,
-        DateTime? periodoFim = null,
-        CancellationToken cancellationToken = default)
-    {
-        await ValidarUsuarioAsync(usuarioId, cancellationToken);
-
-        if (periodoInicio.HasValue &&
-            periodoFim.HasValue &&
-            periodoInicio.Value > periodoFim.Value)
+        if (filtro.PeriodoInicial != null &&
+            filtro.PeriodoFinal != null &&
+            filtro.PeriodoInicial > filtro.PeriodoFinal)
         {
             throw new DomainException(
                 "O período inicial não pode ser maior que o período final.");
         }
 
-        var historicos = await _repository.ListarHistoricoAsync(
-            usuarioId,
-            periodoInicio,
-            periodoFim,
-            cancellationToken);
+        var metricas = await _repository.ListarAtuaisAsync(usuarioId, filtro, cancellationToken);
+
+        return metricas
+            .Select(ConversaoMetrica.ConverterParaDto)
+            .ToList();
+    }
+
+    public async Task<List<ListarHistoricoMetricaDto>> ListarHistoricoAsync(
+    Guid usuarioId,
+    FiltroMetricaDto filtro,
+    CancellationToken cancellationToken = default)
+    {
+        await ValidarUsuarioAsync(usuarioId, cancellationToken);
+
+        if (filtro.PeriodoInicial != null &&
+            filtro.PeriodoFinal != null &&
+            filtro.PeriodoInicial > filtro.PeriodoFinal)
+        {
+            throw new DomainException(
+                "O período inicial não pode ser maior que o período final.");
+        }
+
+        var historicos = await _repository.ListarHistoricoAsync(usuarioId, filtro, cancellationToken);
 
         return historicos
             .Select(ConversaoMetrica.ConverterHistoricoParaDto)
@@ -232,7 +239,8 @@ public class MetricasService
             periodo.Fim,
             cancellationToken);
 
-        metrica.TicketsAbertosAtrasados = 0;
+        var velocidade = metrica.MetricaVelocidade;
+        velocidade.TicketsAbertosAtrasados = 0;
         var diasAtraso = 0;
 
         foreach (var ticket in tickets)
@@ -244,11 +252,11 @@ public class MetricasService
                 continue;
             }
 
-            metrica.TicketsAbertosAtrasados++;
+            velocidade.TicketsAbertosAtrasados++;
             diasAtraso += MetricaCalculos.CalcularDiasAtraso(ticket.DataPrazo.Value, agora);
         }
 
-        metrica.DiasAtrasoAcumulados += diasAtraso;
-        MetricaCalculos.RecalcularNotas(ConversaoMetrica.ConverterParaDto(metrica));
+        velocidade.DiasAtrasoAcumulados += diasAtraso;
+        MetricaCalculos.RecalcularNotas(metrica);
     }
 }

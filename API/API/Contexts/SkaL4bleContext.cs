@@ -30,6 +30,18 @@ public partial class SkaL4bleContext : DbContext
 
     public virtual DbSet<Log_FuncionarioMetrica> Log_FuncionarioMetrica { get; set; }
 
+    public virtual DbSet<Log_MetricaQualidade> Log_MetricaQualidade { get; set; }
+
+    public virtual DbSet<Log_MetricaQuantidade> Log_MetricaQuantidade { get; set; }
+
+    public virtual DbSet<Log_MetricaVelocidade> Log_MetricaVelocidade { get; set; }
+
+    public virtual DbSet<MetricaQualidade> MetricaQualidade { get; set; }
+
+    public virtual DbSet<MetricaQuantidade> MetricaQuantidade { get; set; }
+
+    public virtual DbSet<MetricaVelocidade> MetricaVelocidade { get; set; }
+
     public virtual DbSet<Projeto> Projeto { get; set; }
 
     public virtual DbSet<ProjetoSonar> ProjetoSonar { get; set; }
@@ -127,7 +139,7 @@ public partial class SkaL4bleContext : DbContext
 
         modelBuilder.Entity<FuncionarioMetrica>(entity =>
         {
-            entity.HasKey(e => e.UsuarioId).HasName("PK_FuncionarioMetricaAtual");
+            entity.HasKey(e => e.UsuarioId);
 
             entity.Property(e => e.UsuarioId).ValueGeneratedNever();
             entity.Property(e => e.DataAtualizacao).HasDefaultValueSql("(sysutcdatetime())");
@@ -135,15 +147,26 @@ public partial class SkaL4bleContext : DbContext
             entity.Property(e => e.NotaVelocidade)
                 .HasDefaultValue(100m)
                 .HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.PontosQuantidade).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.QualidadeConfiabilidade).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.QualidadeManutencao).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.QualidadeSeguranca).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.QualidadeSonar).HasColumnType("decimal(5, 2)");
+
+            entity.HasOne(d => d.MetricaQualidade).WithMany(p => p.FuncionarioMetrica)
+                .HasForeignKey(d => d.MetricaQualidadeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_FuncionarioMetrica_MetricaQualidade");
+
+            entity.HasOne(d => d.MetricaQuantidade).WithMany(p => p.FuncionarioMetrica)
+                .HasForeignKey(d => d.MetricaQuantidadeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_FuncionarioMetrica_MetricaQuantidade");
+
+            entity.HasOne(d => d.MetricaVelocidade).WithMany(p => p.FuncionarioMetrica)
+                .HasForeignKey(d => d.MetricaVelocidadeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_FuncionarioMetrica_MetricaVelocidade");
 
             entity.HasOne(d => d.Usuario).WithOne(p => p.FuncionarioMetrica)
                 .HasForeignKey<FuncionarioMetrica>(d => d.UsuarioId)
-                .HasConstraintName("FK_FuncionarioMetricaAtual_Usuario");
+                .HasConstraintName("FK_FuncionarioMetrica_Usuario");
         });
 
         modelBuilder.Entity<HistoricoPontuacaoMetrica>(entity =>
@@ -175,21 +198,80 @@ public partial class SkaL4bleContext : DbContext
 
         modelBuilder.Entity<Log_FuncionarioMetrica>(entity =>
         {
-            entity.HasIndex(e => new { e.UsuarioId, e.PeriodoInicio, e.PeriodoFim }, "UQ_Log_FuncionarioMetricaIdo_Periodo").IsUnique();
+            entity.HasIndex(e => new { e.UsuarioId, e.PeriodoInicio, e.PeriodoFim }, "UQ_Log_FuncionarioMetrica_Periodo").IsUnique();
 
             entity.Property(e => e.DataFechamento).HasDefaultValueSql("(sysutcdatetime())");
             entity.Property(e => e.NotaQualidade).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.NotaQuantidade).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.NotaVelocidade).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.PontosQuantidade).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.QualidadeConfiabilidade).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.QualidadeManutencao).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.QualidadeSeguranca).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.QualidadeSonar).HasColumnType("decimal(5, 2)");
+
+            entity.HasOne(d => d.Log_MetricaQualidade).WithMany(p => p.Log_FuncionarioMetrica)
+                .HasForeignKey(d => d.Log_MetricaQualidadeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Log_FuncionarioMetrica_Qualidade");
+
+            entity.HasOne(d => d.Log_MetricaQuantidade).WithMany(p => p.Log_FuncionarioMetrica)
+                .HasForeignKey(d => d.Log_MetricaQuantidadeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Log_FuncionarioMetrica_Quantidade");
+
+            entity.HasOne(d => d.Log_MetricaVelocidade).WithMany(p => p.Log_FuncionarioMetrica)
+                .HasForeignKey(d => d.Log_MetricaVelocidadeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Log_FuncionarioMetrica_Velocidade");
 
             entity.HasOne(d => d.Usuario).WithMany(p => p.Log_FuncionarioMetrica)
                 .HasForeignKey(d => d.UsuarioId)
-                .HasConstraintName("FK_Log_FuncionarioMetricaId_Usuario");
+                .HasConstraintName("FK_Log_FuncionarioMetrica_Usuario");
+        });
+
+        modelBuilder.Entity<Log_MetricaQualidade>(entity =>
+        {
+            entity.Property(e => e.QualidadeConfiabilidade).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.QualidadeManutencao).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.QualidadeSeguranca).HasColumnType("decimal(5, 2)");
+        });
+
+        modelBuilder.Entity<Log_MetricaQuantidade>(entity =>
+        {
+            entity.Property(e => e.PontosQuantidade).HasColumnType("decimal(18, 2)");
+        });
+
+        modelBuilder.Entity<MetricaQualidade>(entity =>
+        {
+            entity.HasKey(e => e.UsuarioId);
+
+            entity.Property(e => e.UsuarioId).ValueGeneratedNever();
+            entity.Property(e => e.QualidadeConfiabilidade).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.QualidadeManutencao).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.QualidadeSeguranca).HasColumnType("decimal(5, 2)");
+
+            entity.HasOne(d => d.Usuario).WithOne(p => p.MetricaQualidade)
+                .HasForeignKey<MetricaQualidade>(d => d.UsuarioId)
+                .HasConstraintName("FK_MetricaQualidade_Usuario");
+        });
+
+        modelBuilder.Entity<MetricaQuantidade>(entity =>
+        {
+            entity.HasKey(e => e.UsuarioId);
+
+            entity.Property(e => e.UsuarioId).ValueGeneratedNever();
+            entity.Property(e => e.PontosQuantidade).HasColumnType("decimal(18, 2)");
+
+            entity.HasOne(d => d.Usuario).WithOne(p => p.MetricaQuantidade)
+                .HasForeignKey<MetricaQuantidade>(d => d.UsuarioId)
+                .HasConstraintName("FK_MetricaQuantidade_Usuario");
+        });
+
+        modelBuilder.Entity<MetricaVelocidade>(entity =>
+        {
+            entity.HasKey(e => e.UsuarioId);
+
+            entity.Property(e => e.UsuarioId).ValueGeneratedNever();
+
+            entity.HasOne(d => d.Usuario).WithOne(p => p.MetricaVelocidade)
+                .HasForeignKey<MetricaVelocidade>(d => d.UsuarioId)
+                .HasConstraintName("FK_MetricaVelocidade_Usuario");
         });
 
         modelBuilder.Entity<Projeto>(entity =>

@@ -157,7 +157,7 @@ CREATE TABLE TokenRedefinicaoSenha (
 );
 GO
 
-CREATE INDEX IX_TokenRedefinicaoSenha_UsuarioId -- Agiliza a localizacao de tokens associados
+CREATE INDEX IX_TokenRedefinicaoSenha_UsuarioId
     ON TokenRedefinicaoSenha (UsuarioId);
 GO
 
@@ -228,26 +228,40 @@ CREATE TABLE Ticket (
 );
 GO
 
--- Metricas de cada funcionario
-CREATE TABLE FuncionarioMetrica (
+-- =============================================================================
+-- METRICAS ATUAIS DOS FUNCIONARIOS (SEPARADAS POR PILAR)
+-- =============================================================================
+
+CREATE TABLE MetricaQuantidade (
     UsuarioId UNIQUEIDENTIFIER NOT NULL,
-    PeriodoInicio DATETIME2 NOT NULL,
-    PeriodoFim DATETIME2 NOT NULL,
     TicketsAtribuidos INT NOT NULL DEFAULT 0,
     TicketsConcluidos INT NOT NULL DEFAULT 0,
     TicketsAltaConcluidos INT NOT NULL DEFAULT 0,
     TicketsMediaConcluidos INT NOT NULL DEFAULT 0,
     TicketsBaixaConcluidos INT NOT NULL DEFAULT 0,
     PontosQuantidade DECIMAL(18,2) NOT NULL DEFAULT 0,
-    NotaQuantidade DECIMAL(5,2) NOT NULL DEFAULT 0,
+    CONSTRAINT PK_MetricaQuantidade PRIMARY KEY (UsuarioId),
+    CONSTRAINT FK_MetricaQuantidade_Usuario FOREIGN KEY (UsuarioId)
+        REFERENCES Usuario (UsuarioId) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE MetricaVelocidade (
+    UsuarioId UNIQUEIDENTIFIER NOT NULL,
     TicketsComPrazo INT NOT NULL DEFAULT 0,
     TicketsConcluidosNoPrazo INT NOT NULL DEFAULT 0,
     TicketsConcluidosAtrasados INT NOT NULL DEFAULT 0,
     TicketsAbertosAtrasados INT NOT NULL DEFAULT 0,
     DiasAtrasoAcumulados INT NOT NULL DEFAULT 0,
     DiasSemAtividade INT NOT NULL DEFAULT 0,
-    NotaVelocidade DECIMAL(5,2) NOT NULL DEFAULT 100,
-    QualidadeSonar DECIMAL(5,2) NOT NULL DEFAULT 0,
+    CONSTRAINT PK_MetricaVelocidade PRIMARY KEY (UsuarioId),
+    CONSTRAINT FK_MetricaVelocidade_Usuario FOREIGN KEY (UsuarioId)
+        REFERENCES Usuario (UsuarioId) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE MetricaQualidade (
+    UsuarioId UNIQUEIDENTIFIER NOT NULL,
     QualidadeManutencao DECIMAL(5,2) NOT NULL DEFAULT 0,
     QualidadeConfiabilidade DECIMAL(5,2) NOT NULL DEFAULT 0,
     QualidadeSeguranca DECIMAL(5,2) NOT NULL DEFAULT 0,
@@ -255,44 +269,77 @@ CREATE TABLE FuncionarioMetrica (
     IssuesConfiabilidade INT NOT NULL DEFAULT 0,
     IssuesSeguranca INT NOT NULL DEFAULT 0,
     DataUltimaQualidadeSonar DATETIME2 NULL,
+    CONSTRAINT PK_MetricaQualidade PRIMARY KEY (UsuarioId),
+    CONSTRAINT FK_MetricaQualidade_Usuario FOREIGN KEY (UsuarioId)
+        REFERENCES Usuario (UsuarioId) ON DELETE CASCADE,
+    CONSTRAINT CK_MetricaQualidade_Notas CHECK (
+        QualidadeManutencao BETWEEN 0 AND 100
+        AND QualidadeConfiabilidade BETWEEN 0 AND 100
+        AND QualidadeSeguranca BETWEEN 0 AND 100
+    )
+);
+GO
+
+CREATE TABLE FuncionarioMetrica (
+    UsuarioId UNIQUEIDENTIFIER NOT NULL,
+    MetricaQuantidadeId UNIQUEIDENTIFIER NOT NULL,
+    MetricaVelocidadeId UNIQUEIDENTIFIER NOT NULL,
+    MetricaQualidadeId UNIQUEIDENTIFIER NOT NULL,
+    PeriodoInicio DATETIME2 NOT NULL,
+    PeriodoFim DATETIME2 NOT NULL,
+    NotaQuantidade DECIMAL(5,2) NOT NULL DEFAULT 0,
+    NotaVelocidade DECIMAL(5,2) NOT NULL DEFAULT 100,
+    QualidadeSonar DECIMAL(5,2) NOT NULL DEFAULT 0,
     UltimaAtividade DATETIME2 NULL,
     DataAtualizacao DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT PK_FuncionarioMetricaAtual PRIMARY KEY (UsuarioId),
-    CONSTRAINT FK_FuncionarioMetricaAtual_Usuario FOREIGN KEY (UsuarioId)
+    CONSTRAINT PK_FuncionarioMetrica PRIMARY KEY (UsuarioId),
+    CONSTRAINT FK_FuncionarioMetrica_Usuario FOREIGN KEY (UsuarioId)
         REFERENCES Usuario (UsuarioId) ON DELETE CASCADE,
-    CONSTRAINT CK_FuncionarioMetricaAtual_Notas CHECK (
+    CONSTRAINT FK_FuncionarioMetrica_MetricaQuantidade FOREIGN KEY (MetricaQuantidadeId)
+        REFERENCES MetricaQuantidade (UsuarioId) ON DELETE NO ACTION,
+    CONSTRAINT FK_FuncionarioMetrica_MetricaVelocidade FOREIGN KEY (MetricaVelocidadeId)
+        REFERENCES MetricaVelocidade (UsuarioId) ON DELETE NO ACTION,
+    CONSTRAINT FK_FuncionarioMetrica_MetricaQualidade FOREIGN KEY (MetricaQualidadeId)
+        REFERENCES MetricaQualidade (UsuarioId) ON DELETE NO ACTION,
+    CONSTRAINT CK_FuncionarioMetrica_Notas CHECK (
         NotaQuantidade BETWEEN 0 AND 100
         AND NotaVelocidade BETWEEN 0 AND 100
         AND QualidadeSonar BETWEEN 0 AND 100
-        AND QualidadeManutencao BETWEEN 0 AND 100
-        AND QualidadeConfiabilidade BETWEEN 0 AND 100
-        AND QualidadeSeguranca BETWEEN 0 AND 100
     ),
     CONSTRAINT CK_FuncionarioMetrica_Periodo CHECK (PeriodoFim >= PeriodoInicio)
 );
 GO
 
-CREATE TABLE Log_FuncionarioMetrica (
-    Log_FuncionarioMetricaId BIGINT IDENTITY(1,1) NOT NULL,
-    UsuarioId UNIQUEIDENTIFIER NOT NULL,
-    PeriodoInicio DATETIME2 NOT NULL,
-    PeriodoFim DATETIME2 NOT NULL,
-    NotaQuantidade DECIMAL(5,2) NOT NULL,
-    NotaVelocidade DECIMAL(5,2) NOT NULL,
-    NotaQualidade DECIMAL(5,2) NOT NULL,
+-- =============================================================================
+-- HISTORICO DE METRICAS DOS FUNCIONARIOS (SEPARADAS POR PILAR)
+-- =============================================================================
+
+CREATE TABLE Log_MetricaQuantidade (
+    Log_MetricaQuantidadeId BIGINT IDENTITY(1,1) NOT NULL,
     TicketsAtribuidos INT NOT NULL DEFAULT 0,
     TicketsConcluidos INT NOT NULL DEFAULT 0,
     TicketsAltaConcluidos INT NOT NULL DEFAULT 0,
     TicketsMediaConcluidos INT NOT NULL DEFAULT 0,
     TicketsBaixaConcluidos INT NOT NULL DEFAULT 0,
     PontosQuantidade DECIMAL(18,2) NOT NULL DEFAULT 0,
+    CONSTRAINT PK_Log_MetricaQuantidade PRIMARY KEY (Log_MetricaQuantidadeId)
+);
+GO
+
+CREATE TABLE Log_MetricaVelocidade (
+    Log_MetricaVelocidadeId BIGINT IDENTITY(1,1) NOT NULL,
     TicketsComPrazo INT NOT NULL DEFAULT 0,
     TicketsConcluidosNoPrazo INT NOT NULL DEFAULT 0,
     TicketsConcluidosAtrasados INT NOT NULL DEFAULT 0,
     TicketsAbertosAtrasados INT NOT NULL DEFAULT 0,
     DiasAtrasoAcumulados INT NOT NULL DEFAULT 0,
     DiasSemAtividade INT NOT NULL DEFAULT 0,
-    QualidadeSonar DECIMAL(5,2) NOT NULL DEFAULT 0,
+    CONSTRAINT PK_Log_MetricaVelocidade PRIMARY KEY (Log_MetricaVelocidadeId)
+);
+GO
+
+CREATE TABLE Log_MetricaQualidade (
+    Log_MetricaQualidadeId BIGINT IDENTITY(1,1) NOT NULL,
     QualidadeManutencao DECIMAL(5,2) NOT NULL DEFAULT 0,
     QualidadeConfiabilidade DECIMAL(5,2) NOT NULL DEFAULT 0,
     QualidadeSeguranca DECIMAL(5,2) NOT NULL DEFAULT 0,
@@ -300,18 +347,49 @@ CREATE TABLE Log_FuncionarioMetrica (
     IssuesConfiabilidade INT NOT NULL DEFAULT 0,
     IssuesSeguranca INT NOT NULL DEFAULT 0,
     DataQualidadeSonar DATETIME2 NULL,
-    DataFechamento DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT PK_Log_FuncionarioMetrica PRIMARY KEY (Log_FuncionarioMetricaId),
-    CONSTRAINT FK_Log_FuncionarioMetricaId_Usuario FOREIGN KEY (UsuarioId)
-        REFERENCES Usuario (UsuarioId) ON DELETE CASCADE,
-    CONSTRAINT UQ_Log_FuncionarioMetricaIdo_Periodo UNIQUE (UsuarioId, PeriodoInicio, PeriodoFim),
-    CONSTRAINT CK_Log_FuncionarioMetricaId_Notas CHECK (
-        NotaQuantidade BETWEEN 0 AND 100
-        AND NotaVelocidade BETWEEN 0 AND 100
-        AND NotaQualidade BETWEEN 0 AND 100
+    CONSTRAINT PK_Log_MetricaQualidade PRIMARY KEY (Log_MetricaQualidadeId),
+    CONSTRAINT CK_Log_MetricaQualidade_Notas CHECK (
+        QualidadeManutencao BETWEEN 0 AND 100
+        AND QualidadeConfiabilidade BETWEEN 0 AND 100
+        AND QualidadeSeguranca BETWEEN 0 AND 100
     )
 );
 GO
+
+CREATE TABLE Log_FuncionarioMetrica (
+    Log_FuncionarioMetricaId BIGINT IDENTITY(1,1) NOT NULL,
+    UsuarioId UNIQUEIDENTIFIER NOT NULL,
+    Log_MetricaQuantidadeId BIGINT NOT NULL,
+    Log_MetricaVelocidadeId BIGINT NOT NULL,
+    Log_MetricaQualidadeId BIGINT NOT NULL,
+    PeriodoInicio DATETIME2 NOT NULL,
+    PeriodoFim DATETIME2 NOT NULL,
+    NotaQuantidade DECIMAL(5,2) NOT NULL,
+    NotaVelocidade DECIMAL(5,2) NOT NULL,
+    NotaQualidade DECIMAL(5,2) NOT NULL,
+    DataFechamento DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_Log_FuncionarioMetrica PRIMARY KEY (Log_FuncionarioMetricaId),
+    CONSTRAINT FK_Log_FuncionarioMetrica_Usuario FOREIGN KEY (UsuarioId)
+        REFERENCES Usuario (UsuarioId) ON DELETE CASCADE,
+    CONSTRAINT FK_Log_FuncionarioMetrica_Quantidade FOREIGN KEY (Log_MetricaQuantidadeId)
+        REFERENCES Log_MetricaQuantidade (Log_MetricaQuantidadeId) ON DELETE NO ACTION,
+    CONSTRAINT FK_Log_FuncionarioMetrica_Velocidade FOREIGN KEY (Log_MetricaVelocidadeId)
+        REFERENCES Log_MetricaVelocidade (Log_MetricaVelocidadeId) ON DELETE NO ACTION,
+    CONSTRAINT FK_Log_FuncionarioMetrica_Qualidade FOREIGN KEY (Log_MetricaQualidadeId)
+        REFERENCES Log_MetricaQualidade (Log_MetricaQualidadeId) ON DELETE NO ACTION,
+    CONSTRAINT UQ_Log_FuncionarioMetrica_Periodo UNIQUE (UsuarioId, PeriodoInicio, PeriodoFim),
+    CONSTRAINT CK_Log_FuncionarioMetrica_Notas CHECK (
+        NotaQuantidade BETWEEN 0 AND 100
+        AND NotaVelocidade BETWEEN 0 AND 100
+        AND NotaQualidade BETWEEN 0 AND 100
+    ),
+    CONSTRAINT CK_Log_FuncionarioMetrica_Periodo CHECK (PeriodoFim >= PeriodoInicio)
+);
+GO
+
+-- =============================================================================
+-- REDUNDANCIAS, HISTORICOS POR TECNOLOGIA E TRILHAS
+-- =============================================================================
 
 -- REDUNDANCIA DE GIT
 CREATE TABLE UsuarioEmailGit (
@@ -570,3 +648,4 @@ BEGIN
     INNER JOIN deleted d ON u.UsuarioId = d.UsuarioId;
 END;
 GO
+```[cite: 2]
