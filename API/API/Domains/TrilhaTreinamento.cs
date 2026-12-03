@@ -11,9 +11,7 @@ public partial class TrilhaTreinamento
 
     public string? Descricao { get; set; }
 
-    public int NivelInicial { get; set; }
-
-    public int NivelFinal { get; set; }
+    public int Nivel { get; set; }
 
     public bool Ativa { get; set; }
 

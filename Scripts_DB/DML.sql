@@ -43,9 +43,8 @@ SELECT v.Nome
 FROM (VALUES
     ('Backend'),
     ('Frontend'),
-    ('Fullstack'),
     ('Docker'),
-    ('Banco de Dados'),
+    ('Banco de Dados')
 ) v(Nome)
 WHERE NOT EXISTS (
     SELECT 1
@@ -348,17 +347,17 @@ GO
 -- __________________________________Tickets______________________________________
 -- Tickets de teste originais
 IF NOT EXISTS (SELECT 1 FROM dbo.Ticket WHERE NomeTicket = 'Ticket teste - Autor 0' AND ProjetoId = 'C0000000-0000-0000-0000-000000000001')
-    INSERT INTO dbo.Ticket (NomeTicket, UsuarioResponsavel, ProjetoId, TipoTicketId, StatusTicketId)
-    VALUES ('Ticket teste - Autor 0', 'B0000000-0000-0000-0000-000000000002',
+    INSERT INTO dbo.Ticket (NomeTicket, Prioridade, UsuarioResponsavel, ProjetoId, TipoTicketId, StatusTicketId)
+    VALUES ('Ticket teste - Autor 0', 3, 'B0000000-0000-0000-0000-000000000002',
         'C0000000-0000-0000-0000-000000000001',
-        (SELECT TipoTicketId FROM dbo.TipoTicket WHERE NomeTipoTicket = 'Alta Prioridade'),
+        (SELECT TipoTicketId FROM dbo.TipoTicket WHERE NomeTipoTicket = 'Backend'),
         (SELECT StatusTicketId FROM dbo.StatusTicket WHERE NomeStatusTicket = 'Pendente'));
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Ticket WHERE NomeTicket = 'Ticket teste - Autor 1' AND ProjetoId = 'C0000000-0000-0000-0000-000000000001')
-    INSERT INTO dbo.Ticket (NomeTicket, UsuarioResponsavel, ProjetoId, TipoTicketId, StatusTicketId)
-    VALUES ('Ticket teste - Autor 1', 'B0000000-0000-0000-0000-000000000003',
+    INSERT INTO dbo.Ticket (NomeTicket, Prioridade, UsuarioResponsavel, ProjetoId, TipoTicketId, StatusTicketId)
+    VALUES ('Ticket teste - Autor 1', 2, 'B0000000-0000-0000-0000-000000000003',
         'C0000000-0000-0000-0000-000000000001',
-        (SELECT TipoTicketId FROM dbo.TipoTicket WHERE NomeTipoTicket = 'Media Prioridade'),
+        (SELECT TipoTicketId FROM dbo.TipoTicket WHERE NomeTipoTicket = 'Frontend'),
         (SELECT StatusTicketId FROM dbo.StatusTicket WHERE NomeStatusTicket = 'Em Andamento'));
 
 -- 4 tickets por colaborador no trimestre atual (Prioridade: 3 = alta, 2 = media, 1 = baixa)
@@ -375,10 +374,10 @@ SELECT CONCAT('Ticket seed - ', c.Nome, ' - ', t.K),
 FROM #Colaboradores c
 JOIN #Projetos p ON p.Idx = (c.Ordem % 4) + 1
 CROSS JOIN (VALUES
-    (1, 3, 'Alta Prioridade',  'Concluido',    '20261005', '20261020', '20261018'),
-    (2, 2, 'Media Prioridade', 'Concluido',    '20261012', '20261105', '20261109'),
-    (3, 1, 'Baixa Prioridade', 'Em Andamento', '20261102', '20261120', NULL),
-    (4, 2, 'Media Prioridade', 'Pendente',     '20261120', '20261220', NULL)
+    (1, 3, 'Backend',        'Concluido',    '20261005', '20261020', '20261018'),
+    (2, 2, 'Frontend',       'Concluido',    '20261012', '20261105', '20261109'),
+    (3, 1, 'Docker',         'Em Andamento', '20261102', '20261120', NULL),
+    (4, 2, 'Banco de Dados', 'Pendente',     '20261120', '20261220', NULL)
 ) t(K, Prioridade, Tipo, Status, Criacao, Prazo, Entrega)
 WHERE NOT EXISTS (
     SELECT 1 FROM dbo.Ticket x
@@ -579,4 +578,105 @@ FROM (
     WHERE m.N = 6
 ) v
 WHERE NOT EXISTS (SELECT 1 FROM dbo.FuncionarioMetrica f WHERE f.UsuarioId = v.UsuarioId);
+
+DROP TABLE #Metricas;
+DROP TABLE #Periodos;
+DROP TABLE #Pontos;
+DROP TABLE #AtuacaoTecnologia;
+DROP TABLE #Projetos;
+DROP TABLE #Colaboradores;
+GO
+
+-- =============================================================================
+-- TRILHAS DE TREINAMENTO
+-- =============================================================================
+
+DECLARE @Trilhas TABLE
+(
+    Area VARCHAR(100) NOT NULL,
+    Nome VARCHAR(100) NOT NULL,
+    Descricao VARCHAR(MAX) NOT NULL,
+    Nivel INT NOT NULL
+);
+
+INSERT INTO @Trilhas (Area, Nome, Descricao, Nivel)
+VALUES
+('Backend', 'Backend - Execução profissional', 'Refinamento de código, contratos, validações, erros e padrões de manutenção.', 1),
+('Backend', 'Backend - Qualidade e previsibilidade', 'Testes, logs, paginação, idempotência e configuração por ambiente.', 2),
+('Backend', 'Backend - Autonomia técnica', 'Persistência, transações, autorização, integração e diagnóstico.', 3),
+('Backend', 'Backend - Engenharia aplicada', 'Arquitetura limpa, performance, cache, retry, timeout e filas.', 4),
+('Backend', 'Backend - Integração e confiabilidade', 'Mensageria, eventos, outbox, cache distribuído e observabilidade.', 5),
+('Backend', 'Backend - Arquitetura aplicada', 'Microsserviços, sagas, consistência eventual e evolução de contratos.', 6),
+('Backend', 'Backend - Sistemas distribuídos avançados', 'Replicação, consenso, quórum, failover, multi-região e chaos engineering.', 7),
+('Backend', 'Backend - Escala e plataformas', 'Plataformas internas, service mesh, SLOs, capacity planning e autoscaling.', 8),
+('Backend', 'Backend - Estratégia arquitetural', 'Arquitetura corporativa, governança, riscos e gestão de dívida técnica.', 9),
+('Backend', 'Backend - Sistemas críticos e inovação', 'Alta disponibilidade, modernização, decisões irreversíveis e referência técnica.', 10),
+
+('Frontend', 'Frontend - Execução profissional', 'Componentização, acessibilidade, estado, padrões visuais e manutenção.', 1),
+('Frontend', 'Frontend - Qualidade e previsibilidade', 'Testes, contratos, tratamento de estados, erros e documentação.', 2),
+('Frontend', 'Frontend - Autonomia técnica', 'Arquitetura de componentes, integração, performance e diagnóstico.', 3),
+('Frontend', 'Frontend - Engenharia aplicada', 'Renderização, cache, otimização, segurança e testes de carga introdutórios.', 4),
+('Frontend', 'Frontend - Integração e confiabilidade', 'Observabilidade, resiliência, filas de interface e aplicações offline.', 5),
+('Frontend', 'Frontend - Arquitetura aplicada', 'Design systems, modularização, microfrontends e evolução de contratos.', 6),
+('Frontend', 'Frontend - Sistemas distribuídos de interface', 'Sincronização, colaboração em tempo real, replicação e consistência.', 7),
+('Frontend', 'Frontend - Plataformas de experiência digital', 'Plataformas frontend, telemetria, performance em escala e autosserviço.', 8),
+('Frontend', 'Frontend - Estratégia de produto digital', 'Governança de design systems, arquitetura corporativa e acessibilidade.', 9),
+('Frontend', 'Frontend - Experiências críticas e inovação', 'Aplicações críticas, inovação de interação e liderança técnica.', 10),
+
+('Banco de Dados', 'Banco de Dados - Modelagem profissional', 'Modelagem refinada, integridade, nomenclatura e manutenção segura.', 1),
+('Banco de Dados', 'Banco de Dados - Consultas e índices', 'Consultas, índices, planos de execução e previsibilidade.', 2),
+('Banco de Dados', 'Banco de Dados - Transações e persistência', 'Transações, concorrência, isolamento, migrations e rollback.', 3),
+('Banco de Dados', 'Banco de Dados - Performance aplicada', 'Otimização, particionamento, cache e testes de carga.', 4),
+('Banco de Dados', 'Banco de Dados - Integração e confiabilidade', 'Replicação, backup, restore, CDC e observabilidade.', 5),
+('Banco de Dados', 'Banco de Dados - Arquitetura de dados', 'Polyglot persistence, consistência, eventos e evolução de schemas.', 6),
+('Banco de Dados', 'Banco de Dados - Distribuição avançada', 'Sharding, quórum, replicação multi-região e bancos distribuídos.', 7),
+('Banco de Dados', 'Banco de Dados - Plataformas de dados', 'Data platforms, governança operacional, capacidade e custos.', 8),
+('Banco de Dados', 'Banco de Dados - Estratégia corporativa', 'Governança, catálogo, qualidade, segurança e arquitetura corporativa.', 9),
+('Banco de Dados', 'Banco de Dados - Sistemas críticos de dados', 'Continuidade, recuperação extrema, inovação e decisões de longo prazo.', 10),
+
+('Docker', 'Docker - Containers profissionais', 'Imagens, volumes, redes, configuração e práticas de manutenção.', 1),
+('Docker', 'Docker - Qualidade e segurança de imagens', 'Builds reproduzíveis, scanning, secrets e políticas de execução.', 2),
+('Docker', 'Docker - Integração com aplicações', 'CI/CD, ambientes, health checks, logs e diagnóstico.', 3),
+('Docker', 'Docker - Plataforma aplicada', 'Orquestração introdutória, deploy, rollback, cache e resiliência.', 4),
+('Docker', 'Docker - Entrega e confiabilidade', 'Pipelines, observabilidade, autoscaling e recuperação de falhas.', 5),
+('Docker', 'Docker - Kubernetes e arquitetura', 'Kubernetes, ingress, operadores, service discovery e políticas.', 6),
+('Docker', 'Docker - Escala distribuída', 'Multi-cluster, service mesh, multi-região e chaos engineering.', 7),
+('Docker', 'Docker - Plataforma interna', 'Internal developer platform, golden paths, SLOs e capacidade.', 8),
+('Docker', 'Docker - Estratégia de infraestrutura', 'Governança, segurança, custos, multi-cloud e arquitetura corporativa.', 9),
+('Docker', 'Docker - Plataforma crítica e inovação', 'Alta disponibilidade, modernização, padrões internos e inovação.', 10);
+
+INSERT INTO dbo.TrilhaTreinamento
+    (NomeTrilha, Descricao, Nivel, Ativa)
+SELECT
+    t.Nome,
+    t.Descricao,
+    t.Nivel,
+    1
+FROM @Trilhas t
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM dbo.TrilhaTreinamento existente
+    WHERE existente.NomeTrilha = t.Nome
+);
+
+INSERT INTO dbo.TrilhaTreinamentoTipoTicket
+    (TrilhaTreinamentoId, TipoTicketId, Ordem, Obrigatoria)
+SELECT
+    trilha.TrilhaTreinamentoId,
+    tipo.TipoTicketId,
+    1,
+    1
+FROM @Trilhas t
+INNER JOIN dbo.TrilhaTreinamento trilha
+    ON trilha.NomeTrilha = t.Nome
+INNER JOIN dbo.TipoTicket tipo
+    ON tipo.NomeTipoTicket = t.Area
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM dbo.TrilhaTreinamentoTipoTicket vinculo
+    WHERE vinculo.TrilhaTreinamentoId = trilha.TrilhaTreinamentoId
+      AND vinculo.TipoTicketId = tipo.TipoTicketId
+);
 GO

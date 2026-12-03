@@ -84,13 +84,6 @@ public partial class SkaL4bleContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<AptoEnsinar>(entity =>
-        {
-            entity.HasNoKey();
-
-            entity.Property(e => e.AptoEnsinarId).ValueGeneratedOnAdd();
-        });
-
         modelBuilder.Entity<Atuacao>(entity =>
         {
             entity.HasIndex(e => e.NomeAtuacao, "UQ_Atuacao_Nome").IsUnique();
@@ -322,7 +315,7 @@ public partial class SkaL4bleContext : DbContext
             entity.HasKey(e => new { e.UsuarioId, e.TecnologiaId });
 
             entity.Property(e => e.AfinidadeMedia).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.DataUltimaAtualizacao).HasDefaultValueSql("(sysutcdatetime())", "DF_TecnologiaUsuario_Data");
+            entity.Property(e => e.DataUltimaAtualizacao).HasDefaultValueSql("(sysutcdatetime())");
             entity.Property(e => e.ValorAtribuicoes).HasColumnType("decimal(18, 2)");
 
             entity.HasOne(d => d.Tecnologia).WithMany(p => p.TecnologiaUsuario)
@@ -411,8 +404,8 @@ public partial class SkaL4bleContext : DbContext
             entity.HasKey(e => new { e.UsuarioId, e.TipoTicketId });
 
             entity.Property(e => e.AfinidadeMedia).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.DataAtualizacao).HasDefaultValueSql("(sysutcdatetime())", "DF_TipoTicketUsuario_Data");
-            entity.Property(e => e.NivelTipoTicket).HasDefaultValue(1, "DF_TipoTicketUsuario_Nivel");
+            entity.Property(e => e.DataAtualizacao).HasDefaultValueSql("(sysutcdatetime())");
+            entity.Property(e => e.NivelTipoTicket).HasDefaultValue(1);
             entity.Property(e => e.ValorAtribuicoes).HasColumnType("decimal(18, 2)");
 
             entity.HasOne(d => d.TipoTicket).WithMany(p => p.TipoTicketUsuario)
@@ -454,10 +447,9 @@ public partial class SkaL4bleContext : DbContext
         {
             entity.HasIndex(e => e.NomeTrilha, "UQ_TrilhaTreinamento_Nome").IsUnique();
 
-            entity.Property(e => e.Ativa).HasDefaultValue(true, "DF_TrilhaTreinamento_Ativa");
+            entity.Property(e => e.Ativa).HasDefaultValue(true);
             entity.Property(e => e.Descricao).IsUnicode(false);
-            entity.Property(e => e.NivelFinal).HasDefaultValue(10, "DF_TrilhaTreinamento_NivelFinal");
-            entity.Property(e => e.NivelInicial).HasDefaultValue(1, "DF_TrilhaTreinamento_NivelInicial");
+            entity.Property(e => e.Nivel).HasDefaultValue(1);
             entity.Property(e => e.NomeTrilha)
                 .HasMaxLength(100)
                 .IsUnicode(false);
@@ -467,8 +459,8 @@ public partial class SkaL4bleContext : DbContext
         {
             entity.HasKey(e => new { e.TrilhaTreinamentoId, e.TecnologiaId });
 
-            entity.Property(e => e.Obrigatoria).HasDefaultValue(true, "DF_TrilhaTreinamentoTecnologia_Obrigatoria");
-            entity.Property(e => e.Ordem).HasDefaultValue(1, "DF_TrilhaTreinamentoTecnologia_Ordem");
+            entity.Property(e => e.Obrigatoria).HasDefaultValue(true);
+            entity.Property(e => e.Ordem).HasDefaultValue(1);
 
             entity.HasOne(d => d.Tecnologia).WithMany(p => p.TrilhaTreinamentoTecnologia)
                 .HasForeignKey(d => d.TecnologiaId)
@@ -483,8 +475,8 @@ public partial class SkaL4bleContext : DbContext
         {
             entity.HasKey(e => new { e.TrilhaTreinamentoId, e.TipoTicketId });
 
-            entity.Property(e => e.Obrigatoria).HasDefaultValue(true, "DF_TrilhaTreinamentoTipoTicket_Obrigatoria");
-            entity.Property(e => e.Ordem).HasDefaultValue(1, "DF_TrilhaTreinamentoTipoTicket_Ordem");
+            entity.Property(e => e.Obrigatoria).HasDefaultValue(true);
+            entity.Property(e => e.Ordem).HasDefaultValue(1);
 
             entity.HasOne(d => d.TipoTicket).WithMany(p => p.TrilhaTreinamentoTipoTicket)
                 .HasForeignKey(d => d.TipoTicketId)
@@ -545,8 +537,8 @@ public partial class SkaL4bleContext : DbContext
             entity.HasKey(e => e.UsuarioId);
 
             entity.Property(e => e.UsuarioId).ValueGeneratedNever();
-            entity.Property(e => e.DataAtualizacao).HasDefaultValueSql("(sysutcdatetime())", "DF_UsuarioGameficacao_Data");
-            entity.Property(e => e.Nivel).HasDefaultValue(1, "DF_UsuarioGameficacao_Nivel");
+            entity.Property(e => e.DataAtualizacao).HasDefaultValueSql("(sysutcdatetime())");
+            entity.Property(e => e.Nivel).HasDefaultValue(1);
 
             entity.HasOne(d => d.Usuario).WithOne(p => p.UsuarioGameficacao)
                 .HasForeignKey<UsuarioGameficacao>(d => d.UsuarioId)
@@ -575,7 +567,7 @@ public partial class SkaL4bleContext : DbContext
         {
             entity.HasKey(e => new { e.ProjetoId, e.UsuarioId, e.TecnologiaId });
 
-            entity.Property(e => e.DataUltimaParticipacao).HasDefaultValueSql("(sysutcdatetime())", "DF_UsuarioProjetoTecnologia_Data");
+            entity.Property(e => e.DataUltimaParticipacao).HasDefaultValueSql("(sysutcdatetime())");
             entity.Property(e => e.PontuacaoProjeto).HasColumnType("decimal(5, 2)");
 
             entity.HasOne(d => d.Projeto).WithMany(p => p.UsuarioProjetoTecnologia)

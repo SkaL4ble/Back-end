@@ -4,7 +4,6 @@ using API.DTOs.GameficacaoDto;
 using API.Features.GameficacaoFeature;
 using API.Interfaces.GameficacaoInterfaces;
 using API.Exceptions;
-using API.Applications.Validacoes;
 
 namespace API.Applications.Services.GameficacaoServices;
 
@@ -12,21 +11,18 @@ public class GameficacaoService
 {
     private readonly IGameficacaoRepository _repository;
     private readonly CriarRecomendacaoTreinamento _recomendacao;
-    private readonly ValidacoesGerais _validacoes;
 
     public GameficacaoService(
         IGameficacaoRepository repository,
-        CriarRecomendacaoTreinamento recomendacao,
-        ValidacoesGerais validacoes)
+        CriarRecomendacaoTreinamento recomendacao)
     {
         _repository = repository;
         _recomendacao = recomendacao;
-        _validacoes = validacoes;
     }
 
     public async Task<ListarGameficacaoDto> ListarPorFuncionarioAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        _validacoes.ValidarUsuario(usuarioId);
+        await ValidarUsuarioAsync(usuarioId, cancellationToken);
         var gameficacao = await ObterOuCriarGameficacaoAsync(usuarioId, cancellationToken);
         var tiposTicket = await GarantirTiposTicketAsync(usuarioId, cancellationToken);
         await RecalcularGeralAsync(usuarioId, cancellationToken);
@@ -41,7 +37,7 @@ public class GameficacaoService
 
     public async Task InicializarParaUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
-        _validacoes.ValidarUsuario(usuarioId);
+        await ValidarUsuarioAsync(usuarioId, cancellationToken);
         await ObterOuCriarGameficacaoAsync(usuarioId, cancellationToken);
         await GarantirTiposTicketAsync(usuarioId, cancellationToken);
         await RecalcularGeralAsync(usuarioId, cancellationToken);
@@ -121,6 +117,12 @@ public class GameficacaoService
         _repository.AdicionarGameficacao(gameficacao);
         await _repository.SalvarAsync(cancellationToken);
         return gameficacao;
+    }
+
+    private async Task ValidarUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken)
+    {
+        if (usuarioId == Guid.Empty || !await _repository.UsuarioExisteAsync(usuarioId, cancellationToken))
+            throw new DomainException("Usuário não encontrado ou inativo.");
     }
 
     private async Task<List<TipoTicketUsuario>> GarantirTiposTicketAsync(Guid usuarioId, CancellationToken cancellationToken = default)

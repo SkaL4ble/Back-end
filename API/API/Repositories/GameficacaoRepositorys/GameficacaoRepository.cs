@@ -15,6 +15,9 @@ public class GameficacaoRepository : IGameficacaoRepository
         _context = context;
     }
 
+    public async Task<bool> UsuarioExisteAsync(Guid usuarioId, CancellationToken cancellationToken = default) =>
+        await _context.Usuario.AnyAsync(x => x.UsuarioId == usuarioId && x.Ativo, cancellationToken);
+
     public async Task<UsuarioGameficacao?> ObterPorUsuarioIdAsync(Guid usuarioId, CancellationToken cancellationToken = default) =>
         await _context.UsuarioGameficacao.FirstOrDefaultAsync(x => x.UsuarioId == usuarioId, cancellationToken);
 
@@ -41,23 +44,28 @@ public class GameficacaoRepository : IGameficacaoRepository
         await _context.Ticket
             .AsNoTracking()
             .Include(x => x.TipoTicket)
-            .Where(x => x.Ativo)
+            .Where(x => x.Ativo && x.TipoTicket.NomeTipoTicket != "Fullstack")
             .GroupBy(x => new { x.TipoTicketId, x.TipoTicket.NomeTipoTicket })
             .Select(grupo => new DemandaTipoTicketDto
             {
                 TipoTicketId = grupo.Key.TipoTicketId,
                 NomeTipoTicket = grupo.Key.NomeTipoTicket,
                 QuantidadeTickets = grupo.Count(),
+                PontuacaoDemanda = grupo.Sum(x =>
+                    x.Prioridade == 1 ? 3 :
+                    x.Prioridade == 2 ? 2 :
+                    x.Prioridade == 3 ? 1 : 0),
                 QuantidadeProjetos = grupo.Select(x => x.ProjetoId).Distinct().Count()
             })
-            .OrderByDescending(x => x.QuantidadeTickets)
+            .OrderByDescending(x => x.PontuacaoDemanda)
+            .ThenByDescending(x => x.QuantidadeTickets)
             .ToListAsync(cancellationToken);
 
     public async Task<List<TrilhaTreinamento>> ListarTrilhasPorTipoTicketAsync(int tipoTicketId, CancellationToken cancellationToken = default) =>
         await _context.TrilhaTreinamento
             .Include(x => x.TrilhaTreinamentoTipoTicket)
             .Where(x => x.Ativa && x.TrilhaTreinamentoTipoTicket.Any(y => y.TipoTicketId == tipoTicketId))
-            .OrderBy(x => x.NivelInicial)
+            .OrderBy(x => x.Nivel)
             .ToListAsync(cancellationToken);
 
     public void AdicionarGameficacao(UsuarioGameficacao gameficacao) =>

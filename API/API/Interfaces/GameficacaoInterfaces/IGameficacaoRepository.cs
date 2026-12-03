@@ -5,6 +5,7 @@ namespace API.Interfaces.GameficacaoInterfaces;
 
 public interface IGameficacaoRepository
 {
+    Task<bool> UsuarioExisteAsync(Guid usuarioId, CancellationToken cancellationToken = default);
     Task<UsuarioGameficacao?> ObterPorUsuarioIdAsync(Guid usuarioId, CancellationToken cancellationToken = default);
     Task<List<TipoTicket>> ListarTiposTicketAsync(CancellationToken cancellationToken = default);
     Task<List<TipoTicketUsuario>> ListarTiposTicketPorUsuarioIdAsync(Guid usuarioId, CancellationToken cancellationToken = default);

@@ -1,5 +1,4 @@
-﻿using API.Applications.Conversoes.ConversoesDeDto;
-using API.Domains;
+﻿using API.Domains;
 using API.DTOs.GameficacaoDto;
 using API.Interfaces.GameficacaoInterfaces;
 
@@ -35,39 +34,38 @@ public class CriarRecomendacaoTreinamento
                 demanda.TipoTicketId,
                 out var tipoTicketUsuario);
 
-            var nivelAtual =
-                tipoTicketUsuario?
-                    .NivelTipoTicket ?? 0;
+            var nivelAtual = Math.Clamp(
+                tipoTicketUsuario?.NivelTipoTicket ?? 1,
+                1,
+                10);
 
-            var tipoRecomendacao =
-                ObterTipoRecomendacao(
-                    nivelAtual);
-
-            if (tipoRecomendacao is null)
-                continue;
-
-            var prioridade =
-                CalcularPrioridade(
-                    demanda,
-                    nivelAtual);
+            var pontuacaoDemanda = demanda.PontuacaoDemanda;
 
             var trilhas =
                 await _repository.ListarTrilhasPorTipoTicketAsync(
                     demanda.TipoTicketId,
                     cancellationToken);
 
+            var trilhasDoNivelAtual =
+                trilhas
+                    .Where(x =>
+                        x.Nivel == nivelAtual)
+                    .ToList();
+
+            if (trilhasDoNivelAtual.Count == 0)
+                continue;
+
             recomendacoes.Add(
                 CriarRecomendacao(
                     demanda,
                     nivelAtual,
-                    tipoRecomendacao,
-                    prioridade,
-                    trilhas));
+                    pontuacaoDemanda,
+                    trilhasDoNivelAtual));
         }
 
         return recomendacoes
             .OrderByDescending(
-                x => x.Prioridade)
+                x => x.PontuacaoDemanda)
             .ThenByDescending(
                 x => x.QuantidadeTicketsRelacionados)
             .ThenBy(
@@ -76,54 +74,12 @@ public class CriarRecomendacaoTreinamento
             .ToList();
     }
 
-    private static string? ObterTipoRecomendacao(int nivelAtual)
-    {
-        if (nivelAtual == 0)
-            return "Aprender";
-
-        if (nivelAtual < 7)
-            return "Melhorar";
-
-        return null;
-    }
-
-    private static decimal CalcularPrioridade(
-        DemandaTipoTicketDto demanda,
-        int nivelAtual)
-    {
-        return demanda.QuantidadeTickets - (11 - nivelAtual);
-    }
-
     private static RecomendacaoTipoTicketDto CriarRecomendacao(
         DemandaTipoTicketDto demanda,
         int nivelAtual,
-        string tipoRecomendacao,
-        decimal prioridade,
+        decimal pontuacaoDemanda,
         List<TrilhaTreinamento> trilhas)
     {
-        var nivelRecomendado =
-            Math.Min(
-                10,
-                nivelAtual + 3);
-
-        var justificativa =
-            tipoRecomendacao == "Aprender"
-                ? $"O tipo de ticket " +
-                  $"{demanda.NomeTipoTicket} possui " +
-                  $"{demanda.QuantidadeTickets} " +
-                  $"ticket(s) em " +
-                  $"{demanda.QuantidadeProjetos} " +
-                  $"projeto(s). O funcionário " +
-                  $"está no nível 0."
-                : $"O tipo de ticket " +
-                  $"{demanda.NomeTipoTicket} possui " +
-                  $"{demanda.QuantidadeTickets} " +
-                  $"ticket(s) em " +
-                  $"{demanda.QuantidadeProjetos} " +
-                  $"projeto(s). O funcionário " +
-                  $"está no nível {nivelAtual} " +
-                  $"e pode melhorar.";
-
         return new RecomendacaoTipoTicketDto
         {
             TipoTicketId =
@@ -132,17 +88,8 @@ public class CriarRecomendacaoTreinamento
             NomeTipoTicket =
                 demanda.NomeTipoTicket,
 
-            TipoRecomendacao =
-                tipoRecomendacao,
-
-            Justificativa =
-                justificativa,
-
             NivelAtual =
                 nivelAtual,
-
-            NivelRecomendado =
-                nivelRecomendado,
 
             QuantidadeTicketsRelacionados =
                 demanda.QuantidadeTickets,
@@ -150,15 +97,11 @@ public class CriarRecomendacaoTreinamento
             QuantidadeProjetosRelacionados =
                 demanda.QuantidadeProjetos,
 
-            Prioridade =
-                prioridade,
+            PontuacaoDemanda =
+                pontuacaoDemanda,
 
             Trilhas =
                 trilhas
-                    .Where(
-                        x =>
-                            x.NivelInicial <= nivelRecomendado &&
-                            x.NivelFinal >= nivelAtual)
                     .Select(
                         x => new TrilhaRecomendadaDto
                         {
@@ -171,11 +114,7 @@ public class CriarRecomendacaoTreinamento
                             Descricao =
                                 x.Descricao,
 
-                            NivelInicial =
-                                x.NivelInicial,
-
-                            NivelFinal =
-                                x.NivelFinal
+                            Nivel = x.Nivel
                         })
                     .ToList()
         };

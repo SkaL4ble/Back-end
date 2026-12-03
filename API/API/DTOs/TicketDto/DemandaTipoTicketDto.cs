@@ -8,6 +8,8 @@
 
         public int QuantidadeTickets { get; set; }
 
+        public int PontuacaoDemanda { get; set; }
+
         public int QuantidadeProjetos { get; set; }
     }
 }
