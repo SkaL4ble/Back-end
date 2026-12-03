@@ -1,6 +1,7 @@
-﻿using API.Applications.Services;
-using API.DTOs.StatusTicketDto;
+﻿using API.Applications.Services.TicketService.TicketService;
+using API.DTOs.StatusDto.StatusTicketDto;
 using API.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
@@ -35,6 +36,7 @@ namespace API.Controllers
         /// <response code="200">Retorna o status de ticket</response>
         /// <response code="404">Status de ticket não encontrado</response>
         [HttpGet("{id}")]
+        [Authorize(Roles = "Tech Lead, Colaborador")]
         public ActionResult<ListarStatusTicketDto> ObterPorId(int id)
         {
             try
@@ -54,6 +56,7 @@ namespace API.Controllers
         /// <response code="201">Status de ticket criado com sucesso</response>
         /// <response code="400">Dados inválidos ou status de ticket já existente</response>
         [HttpPost]
+        [Authorize(Roles = "Tech Lead")]
         public ActionResult Adicionar(CriarStatusTicketDto dto)
         {
             try
@@ -75,6 +78,7 @@ namespace API.Controllers
         /// <response code="204">Status de ticket atualizado com sucesso</response>
         /// <response code="400">Dados inválidos, status de ticket não encontrado ou já existente</response>
         [HttpPut("{id}")]
+        [Authorize(Roles = "Tech Lead")]
         public ActionResult Atualizar(int id, CriarStatusTicketDto dto)
         {
             try
@@ -95,6 +99,7 @@ namespace API.Controllers
         /// <response code="204">Status de ticket deletado com sucesso</response>
         /// <response code="400">Status de ticket não encontrado ou possui tickets vinculados</response>
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Tech Lead")]
         public ActionResult Deletar(int id)
         {
             try

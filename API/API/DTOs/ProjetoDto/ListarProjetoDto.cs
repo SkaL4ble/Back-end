@@ -12,8 +12,9 @@
         public string Status { get; set; } = null!;
         public int TipoId { get; set; }
         public string NomeTipo { get; set; } = null!;
-        public DateTime? Prazo { get; set; }
+        public string? Prazo { get; set; }
         public List<Guid> UsuariosId { get; set; } = new List<Guid>();
-        public DateTime? DataCriacao { get; set; } = DateTime.Now;
+        public int QuantidadeColaboradores { get; set; }
+        public string? DataCriacao { get; set; }
     }
 }

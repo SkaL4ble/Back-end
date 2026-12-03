@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -12,6 +12,7 @@
   <ItemGroup>
     <Compile Remove="Applications\Services\SubirPastaVazia2.cs" />
     <Compile Remove="Controllers\SubirPastaVazia3.cs" />
+    <Compile Remove="DTOs\SonarQubeDto\CriarProjetoSonarRemotoDto.cs" />
     <Compile Remove="DTOs\SubirPastaVazia4.cs" />
     <Compile Remove="Interfaces\ITipoMetricaRepository.cs" />
     <Compile Remove="Interfaces\SubirPastaVazia5.cs" />
@@ -20,6 +21,7 @@
 
   <ItemGroup>
     <PackageReference Include="DotNetEnv" Version="3.2.0" />
+    <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.10" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />

@@ -27,13 +27,19 @@ public partial class Ticket
 
     public int StatusTicketId { get; set; }
 
+    public int ExperienciaGamificacao { get; set; }
+
+    public decimal PontuacaoGamificacao { get; set; }
+
+    public bool GamificacaoAplicada { get; set; }
+
     public virtual Projeto Projeto { get; set; } = null!;
 
     public virtual StatusTicket StatusTicket { get; set; } = null!;
 
+    public virtual ICollection<TicketUsuario> TicketUsuario { get; set; } = new List<TicketUsuario>();
+
     public virtual TipoTicket TipoTicket { get; set; } = null!;
 
     public virtual Usuario? UsuarioResponsavelNavigation { get; set; }
-
-    public virtual ICollection<Usuario> Usuario { get; set; } = new List<Usuario>();
 }
