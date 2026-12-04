@@ -136,17 +136,17 @@ public class SonarQubeController : ControllerBase
     [HttpGet("projetos/{id:guid}/issues")]
     [ProducesResponseType(typeof(List<IssueSonarDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ListarIssues(Guid id)
-    {
-        try
-        {
-            return Ok(await _service.ListarIssuesAsync(id));
-        }
-        catch (DomainException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-    }
+    //public async Task<IActionResult> ListarIssues(Guid id)
+    //{
+    //    //try
+    //    //{
+    //    //    return Ok(await _service.ListarIssuesAsync(id));
+    //    //}
+    //    //catch (DomainException ex)
+    //    //{
+    //    //    return BadRequest(ex.Message);
+    //    //}
+    //}
 
     [HttpGet("usuarios/{usuarioId:guid}/issues")]
     [ProducesResponseType(

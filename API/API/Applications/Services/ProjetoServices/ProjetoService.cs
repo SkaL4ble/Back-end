@@ -2,7 +2,6 @@
 using API.Applications.Services.ProjetoService.ProjetoServices;
 using API.Applications.Validacoes;
 using API.Domains;
-using API.DTOs.DocumentacaoDto;
 using API.DTOs.ProjetoDto;
 using API.Exceptions;
 using API.Interfaces.ProjetoInterfaces;
@@ -57,7 +56,7 @@ public class ProjetoService
 
         dto.TecnologiasIds ??= new List<int>();
         dto.UsuariosId ??= new List<Guid?>();
-        dto.Documentacoes ??= new List<CriarDocumentacaoDto>();
+        dto.Documentacoes ??= new List<string>();
         ValidarDocumentacoes(dto.Documentacoes);
         dto.Nome = _validacoes.NormalizarNome(dto.Nome);
         dto.LinkRepositorio = NormalizarLink(dto.LinkRepositorio);
@@ -88,21 +87,20 @@ public class ProjetoService
         }
     }
 
-    private static void ValidarDocumentacoes(IEnumerable<CriarDocumentacaoDto> documentacoes)
+    private static void ValidarDocumentacoes(IEnumerable<string> documentacoes)
     {
-        foreach (var documentacao in documentacoes)
+        foreach (var linkDocumentacao in documentacoes)
         {
-            if (documentacao is null || string.IsNullOrWhiteSpace(documentacao.LinkDocumentacao))
+            if (string.IsNullOrWhiteSpace(linkDocumentacao))
                 throw new DomainException("O link da documentação é obrigatório");
 
-            var linkNormalizado = documentacao.LinkDocumentacao.Trim();
+            var linkNormalizado = linkDocumentacao.Trim();
             if (linkNormalizado.Length > TamanhoMaximoLinkDocumentacao ||
                 !Uri.TryCreate(linkNormalizado, UriKind.Absolute, out var uri) ||
                 (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
             {
                 throw new DomainException("Informe um link de documentação válido");
             }
-            documentacao.LinkDocumentacao = linkNormalizado;
         }
     }
 
@@ -141,7 +139,12 @@ public class ProjetoService
         if (dto.UsuariosId.Count > 0)
             await _repository.AtualizarColaboradoresAsync(projetoId, dto.UsuariosId, cancellationToken);
 
-        // await _sonarService.CriarProjetoSonarJuntoAProjetoAsync(projeto, dto.WorkflowId, cancellationToken);
+        // Integração com o SonarQube temporariamente desativada.
+        // O cadastro do projeto não deve falhar quando o SonarQube estiver
+        // indisponível, com credenciais inválidas ou bloqueando a operação.
+        // await _sonarService.CriarProjetoSonarJuntoAProjetoAsync(
+        //     projeto, dto.WorkflowId, cancellationToken);
+
         return await ObterPorIdAsync(projetoId, cancellationToken);
     }
 

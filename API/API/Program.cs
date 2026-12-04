@@ -209,7 +209,7 @@ builder.Services.AddScoped<CriarRecomendacaoTreinamento>();
 builder.Services.AddDataProtection();
 builder.Services.AddScoped<IProjetoSonarRepository, ProjetoSonarRepository>();
 builder.Services.AddScoped<ProjetoSonarService>();
-builder.Services.AddHttpClient<SonarQubeService>();
+// builder.Services.AddHttpClient<SonarQubeService>();
 builder.Services.AddScoped<CriptografiaService>();
 
 
