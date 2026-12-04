@@ -4,6 +4,7 @@ using API.Applications.Services.SonarCube;
 using API.Applications.Services.UsuarioServices;
 using API.Applications.Validacoes;
 using API.Domains;
+using API.DTOs.MetricaDto;
 using API.DTOs.SonarQubeDto;
 using API.DTOs.SonarQubeDto.ListagemDto;
 using API.DTOs.SonarQubeDto.WorkFlowDto;
@@ -22,7 +23,7 @@ public class ProjetoSonarService
 {
     private readonly IProjetoSonarRepository _repository;
     private readonly ValidacoesGerais _validacoes;
-    //private readonly SonarQubeService _sonar;
+    private readonly SonarQubeService _sonar;
     private readonly CriptografiaService _criptografia;
     private readonly UsuarioService _usuarioService;
     private readonly MetricasService _metricasService;
@@ -30,7 +31,7 @@ public class ProjetoSonarService
 
     public ProjetoSonarService(
         IProjetoSonarRepository repository,
-        //SonarQubeService sonar,
+        SonarQubeService sonar,
         ValidacoesGerais validacoes,
         CriptografiaService criptografia,
         IConfiguration config,
@@ -38,7 +39,7 @@ public class ProjetoSonarService
         MetricasService metricasService)
     {
         _repository = repository;
-        //_sonar = sonar;
+        _sonar = sonar;
         _criptografia = criptografia;
         _urlBase = (config["SonarQube:UrlBase"] ?? string.Empty).TrimEnd('/');
         _usuarioService = usuarioService;
@@ -67,7 +68,7 @@ public class ProjetoSonarService
         var descricao = _validacoes.NormalizarNome(dto.Descricao, 3, 500);
         var chave = GerarChave(nome);
 
-        //await _sonar.CriarProjetoAsync(chave, nome);
+        await _sonar.CriarProjetoAsync(chave, nome);
 
         return await RegistrarAsync(
             dto.ProjetoId,
@@ -93,7 +94,7 @@ public class ProjetoSonarService
             workflowId = 1;
 
         var chave = GerarChave(nome);
-        //await _sonar.CriarProjetoAsync(chave, nome);
+        await _sonar.CriarProjetoAsync(chave, nome);
 
         return await RegistrarAsync(
             projeto.ProjetoId,
@@ -178,13 +179,13 @@ public class ProjetoSonarService
         };
     }
 
-    //public async Task<List<IssueSonarDto>> ListarIssuesAsync(
-    //    Guid id,
-    //    CancellationToken cancellationToken = default)
-    //{
-    //    var projetoSonar = await BuscarOuFalharSonarAsync(id, cancellationToken);
-    //    return await    _sonar.ListarIssuesAsync(projetoSonar.ChaveSonar);
-    //}
+    public async Task<List<IssueSonarDto>> ListarIssuesAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var projetoSonar = await BuscarOuFalharSonarAsync(id, cancellationToken);
+        return await _sonar.ListarIssuesAsync(projetoSonar.ChaveSonar);
+    }
 
     public async Task<List<IssueSonarDto>> ListarIssuesPorUsuarioAsync(
         Guid usuarioId,
@@ -255,6 +256,14 @@ public class ProjetoSonarService
         return metricas;
     }
 
+    public async Task<QuantidadeIssuesProjetoDto> ObterQuantidadeIssuesPorProjetoAsync(Guid projetoId)
+    {
+        string chaveProjeto = await _repository.ObterChaveSonarPorProjetoAsync(projetoId)
+            ?? throw new DomainException("Projeto do SonarQube não encontrado.");
+
+        return await _sonar.ObterQuantidadeIssuesPorProjetoAsync(chaveProjeto);
+    }
+
     // ============================== AUXILIARES PRIVADOS ==============================
 
     private async Task<ProjetoSonar> BuscarOuFalharSonarAsync(
@@ -288,7 +297,7 @@ public class ProjetoSonarService
     {
         try
         {
-           // var tokenSonar = await _sonar.GerarTokenAnaliseAsync(chave);
+            var tokenSonar = await _sonar.GerarTokenAnaliseAsync(chave);
 
             var entidade = new ProjetoSonar
             {
@@ -298,19 +307,19 @@ public class ProjetoSonarService
                 Descricao = descricao,
                 Origem = origem,
                 WorkflowId = workflowId,
-                //TokenSonarCriptografado = _criptografia.Proteger(tokenSonar),
+                TokenSonarCriptografado = _criptografia.Proteger(tokenSonar),
                 DataCriacao = DateTime.UtcNow
             };
 
             await _repository.AdicionarAsync(entidade, cancellationToken);
 
             var dto = ConversaoSonarQube.ConverterParaDto(entidade, _urlBase);
-            //dto.TokenAnalise = new TokenSonarDto { Token = tokenSonar };
+            dto.TokenAnalise = new TokenSonarDto { Token = tokenSonar };
             return dto;
         }
         catch
         {
-            //try { await _sonar.ExcluirProjetoAsync(chave); } catch { /* melhor esforço */ }
+            try { await _sonar.ExcluirProjetoAsync(chave); } catch { /* melhor esforço */ }
             throw;
         }
     }
@@ -351,8 +360,8 @@ public class ProjetoSonarService
         {
             foreach (var email in emailsGit)
             {
-                //var issues = await _sonar.ListarIssuesPorFuncionarioAsync(chaveSonar, email);
-                //issuesDoFuncionario.AddRange(issues);
+                var issues = await _sonar.ListarIssuesPorFuncionarioAsync(chaveSonar, email);
+                issuesDoFuncionario.AddRange(issues);
             }
         }
 

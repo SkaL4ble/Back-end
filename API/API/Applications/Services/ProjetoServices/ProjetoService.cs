@@ -139,11 +139,7 @@ public class ProjetoService
         if (dto.UsuariosId.Count > 0)
             await _repository.AtualizarColaboradoresAsync(projetoId, dto.UsuariosId, cancellationToken);
 
-        // Integração com o SonarQube temporariamente desativada.
-        // O cadastro do projeto não deve falhar quando o SonarQube estiver
-        // indisponível, com credenciais inválidas ou bloqueando a operação.
-        // await _sonarService.CriarProjetoSonarJuntoAProjetoAsync(
-        //     projeto, dto.WorkflowId, cancellationToken);
+        await _sonarService.CriarProjetoSonarJuntoAProjetoAsync(projeto, dto.WorkflowId, cancellationToken);
 
         return await ObterPorIdAsync(projetoId, cancellationToken);
     }

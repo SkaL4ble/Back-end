@@ -12,4 +12,5 @@ public interface IProjetoSonarRepository
     Task AtualizarAsync(ProjetoSonar projetoSonar, CancellationToken cancellationToken = default);
     Task<List<Guid>> ListarIdsPorUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default);
     Task<List<string>> ListarChavesSonarPorProjetoAsync(Guid projetoId, CancellationToken cancellationToken = default);
+    Task<string?> ObterChaveSonarPorProjetoAsync(Guid projetoId, CancellationToken cancellationToken = default);
 }

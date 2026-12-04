@@ -1,4 +1,5 @@
 ﻿using API.Applications.Services.ProjetoService.ProjetoServices;
+using API.DTOs.MetricaDto;
 using API.DTOs.SonarQubeDto;
 using API.DTOs.SonarQubeDto.CommitDto;
 using API.DTOs.SonarQubeDto.ListagemDto;
@@ -109,11 +110,11 @@ public class SonarQubeController : ControllerBase
     [ProducesResponseType(typeof(ConfiguracaoSonarQubeDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult ObterConfiguracao(Guid id)
+    public async Task<IActionResult> ObterConfiguracao(Guid id)
     {
         try
         {
-            return Ok(_service.ObterConfiguracaoAsync(id));
+            return Ok( await _service.ObterConfiguracaoAsync(id));
         }
         catch (DomainException ex) when (ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase))
         {
@@ -136,17 +137,17 @@ public class SonarQubeController : ControllerBase
     [HttpGet("projetos/{id:guid}/issues")]
     [ProducesResponseType(typeof(List<IssueSonarDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    //public async Task<IActionResult> ListarIssues(Guid id)
-    //{
-    //    //try
-    //    //{
-    //    //    return Ok(await _service.ListarIssuesAsync(id));
-    //    //}
-    //    //catch (DomainException ex)
-    //    //{
-    //    //    return BadRequest(ex.Message);
-    //    //}
-    //}
+    public async Task<IActionResult> ListarIssues(Guid id)
+    {
+        try
+        {
+            return Ok(await _service.ListarIssuesAsync(id));
+        }
+        catch (DomainException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
 
     [HttpGet("usuarios/{usuarioId:guid}/issues")]
     [ProducesResponseType(
@@ -185,6 +186,23 @@ public class SonarQubeController : ControllerBase
                 await _service.ObterMetricasPorUsuarioAsync(
                     usuarioId);
 
+            return Ok(resultado);
+        }
+        catch (DomainException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpGet("projetos/{id:guid}/metricas")]
+    [ProducesResponseType(typeof(QuantidadeIssuesProjetoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ObterQuantidadeIsseusPorProjeto(Guid id)
+    {
+        try
+        {
+            var resultado = await _service.ObterQuantidadeIssuesPorProjetoAsync(id);
             return Ok(resultado);
         }
         catch (DomainException ex)

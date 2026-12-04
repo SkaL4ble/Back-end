@@ -56,4 +56,12 @@ public class ProjetoSonarRepository : IProjetoSonarRepository
             .Where(chave => !string.IsNullOrWhiteSpace(chave))
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<string?> ObterChaveSonarPorProjetoAsync(Guid projetoId, CancellationToken cancellationToken = default)
+    {
+        return await _context.ProjetoSonar
+            .Where(projetoSonar => projetoSonar.ProjetoId == projetoId)
+            .Select(projetoSonar => projetoSonar.ChaveSonar)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 }

@@ -9,7 +9,5 @@ public partial class TipoUsuario
 
     public string NomeTipoUsuario { get; set; } = null!;
 
-    public string CodigoTipoUsuario { get; set; } = null!;
-
     public virtual ICollection<Usuario> Usuario { get; set; } = new List<Usuario>();
 }

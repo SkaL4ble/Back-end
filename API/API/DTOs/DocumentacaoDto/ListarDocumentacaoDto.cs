@@ -2,7 +2,7 @@
 
 public class ListarDocumentacaoDto
 {
-    public int DocumentacaoId { get; set; }
     public Guid ProjetoId { get; set; }
+    public int DocumentacaoId { get; set; }
     public string Documentacao { get; set; } = null!;
 }
