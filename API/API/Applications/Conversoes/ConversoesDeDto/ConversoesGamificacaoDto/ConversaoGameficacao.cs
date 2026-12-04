@@ -14,56 +14,36 @@ public class ConversaoGameficacao
     {
         return new ListarGameficacaoDto
         {
-            UsuarioId =
-                gameficacao.UsuarioId,
+            UsuarioId = gameficacao.UsuarioId,
 
-            ExperienciaTotal =
-                gameficacao.ExperienciaTotal,
+            ExperienciaTotal = gameficacao.ExperienciaTotal,
 
-            NivelGeral =
-                gameficacao.Nivel,
+            NivelGeral = gameficacao.Nivel,
 
-            DataAtualizacao =
-                gameficacao.DataAtualizacao,
+            DataAtualizacao = gameficacao.DataAtualizacao,
 
-            TiposTicket =
-                tiposTicket
-                    .Select(
-                        ConverterTipoTicket)
-                    .ToList(),
+            TiposTicket = tiposTicket.Select(ConverterTipoTicket).ToList(),
 
-            Recomendacoes =
-                recomendacoes
+            Recomendacoes = recomendacoes
         };
     }
 
     public static ListarTipoTicketGameficacaoDto
-        ConverterTipoTicket(
-            TipoTicketUsuario tipoTicket)
+        ConverterTipoTicket(TipoTicketUsuario tipoTicket)
     {
         return new ListarTipoTicketGameficacaoDto
         {
-            TipoTicketId =
-                tipoTicket.TipoTicketId,
+            TipoTicketId = tipoTicket.TipoTicketId,
 
-            NomeTipoTicket =
-                tipoTicket.TipoTicket
-                    .NomeTipoTicket,
+            NomeTipoTicket = tipoTicket.TipoTicket.NomeTipoTicket,
 
-            AfinidadeMedia =
-                tipoTicket.AfinidadeMedia,
+            AfinidadeMedia = tipoTicket.AfinidadeMedia,
 
-            ExperienciaTipoTicket =
-                tipoTicket
-                    .ExperienciaTipoTicket,
+            ExperienciaTipoTicket = tipoTicket.ExperienciaTipoTicket,
 
-            NivelTipoTicket =
-                tipoTicket
-                    .NivelTipoTicket,
+            NivelTipoTicket = tipoTicket.NivelTipoTicket,
 
-            NumeroAtribuicoes =
-                tipoTicket
-                    .NumeroAtribuicoes
+            NumeroAtribuicoes = tipoTicket.NumeroAtribuicoes
         };
     }
 
@@ -74,41 +54,25 @@ public class ConversaoGameficacao
             int quantidade,
             decimal? pontuacao)
     {
-        var nota =
-            Math.Clamp(
-                pontuacao ?? 0,
-                0,
-                100);
+        var nota = Math.Clamp(pontuacao ?? 0,0,100);
 
         return new TipoTicketUsuario
         {
-            UsuarioId =
-                usuarioId,
+            UsuarioId = usuarioId,
 
-            TipoTicketId =
-                tipoTicketId,
+            TipoTicketId = tipoTicketId,
 
-            AfinidadeMedia =
-                nota,
+            AfinidadeMedia = nota,
 
-            ExperienciaTipoTicket =
-                quantidade,
+            ExperienciaTipoTicket = quantidade,
 
-            NivelTipoTicket =
-                CalcularNivelGameficacao
-                    .CalcularNivel(
-                        quantidade),
+            NivelTipoTicket = CalcularNivelGameficacao.CalcularNivel(quantidade),
 
-            NumeroAtribuicoes =
-                pontuacao.HasValue
-                    ? 1
-                    : 0,
+            NumeroAtribuicoes = pontuacao.HasValue ? 1 : 0,
 
-            ValorAtribuicoes =
-                pontuacao ?? 0,
+            ValorAtribuicoes = pontuacao ?? 0,
 
-            DataAtualizacao =
-                DateTime.UtcNow
+            DataAtualizacao = DateTime.UtcNow
         };
     }
 }

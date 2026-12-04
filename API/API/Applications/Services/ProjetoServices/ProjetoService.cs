@@ -13,14 +13,12 @@ public class ProjetoService
     private const int TamanhoMaximoLink = 150;
 
     private readonly IProjetoRepository _repository;
-    private readonly IProjetoSonarRepository _sonarRepository;
     private readonly ProjetoSonarService _sonarService;
     private readonly ValidacoesGerais _validacoes;
 
-    public ProjetoService(IProjetoRepository repository, IProjetoSonarRepository sonarRepository, ProjetoSonarService sonarService, ValidacoesGerais validacoes)
+    public ProjetoService(IProjetoRepository repository, ProjetoSonarService sonarService, ValidacoesGerais validacoes)
     {
         _repository = repository;
-        _sonarRepository = sonarRepository;
         _sonarService = sonarService;
         _validacoes = validacoes;
     }
@@ -101,11 +99,6 @@ public class ProjetoService
 
     public async Task AdicionarProjetoAsync(CriarProjetoDto dto, Guid autorId, CancellationToken cancellationToken = default)
     {
-        if (dto is null)
-            throw new DomainException("Informe os dados do projeto");
-
-        if (autorId == Guid.Empty)
-            throw new DomainException("Usuario nao autenticado");
 
         await ValidarProjetoAsync(dto, autorId, null, cancellationToken);
         var projetoId = Guid.NewGuid();

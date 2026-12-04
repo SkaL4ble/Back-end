@@ -29,18 +29,19 @@ public class ProjetoSonarService
     private readonly string _urlBase;
 
     public ProjetoSonarService(
-        IProjetoSonarRepository repository,
-        SonarQubeService sonar,
-        ValidacoesGerais validacoes,
-        CriptografiaService criptografia,
-        IConfiguration config,
-        UsuarioService usuarioService,
-        MetricasService metricasService)
+    IProjetoSonarRepository repository,
+    SonarQubeService sonar,
+    ValidacoesGerais validacoes,
+    CriptografiaService criptografia,
+    IConfiguration config,
+    UsuarioService usuarioService,
+    MetricasService metricasService)
     {
         _repository = repository;
         _sonar = sonar;
         _criptografia = criptografia;
-        _urlBase = (config["SonarQube:UrlBase"] ?? string.Empty).TrimEnd('/');
+        _urlBase = (config["SonarQube:UrlBase"] ?? string.Empty)
+            .TrimEnd('/');
         _usuarioService = usuarioService;
         _metricasService = metricasService;
         _validacoes = validacoes;
@@ -67,7 +68,8 @@ public class ProjetoSonarService
         var descricao = _validacoes.NormalizarNome(dto.Descricao, 3, 500);
         var chave = GerarChave(nome);
 
-        await _sonar.CriarProjetoAsync(chave, nome);
+        await _sonar.CriarProjetoAsync(chave, nome, cancellationToken);
+
 
         return await RegistrarAsync(
             dto.ProjetoId,
@@ -149,7 +151,7 @@ public class ProjetoSonarService
         var projetoSonar = await BuscarOuFalharSonarAsync(id, cancellationToken);
         const string branch = "develop";
 
-        var token = DesprotegerToken(projetoSonar.TokenSonarCriptografado);
+        var token =  DesprotegerToken(projetoSonar.TokenSonarCriptografado);
         var yaml = ModeloWorkflowSonar.Gerar(projetoSonar.WorkflowId, projetoSonar.ChaveSonar, branch);
 
         return new ConfiguracaoSonarQubeDto
@@ -179,11 +181,13 @@ public class ProjetoSonarService
     }
 
     public async Task<List<IssueSonarDto>> ListarIssuesAsync(
-        Guid id,
+        Guid projetoId,
         CancellationToken cancellationToken = default)
     {
-        var projetoSonar = await BuscarOuFalharSonarAsync(id, cancellationToken);
-        return await _sonar.ListarIssuesAsync(projetoSonar.ChaveSonar);
+        var projetoSonar = await BuscarOuFalharSonarAsync(projetoId, cancellationToken);
+        return await _sonar.ListarIssuesAsync(
+            projetoSonar.ChaveSonar,
+            cancellationToken);
     }
 
     public async Task<List<IssueSonarDto>> ListarIssuesPorUsuarioAsync(

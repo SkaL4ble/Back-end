@@ -109,11 +109,11 @@ public class SonarQubeController : ControllerBase
     [ProducesResponseType(typeof(ConfiguracaoSonarQubeDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult ObterConfiguracao(Guid id)
+    public async Task<ActionResult> ObterConfiguracao(Guid id)
     {
         try
         {
-            return Ok(_service.ObterConfiguracaoAsync(id));
+            return Ok(await _service.ObterConfiguracaoAsync(id));
         }
         catch (DomainException ex) when (ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase))
         {

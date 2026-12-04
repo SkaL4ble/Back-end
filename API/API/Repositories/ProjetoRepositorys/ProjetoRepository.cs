@@ -25,6 +25,7 @@ public class ProjetoRepository : IProjetoRepository
             .Include(p => p.StatusProjeto)
             .Include(p => p.Usuario)
             .Include(p => p.ProjetoTecnologia)
+            .Include(p => p.DocumentacaoProjeto)
             .FirstOrDefaultAsync(p => p.ProjetoId == id && p.Ativo, cancellationToken);
     }
 
@@ -121,6 +122,7 @@ public class ProjetoRepository : IProjetoRepository
             .Include(p => p.TipoProjeto)
             .Include(p => p.StatusProjeto)
             .Include(p => p.Usuario)
+            .Include(p => p.DocumentacaoProjeto)
             .Where(p => p.Ativo)
             .AsNoTracking();
     }
@@ -195,6 +197,19 @@ public class ProjetoRepository : IProjetoRepository
             .Where(p => p.ProjetoId == id && p.Ativo)
             .Select(p => p.LinkRepositorio)
             .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task AtualizarResumoSonarAsync(
+        Guid projetoId,
+        DateTime dataAtualizacao,
+        CancellationToken cancellationToken = default)
+    {
+        var projeto = await _context.Projeto
+            .FirstOrDefaultAsync(p => p.ProjetoId == projetoId && p.Ativo, cancellationToken)
+            ?? throw new InvalidOperationException("Projeto não encontrado");
+
+
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task AssociarUsuarioAoProjetoAsync(Guid usuarioId, Guid projetoId, CancellationToken cancellationToken = default)

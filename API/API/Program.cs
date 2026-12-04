@@ -6,6 +6,7 @@ using API.Applications.Services.MetricasServices;
 using API.Applications.Services.ProjetoService.ProjetoService;
 using API.Applications.Services.ProjetoService.ProjetoServices;
 using API.Applications.Services.ProjetoServices;
+using ProjetoServiceApp = API.Applications.Services.ProjetoServices.ProjetoService;
 using API.Applications.Services.SonarCube;
 using API.Applications.Services.TecnologiaService;
 using API.Applications.Services.TicketService.TicketService;
@@ -140,8 +141,10 @@ builder.Services.AddScoped<ValidacoesGerais>();
 
 // ======================= PROJETOS =======================
 builder.Services.AddScoped<IProjetoRepository, ProjetoRepository>();
+builder.Services.AddScoped<IDocumentacaoProjetoRepository, DocumentacaoProjetoRepository>();
 builder.Services.AddScoped<ValidacoesGerais>();
-builder.Services.AddScoped<ProjetoService>();
+builder.Services.AddScoped<ProjetoServiceApp>();
+builder.Services.AddScoped<DocumentacaoService>();
 
 // ======================= CARGOS =======================
 builder.Services.AddScoped<ICargoRepository, CargoRepository>();

@@ -394,6 +394,20 @@ CREATE TABLE TrilhaTreinamento (
 );
 GO
 
+CREATE TABLE DocumentacaoProjeto(
+
+ DocumentacaoId INT IDENTITY(1,1) NOT NULL,
+
+ LinkDocumentacao NVARCHAR(MAX) NOT NULL,
+
+ ProjetoId UNIQUEIDENTIFIER NOT NULL,
+
+ CONSTRAINT FK_Documentacao_Projeto FOREIGN KEY (ProjetoId) 
+
+        REFERENCES Projeto (ProjetoId),
+
+)
+
 -- =============================================================================
 -- TABELAS INTERMEDIARIAS
 -- =============================================================================

@@ -1,14 +1,13 @@
 ﻿using API.Applications.Conversoes.ConversoesDeDto.ConversoesSonarQubeDto;
-using API.Applications.Services.UsuarioServices;
+using API.DTOs.SonarQubeDto;
 using API.DTOs.SonarQubeDto.ListagemDto;
 using API.Exceptions;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
-namespace API.Applications.Services;
+namespace API.Applications.Services.SonarCube;
 
-// Cliente da Web API do SonarQube. Não conhece o banco: só fala HTTP.
 public class SonarQubeService
 {
     private const int TamanhoPagina = 500;
@@ -16,142 +15,195 @@ public class SonarQubeService
 
     private readonly HttpClient _http;
 
-
-
-    // Construtor que recebe um HttpClient configurado para se comunicar com a API do SonarQube
-    public SonarQubeService(HttpClient http, IConfiguration config, UsuarioService usuarioService)
+    public SonarQubeService(
+        HttpClient http,
+        IConfiguration config)
     {
-        var urlBase = config["SonarQube:UrlBase"]
-            ?? throw new InvalidOperationException("SonarQube:UrlBase não configurado");
-        var token = config["SonarQube:Token"]
-            ?? throw new InvalidOperationException("SonarQube:Token não configurado");
+        var urlBase = config["SonarQube:UrlBase"];
+        var token = config["SonarQube:Token"];
+
+        if (string.IsNullOrWhiteSpace(urlBase))
+        {
+            throw new InvalidOperationException(
+                "SonarQube:UrlBase não configurado.");
+        }
+
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new InvalidOperationException(
+                "SonarQube:Token não configurado.");
+        }
 
         _http = http;
-        _http.BaseAddress = new Uri(urlBase.TrimEnd('/') + "/");
+
+        _http.BaseAddress = new Uri(
+            $"{urlBase.TrimEnd('/')}/");
+
         _http.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", token);
+            new AuthenticationHeaderValue(
+                "Bearer",
+                token);
     }
 
-    // ============================== HTTP ==============================
-    // Dictionary guarda pares de chaves
-    private async Task<JsonDocument> PostAsync(string caminho, Dictionary<string, string> campos)
+    // ============================================================
+    // PROJETOS
+    // ============================================================
+
+    public async Task CriarProjetoAsync(
+        string chave,
+        string nome,
+        CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var resposta = await _http.PostAsync(caminho, new FormUrlEncodedContent(campos));
-            return await LerRespostaAsync(resposta);
-        }
-        catch (HttpRequestException)
-        {
-            throw new DomainException("Não foi possível conectar ao SonarQube");
-        }
+        using var resposta = await PostAsync(
+            "api/projects/create",
+            new Dictionary<string, string>
+            {
+                ["project"] = chave,
+                ["name"] = nome
+            },
+            cancellationToken);
+
+        resposta.Dispose();
     }
 
-    private async Task<JsonDocument> GetAsync(string caminho)
+    public async Task ExcluirProjetoAsync(
+        string chave,
+        CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var resposta = await _http.GetAsync(caminho);
-            return await LerRespostaAsync(resposta);
-        }
-        catch (HttpRequestException)
-        {
-            throw new DomainException("Não foi possível conectar ao SonarQube");
-        }
+        using var resposta = await PostAsync(
+            "api/projects/delete",
+            new Dictionary<string, string>
+            {
+                ["project"] = chave
+            },
+            cancellationToken);
+
+        resposta.Dispose();
     }
 
-    private static async Task<JsonDocument> LerRespostaAsync(HttpResponseMessage resposta)
+    public async Task<string> GerarTokenAnaliseAsync(
+        string chave,
+        CancellationToken cancellationToken = default)
     {
-        var corpo = await resposta.Content.ReadAsStringAsync();
+        var nomeToken = $"skal4ble-{chave}";
 
-        if (!resposta.IsSuccessStatusCode)
-            throw new DomainException($"SonarQube: {ExtrairErro(corpo)}");
-
-        return JsonDocument.Parse(string.IsNullOrWhiteSpace(corpo) ? "{}" : corpo);
-    }
-
-    private static string ExtrairErro(string corpo)
-    {
-        try
+        if (nomeToken.Length > 100)
         {
-            using var doc = JsonDocument.Parse(corpo);
-            return doc.RootElement.GetProperty("errors")[0].GetProperty("msg").GetString() ?? corpo;
-        }
-        catch
-        {
-            return string.IsNullOrWhiteSpace(corpo) ? "erro desconhecido" : corpo;
-        }
-    }
-
-
-    // ============================== PROJETOS ==============================
-
-    public async Task CriarProjetoAsync(string chave, string nome)
-    {
-        (await PostAsync("api/projects/create", new()
-        {
-            ["project"] = chave,
-            ["name"] = nome
-        })).Dispose();
-    }
-
-    public async Task ExcluirProjetoAsync(string chave)
-    {
-        (await PostAsync("api/projects/delete", new() { ["project"] = chave })).Dispose();
-    }
-
-    // Token escopado ao projeto (PROJECT_ANALYSIS_TOKEN): só serve para analisar esse projeto
-    // O SonarQube só mostra o valor nesta resposta, por isso quem chama deve guardá-lo
-    public async Task<string> GerarTokenAnaliseAsync(string chave)
-    {
-        var nome = $"skal4ble-{chave}";
-        if (nome.Length > 100)
-            nome = nome[..100];
-
-        using var doc = await PostAsync("api/user_tokens/generate", new()
-        {
-            ["name"] = nome,
-            ["type"] = "PROJECT_ANALYSIS_TOKEN",
-            ["projectKey"] = chave
-        });
-
-        return doc.RootElement.GetProperty("token").GetString()!;
-    }
-
-    // ============================== ISSUES ==============================
-
-    public async Task<List<IssueSonarDto>> ListarIssuesAsync(string chave)
-    {
-        var resultado = new Dictionary<string, IssueSonarDto>();
-
-        await BuscarJanelaAsync(chave,
-            new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc),
-            DateTime.UtcNow.AddMinutes(1),
-            resultado);
-
-        var issues = resultado.Values
-        .OrderBy(i => i.DataCriacao)
-        .ToList();
-
-        foreach (var issue in issues)
-        {
-            await EnriquecerIssueComDetalhesDaRegraAsync(issue);
+            nomeToken = nomeToken[..100];
         }
 
-        return issues;
+        using var documento = await PostAsync(
+            "api/user_tokens/generate",
+            new Dictionary<string, string>
+            {
+                ["name"] = nomeToken,
+                ["type"] = "PROJECT_ANALYSIS_TOKEN",
+                ["projectKey"] = chave
+            },
+            cancellationToken);
 
+        if (!documento.RootElement.TryGetProperty(
+                "token",
+                out var propriedadeToken))
+        {
+            throw new DomainException(
+                "O SonarQube não retornou o token de análise.");
+        }
+
+        var token = propriedadeToken.GetString();
+
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new DomainException(
+                "O token retornado pelo SonarQube está vazio.");
+        }
+
+        return token;
     }
 
-    public async Task<List<IssueSonarDto>>
-    ListarIssuesPorFuncionarioAsync(
-        string chaveSonar,
-        string emailFuncionario)
+    // ============================================================
+    // RESUMO DAS MÉTRICAS
+    // ============================================================
+
+    public async Task<ResumoSonarQubeDto> ObterResumoAsync(
+        string chave,
+        CancellationToken cancellationToken = default)
     {
+        ValidarChave(chave);
+
+        var caminho =
+            "api/measures/component" +
+            $"?component={Uri.EscapeDataString(chave)}" +
+            "&metricKeys=bugs,vulnerabilities,code_smells";
+
+        using var documento = await GetAsync(
+            caminho,
+            cancellationToken);
+
+        var resumo = new ResumoSonarQubeDto();
+
+        if (!documento.RootElement.TryGetProperty(
+                "component",
+                out var componente))
+        {
+            return resumo;
+        }
+
+        if (!componente.TryGetProperty(
+                "measures",
+                out var medidas) ||
+            medidas.ValueKind != JsonValueKind.Array)
+        {
+            return resumo;
+        }
+
+        foreach (var medida in medidas.EnumerateArray())
+        {
+            if (!medida.TryGetProperty(
+                    "metric",
+                    out var propriedadeMetric))
+            {
+                continue;
+            }
+
+            var metric = propriedadeMetric.GetString();
+            var valor = ObterValorInteiro(medida);
+
+            switch (metric)
+            {
+                case "bugs":
+                    resumo.Bugs = valor;
+                    break;
+
+                case "vulnerabilities":
+                    resumo.Vulnerabilidades = valor;
+                    break;
+
+                case "code_smells":
+                    resumo.CodeSmells = valor;
+                    break;
+            }
+        }
+
+        return resumo;
+    }
+
+    // ============================================================
+    // ISSUES
+    // ============================================================
+
+    public async Task<List<IssueSonarDto>> ListarIssuesAsync(
+        string chave,
+        CancellationToken cancellationToken = default)
+    {
+        ValidarChave(chave);
+
         var resultado =
-            new Dictionary<string, IssueSonarDto>();
+            new Dictionary<string, IssueSonarDto>(
+                StringComparer.OrdinalIgnoreCase);
 
         await BuscarJanelaAsync(
-            chaveSonar,
+            chave,
             new DateTime(
                 2000,
                 1,
@@ -161,9 +213,35 @@ public class SonarQubeService
                 0,
                 DateTimeKind.Utc),
             DateTime.UtcNow.AddMinutes(1),
-            resultado);
+            resultado,
+            cancellationToken);
 
-        return resultado.Values
+        var issues = resultado.Values
+            .Where(EhTipoPermitido)
+            .OrderBy(issue => issue.DataCriacao)
+            .ToList();
+
+        foreach (var issue in issues)
+        {
+            await EnriquecerIssueComDetalhesDaRegraAsync(
+                issue,
+                cancellationToken);
+        }
+
+        return issues;
+    }
+
+    public async Task<List<IssueSonarDto>>
+        ListarIssuesPorFuncionarioAsync(
+            string chaveSonar,
+            string emailFuncionario,
+            CancellationToken cancellationToken = default)
+    {
+        var issues = await ListarIssuesAsync(
+            chaveSonar,
+            cancellationToken);
+
+        return issues
             .Where(issue =>
                 string.Equals(
                     issue.Autor,
@@ -173,64 +251,390 @@ public class SonarQubeService
             .ToList();
     }
 
+    // ============================================================
+    // PAGINAÇÃO E LIMITE DE 10.000 ISSUES
+    // ============================================================
 
-    // ============================== AUXILIARES ==============================
-
-    // O SonarQube não devolve mais de 10.000 issues por busca. Se a janela passar disso,
-    // ela é dividida ao meio até caber. O dicionário elimina duplicatas nas bordas.
-    private async Task BuscarJanelaAsync(string chave, DateTime inicio, DateTime fim,
-        Dictionary<string, IssueSonarDto> destino)
+    private async Task BuscarJanelaAsync(
+        string chave,
+        DateTime inicio,
+        DateTime fim,
+        Dictionary<string, IssueSonarDto> destino,
+        CancellationToken cancellationToken)
     {
-        var total = await ContarIssuesAsync(chave, inicio, fim);
-        if (total == 0)
-            return;
+        var total = await ContarIssuesAsync(
+            chave,
+            inicio,
+            fim,
+            cancellationToken);
 
-        if (total > LimiteBuscaSonar && (fim - inicio) > TimeSpan.FromSeconds(2))
+        if (total == 0)
         {
-            var meio = inicio + (fim - inicio) / 2;
-            await BuscarJanelaAsync(chave, inicio, meio, destino);
-            await BuscarJanelaAsync(chave, meio, fim, destino);
             return;
         }
 
-        var paginas = (int)Math.Ceiling(Math.Min(total, LimiteBuscaSonar) / (double)TamanhoPagina);
-
-        for (var pagina = 1; pagina <= paginas; pagina++)
+        if (total > LimiteBuscaSonar &&
+            fim - inicio > TimeSpan.FromSeconds(2))
         {
-            using var doc = await GetAsync(MontarUrlIssues(chave, inicio, fim, pagina, TamanhoPagina));
+            var meio = inicio + (fim - inicio) / 2;
 
-            foreach (var item in doc.RootElement.GetProperty("issues").EnumerateArray())
+            await BuscarJanelaAsync(
+                chave,
+                inicio,
+                meio,
+                destino,
+                cancellationToken);
+
+            await BuscarJanelaAsync(
+                chave,
+                meio,
+                fim,
+                destino,
+                cancellationToken);
+
+            return;
+        }
+
+        var totalConsiderado = Math.Min(
+            total,
+            LimiteBuscaSonar);
+
+        var quantidadePaginas = (int)Math.Ceiling(
+            totalConsiderado / (double)TamanhoPagina);
+
+        for (var pagina = 1;
+             pagina <= quantidadePaginas;
+             pagina++)
+        {
+            var caminho = MontarUrlIssues(
+                chave,
+                inicio,
+                fim,
+                pagina,
+                TamanhoPagina);
+
+            using var documento = await GetAsync(
+                caminho,
+                cancellationToken);
+
+            if (!documento.RootElement.TryGetProperty(
+                    "issues",
+                    out var issues))
             {
-                var issue = ConversaoSonarQube.ConverterIssueParaDto(item);
+                continue;
+            }
+
+            foreach (var item in issues.EnumerateArray())
+            {
+                var issue =
+                    ConversaoSonarQube.ConverterIssueParaDto(item);
+
+                if (!EhTipoPermitido(issue))
+                {
+                    continue;
+                }
+
                 destino[issue.Chave] = issue;
             }
         }
     }
 
-    private async Task<int> ContarIssuesAsync(string chave, DateTime inicio, DateTime fim)
+    private async Task<int> ContarIssuesAsync(
+        string chave,
+        DateTime inicio,
+        DateTime fim,
+        CancellationToken cancellationToken)
     {
-        using var doc = await GetAsync(MontarUrlIssues(chave, inicio, fim, 1, 1));
-        return doc.RootElement.GetProperty("paging").GetProperty("total").GetInt32();
+        var caminho = MontarUrlIssues(
+            chave,
+            inicio,
+            fim,
+            pagina: 1,
+            tamanho: 1);
+
+        using var documento = await GetAsync(
+            caminho,
+            cancellationToken);
+
+        if (!documento.RootElement.TryGetProperty(
+                "paging",
+                out var paging))
+        {
+            return 0;
+        }
+
+        if (!paging.TryGetProperty(
+                "total",
+                out var total))
+        {
+            return 0;
+        }
+
+        return total.TryGetInt32(
+            out var quantidade)
+            ? quantidade
+            : 0;
     }
 
-    private static string MontarUrlIssues(string chave, DateTime inicio, DateTime fim, int pagina, int tamanho) =>
-        $"api/issues/search?componentKeys={Uri.EscapeDataString(chave)}" +
-        $"&createdAfter={Uri.EscapeDataString(FormatarData(inicio))}" +
-        $"&createdBefore={Uri.EscapeDataString(FormatarData(fim))}" +
-        $"&ps={tamanho}&p={pagina}";
+    private static string MontarUrlIssues(
+        string chave,
+        DateTime inicio,
+        DateTime fim,
+        int pagina,
+        int tamanho)
+    {
+        return
+            "api/issues/search" +
+            $"?componentKeys={Uri.EscapeDataString(chave)}" +
+            "&types=BUG,VULNERABILITY,CODE_SMELL" +
+            $"&createdAfter={Uri.EscapeDataString(FormatarData(inicio))}" +
+            $"&createdBefore={Uri.EscapeDataString(FormatarData(fim))}" +
+            $"&ps={tamanho}" +
+            $"&p={pagina}" +
+            "&s=CREATION_DATE" +
+            "&asc=true";
+    }
 
-    private static string FormatarData(DateTime data) =>
-        data.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture) + "+0000";
+    private static string FormatarData(
+        DateTime data)
+    {
+        return data
+            .ToUniversalTime()
+            .ToString(
+                "yyyy-MM-dd'T'HH:mm:ss",
+                CultureInfo.InvariantCulture)
+            + "+0000";
+    }
+
+    // ============================================================
+    // DETALHES DA REGRA
+    // ============================================================
+
+    private async Task EnriquecerIssueComDetalhesDaRegraAsync(
+        IssueSonarDto issue,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(issue.Regra))
+        {
+            return;
+        }
+
+        var caminho =
+            "api/rules/show" +
+            $"?key={Uri.EscapeDataString(issue.Regra)}";
+
+        using var documento = await GetAsync(
+            caminho,
+            cancellationToken);
+
+        if (!documento.RootElement.TryGetProperty(
+                "rule",
+                out var regra))
+        {
+            return;
+        }
+
+        issue.EsforcoRemediacao =
+            ObterTexto(regra, "remediation")
+            ?? ObterTexto(regra, "debtRemFnType");
+
+        issue.ComoCorrigir =
+            ObterSecaoDescricao(
+                regra,
+                "how_to_fix")
+            ?? ObterSecaoDescricao(
+                regra,
+                "howToFix");
+    }
+
+    // ============================================================
+    // HTTP
+    // ============================================================
+
+    private async Task<JsonDocument> PostAsync(
+        string caminho,
+        Dictionary<string, string> campos,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var conteudo =
+                new FormUrlEncodedContent(campos);
+
+            using var resposta = await _http.PostAsync(
+                caminho,
+                conteudo,
+                cancellationToken);
+
+            return await LerRespostaAsync(resposta);
+        }
+        catch (HttpRequestException)
+        {
+            throw new DomainException(
+                "Não foi possível conectar ao SonarQube.");
+        }
+    }
+
+    private async Task<JsonDocument> GetAsync(
+        string caminho,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var resposta = await _http.GetAsync(
+                caminho,
+                cancellationToken);
+
+            return await LerRespostaAsync(resposta);
+        }
+        catch (HttpRequestException)
+        {
+            throw new DomainException(
+                "Não foi possível conectar ao SonarQube.");
+        }
+    }
+
+    private static async Task<JsonDocument> LerRespostaAsync(
+        HttpResponseMessage resposta)
+    {
+        var corpo =
+            await resposta.Content.ReadAsStringAsync();
+
+        if (!resposta.IsSuccessStatusCode)
+        {
+            throw new DomainException(
+                $"SonarQube retornou HTTP " +
+                $"{(int)resposta.StatusCode}: " +
+                $"{ExtrairErro(corpo)}");
+        }
+
+        try
+        {
+            return JsonDocument.Parse(
+                string.IsNullOrWhiteSpace(corpo)
+                    ? "{}"
+                    : corpo);
+        }
+        catch (JsonException)
+        {
+            throw new DomainException(
+                "O SonarQube retornou uma resposta JSON inválida.");
+        }
+    }
+
+    private static string ExtrairErro(
+        string corpo)
+    {
+        try
+        {
+            using var documento =
+                JsonDocument.Parse(corpo);
+
+            if (documento.RootElement.TryGetProperty(
+                    "errors",
+                    out var erros) &&
+                erros.ValueKind == JsonValueKind.Array &&
+                erros.GetArrayLength() > 0 &&
+                erros[0].TryGetProperty(
+                    "msg",
+                    out var mensagem))
+            {
+                return mensagem.GetString()
+                    ?? "Erro não especificado.";
+            }
+        }
+        catch
+        {
+            // Retorna o corpo original abaixo.
+        }
+
+        return string.IsNullOrWhiteSpace(corpo)
+            ? "Erro não especificado."
+            : corpo;
+    }
+
+    // ============================================================
+    // AUXILIARES
+    // ============================================================
+
+    private static void ValidarChave(
+        string chave)
+    {
+        if (string.IsNullOrWhiteSpace(chave))
+        {
+            throw new DomainException(
+                "A chave do projeto SonarQube não foi informada.");
+        }
+    }
+
+    private static int ObterValorInteiro(
+        JsonElement medida)
+    {
+        if (!medida.TryGetProperty(
+                "value",
+                out var valor))
+        {
+            return 0;
+        }
+
+        if (valor.ValueKind == JsonValueKind.Number &&
+            valor.TryGetInt32(out var numero))
+        {
+            return numero;
+        }
+
+        if (valor.ValueKind == JsonValueKind.String &&
+            int.TryParse(
+                valor.GetString(),
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var textoConvertido))
+        {
+            return textoConvertido;
+        }
+
+        return 0;
+    }
+
+    private static bool EhTipoPermitido(
+        IssueSonarDto issue)
+    {
+        return EhTipoPermitido(issue.Tipo);
+    }
+
+    private static bool EhTipoPermitido(
+        string? tipo)
+    {
+        return string.Equals(
+                   tipo,
+                   "BUG",
+                   StringComparison.OrdinalIgnoreCase)
+               ||
+               string.Equals(
+                   tipo,
+                   "VULNERABILITY",
+                   StringComparison.OrdinalIgnoreCase)
+               ||
+               string.Equals(
+                   tipo,
+                   "CODE_SMELL",
+                   StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string? ObterTexto(
-    JsonElement elemento,
-    string propriedade)
+        JsonElement elemento,
+        string propriedade)
     {
-        if (!elemento.TryGetProperty(propriedade, out var valor))
+        if (!elemento.TryGetProperty(
+                propriedade,
+                out var valor))
+        {
             return null;
+        }
 
-        if (valor.ValueKind == JsonValueKind.Null ||
-            valor.ValueKind == JsonValueKind.Undefined)
+        if (valor.ValueKind is
+            JsonValueKind.Null or
+            JsonValueKind.Undefined)
         {
             return null;
         }
@@ -253,53 +657,29 @@ public class SonarQubeService
     {
         if (!regra.TryGetProperty(
                 "descriptionSections",
-                out var secoes))
+                out var secoes) ||
+            secoes.ValueKind != JsonValueKind.Array)
         {
             return null;
         }
 
-        if (secoes.ValueKind != JsonValueKind.Array)
-            return null;
-
         foreach (var secao in secoes.EnumerateArray())
         {
-            var chaveSecao = ObterTexto(secao, "key");
+            var chaveSecao = ObterTexto(
+                secao,
+                "key");
 
             if (string.Equals(
                     chaveSecao,
                     chave,
                     StringComparison.OrdinalIgnoreCase))
             {
-                return ObterTexto(secao, "content");
+                return ObterTexto(
+                    secao,
+                    "content");
             }
         }
 
         return null;
     }
-
-
-    private async Task EnriquecerIssueComDetalhesDaRegraAsync(
-    IssueSonarDto issue)
-    {
-        if (string.IsNullOrWhiteSpace(issue.Regra))
-            return;
-
-        var caminho =
-            $"api/rules/show?key={Uri.EscapeDataString(issue.Regra)}";
-
-        using var documento = await GetAsync(caminho);
-
-        if (!documento.RootElement.TryGetProperty("rule", out var regra))
-            return;
-
-
-        issue.EsforcoRemediacao =
-            ObterTexto(regra, "remediation")
-            ?? ObterTexto(regra, "debtRemFnType");
-
-        issue.ComoCorrigir =
-            ObterSecaoDescricao(regra, "how_to_fix")
-            ?? ObterSecaoDescricao(regra, "howToFix");
-    }
-
 }

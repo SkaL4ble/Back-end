@@ -1,4 +1,6 @@
-﻿namespace API.DTOs.ProjetoDto
+﻿using API.DTOs.DocumentacaoDto;
+
+namespace API.DTOs.ProjetoDto
 {
     public class ListarProjetoDto
     {
@@ -16,5 +18,10 @@
         public List<Guid> UsuariosId { get; set; } = new List<Guid>();
         public int QuantidadeColaboradores { get; set; }
         public string? DataCriacao { get; set; }
+        public int SonarBugs { get; set; }
+        public int SonarVulnerabilidades { get; set; }
+        public int SonarCodeSmells { get; set; }
+        public DateTime? SonarDataAtualizacao { get; set; }
+        public List<ListarDocumentacoesPorProjeto> Documentacoes { get; set; } = new List<ListarDocumentacoesPorProjeto>();
     }
 }

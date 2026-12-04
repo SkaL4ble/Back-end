@@ -12,5 +12,6 @@
         public DateTime? Prazo { get; set; }
         public List<int> TecnologiasIds { get; set; } = new List<int>();
         public List<Guid?> UsuariosId { get; set; } = null;
+        public List<string> Documentacoes { get; set; } = new List<string>();
     }
 }

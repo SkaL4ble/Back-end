@@ -129,6 +129,7 @@ public class GameficacaoService
     {
         var existentes = await _repository.ListarTiposTicketPorUsuarioIdAsync(usuarioId, cancellationToken);
         var existentesIds = existentes.Select(x => x.TipoTicketId).ToHashSet();
+        var adicionouAlgo = false;
 
         foreach (var tipo in await _repository.ListarTiposTicketAsync(cancellationToken))
         {
@@ -144,12 +145,14 @@ public class GameficacaoService
                 AfinidadeMedia = 0,
                 NumeroAtribuicoes = 0,
                 ValorAtribuicoes = 0,
-                DataAtualizacao = DateTime.UtcNow,
-                TipoTicket = tipo
+                DataAtualizacao = DateTime.UtcNow
             });
+            adicionouAlgo = true;
         }
 
-        await _repository.SalvarAsync(cancellationToken);
+        if (adicionouAlgo)
+            await _repository.SalvarAsync(cancellationToken);
+
         return await _repository.ListarTiposTicketPorUsuarioIdAsync(usuarioId, cancellationToken);
     }
 

@@ -1,10 +1,10 @@
-﻿using API.Applications.Services.ProjetoService;
-using API.Applications.Services.ProjetoServices;
+﻿using ProjetoServiceApp = API.Applications.Services.ProjetoServices.ProjetoService;
 using API.DTOs.ProjetoDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using System.Text.Json;
 
 namespace API.Controllers
 {
@@ -12,9 +12,9 @@ namespace API.Controllers
     [ApiController]
     public class ProjetoController : ControllerBase
     {
-        private readonly ProjetoService _service;
+        private readonly ProjetoServiceApp _service;
 
-        public ProjetoController(ProjetoService service)
+        public ProjetoController(ProjetoServiceApp service)
         {
             _service = service;
         }
@@ -57,18 +57,52 @@ namespace API.Controllers
         {
             try
             {
+                await PreencherDocumentacoesEnviadasComoJsonAsync(dto, cancellationToken);
+
                 var claimUsuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 if (!Guid.TryParse(claimUsuarioId, out var autorId) || autorId == Guid.Empty)
                     throw new DomainException("Usuário autenticado não identificado");
 
                 await _service.AdicionarProjetoAsync(dto, autorId, cancellationToken);
-                return StatusCode(StatusCodes.Status201Created);
+                return Ok();
             }
             catch (DomainException ex)
             {
                 return ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase)
                     ? NotFound(ex.Message)
                     : BadRequest(ex.Message);
+            }
+        }
+
+        private async Task PreencherDocumentacoesEnviadasComoJsonAsync(
+            CriarProjetoDto dto,
+            CancellationToken cancellationToken)
+        {
+            // Com Documentacoes[0] o model binder já preenche
+            // a lista. Este tratamento cobre clientes que enviam um único campo
+            // Documentacoes contendo a lista JSON.
+            if (dto.Documentacoes is { Count: > 0 } || !Request.HasFormContentType)
+                return;
+
+            var formulario = await Request.ReadFormAsync(cancellationToken);
+            var valor = formulario["Documentacoes"].FirstOrDefault();
+
+            if (string.IsNullOrWhiteSpace(valor))
+                return;
+
+            try
+            {
+                dto.Documentacoes = JsonSerializer.Deserialize<List<string>>(
+                    valor,
+                    new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    }) ?? new List<string>();
+            }
+            catch (JsonException)
+            {
+                throw new DomainException(
+                    "O campo Documentacoes deve conter uma lista JSON válida.");
             }
         }
 

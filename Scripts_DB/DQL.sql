@@ -61,3 +61,5 @@ WHERE u.UsuarioId IN (
 )
 ORDER BY u.NomeUsuario, ticket.TicketId;
 GO
+
+select * from Usuario
