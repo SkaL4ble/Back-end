@@ -7,7 +7,7 @@ namespace API.Controllers;
 
 [ApiController]
 [Route("api/funcionarios-gameficacao")]
-[Authorize]
+//[Authorize]
 public class GameficacaoController : ControllerBase
 {
     private readonly GameficacaoService _service;
