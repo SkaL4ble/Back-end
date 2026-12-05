@@ -1,4 +1,5 @@
 ﻿using API.DTOs.DocumentacaoDto;
+using API.DTOs.TecnologiaDto;
 
 namespace API.DTOs.ProjetoDto
 {
@@ -18,6 +19,7 @@ namespace API.DTOs.ProjetoDto
         public List<Guid> UsuariosId { get; set; } = new List<Guid>();
         public int QuantidadeColaboradores { get; set; }
         public string? DataCriacao { get; set; }
+        public List<ListarTecnologiaDto> Tecnologias { get; set; } = new List<ListarTecnologiaDto>();
         public List<ListarDocumentacoesPorProjeto> Documentacoes { get; set; } = new List<ListarDocumentacoesPorProjeto>();
     }
 }

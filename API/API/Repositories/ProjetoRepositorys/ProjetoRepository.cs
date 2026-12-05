@@ -25,6 +25,8 @@ public class ProjetoRepository : IProjetoRepository
             .Include(p => p.StatusProjeto)
             .Include(p => p.Usuario)
             .Include(p => p.ProjetoTecnologia)
+            .Include(p => p.ProjetoTecnologia)
+                .ThenInclude(pt => pt.Tecnologia)
             .Include(p => p.DocumentacaoProjeto)
             .FirstOrDefaultAsync(p => p.ProjetoId == id && p.Ativo, cancellationToken);
     }
@@ -123,6 +125,8 @@ public class ProjetoRepository : IProjetoRepository
             .Include(p => p.StatusProjeto)
             .Include(p => p.Usuario)
             .Include(p => p.DocumentacaoProjeto)
+            .Include (p => p.ProjetoTecnologia)
+                .ThenInclude(p => p.Tecnologia)
             .Where(p => p.Ativo)
             .AsNoTracking();
     }

@@ -13,13 +13,5 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversaoTecnologiaDto
                 NomeTecnologia = tecnologia.NomeTecnologia
             };
         }
-
-        public static Tecnologia ConverterParaDomain(CriarTecnologiaDto tecnologiaDto)
-        {
-            return new Tecnologia
-            {
-                NomeTecnologia = tecnologiaDto.NomeTecnologia
-            };
-        }
     }
 }

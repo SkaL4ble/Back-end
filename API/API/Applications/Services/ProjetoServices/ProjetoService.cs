@@ -163,10 +163,17 @@ public class ProjetoService
     {
         filtro ??= new FiltroProjetoDto();
         ValidarFiltro(filtro);
-        var projetos = await _repository.ListarProjetosAsync(filtro, cancellationToken);
-        return projetos
-            .Select(ConversaoProjeto.ConverterParaDto)
-            .ToList();
+        try
+        {
+            var projetos = await _repository.ListarProjetosAsync(filtro, cancellationToken);
+            return projetos
+                .Select(ConversaoProjeto.ConverterParaDto)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            throw new DomainException($"Erro ao listar projetos: {ex.Message}");
+        }
     }
 
     public async Task<List<ListarProjetoDto>> ListarProjetosForaDoPrazoAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)

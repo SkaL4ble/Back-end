@@ -1,6 +1,8 @@
-﻿using API.Domains;
+﻿using API.Applications.Conversoes.ConversoesDeDto.ConversaoTecnologiaDto;
+using API.Domains;
 using API.DTOs.DocumentacaoDto;
 using API.DTOs.ProjetoDto;
+using API.DTOs.TecnologiaDto;
 using System.Globalization;
 
 namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesProjetoDto;
@@ -30,6 +32,8 @@ public static class ConversaoProjeto
 
             UsuariosId = projeto.Usuario?.Select(u => u.UsuarioId).ToList() ?? new List<Guid>(),
             QuantidadeColaboradores = projeto.Usuario?.Count ?? 0,
+
+            Tecnologias = projeto.ProjetoTecnologia?.Select(pt => ConversaoTecnologia.ConverterParaDto(pt.Tecnologia)).ToList() ?? new List<ListarTecnologiaDto>(),  
 
             DataCriacao = projeto.DataCriacao.HasValue
                 ? projeto.DataCriacao.Value.ToString(

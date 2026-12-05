@@ -115,8 +115,9 @@ namespace API.Controllers
         /// <response code="204">Projeto atualizado com sucesso</response>
         /// <response code="400">Dados inválidos, projeto não encontrado ou já existente</response>
         [HttpPut("{id}")]
+        [Consumes("multipart/form-data")]
         [Authorize(Roles = "Tech Lead")]
-        public async Task<ActionResult> Atualizar(Guid id, CriarProjetoDto dto, CancellationToken cancellationToken)
+        public async Task<ActionResult> Atualizar(Guid id, [FromForm] CriarProjetoDto dto, CancellationToken cancellationToken)
         {
             try
             {
