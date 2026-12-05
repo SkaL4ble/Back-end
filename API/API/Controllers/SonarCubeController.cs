@@ -194,7 +194,7 @@ public class SonarQubeController : ControllerBase
         }
     }
 
-    [HttpGet("projetos/{id:guid}/metricas")]
+    [HttpGet("projetos/{id:guid}/quantidade")]
     [ProducesResponseType(typeof(QuantidadeIssuesProjetoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
