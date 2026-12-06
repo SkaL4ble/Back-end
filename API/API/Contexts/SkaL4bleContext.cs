@@ -24,6 +24,8 @@ public partial class SkaL4bleContext : DbContext
 
     public virtual DbSet<ConsolidadoMetricaTecnologia> ConsolidadoMetricaTecnologia { get; set; }
 
+    public virtual DbSet<DocumentacaoProjeto> DocumentacaoProjeto { get; set; }
+
     public virtual DbSet<FuncionarioMetrica> FuncionarioMetrica { get; set; }
 
     public virtual DbSet<HistoricoPontuacaoMetrica> HistoricoPontuacaoMetrica { get; set; }
@@ -78,10 +80,6 @@ public partial class SkaL4bleContext : DbContext
 
     public virtual DbSet<Workflow> Workflow { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=SkaL4ble;Trusted_Connection=True;TrustServerCertificate=True");
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Atuacao>(entity =>
@@ -123,6 +121,18 @@ public partial class SkaL4bleContext : DbContext
             entity.HasOne(d => d.Usuario).WithMany(p => p.ConsolidadoMetricaTecnologia)
                 .HasForeignKey(d => d.UsuarioId)
                 .HasConstraintName("FK_ConsTec_Usuario");
+        });
+
+        modelBuilder.Entity<DocumentacaoProjeto>(entity =>
+        {
+            entity.HasKey(e => e.DocumentacaoId);
+            entity.Property(e => e.LinkDocumentacao)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.HasOne(d => d.Projeto).WithMany(p => p.DocumentacaoProjeto)
+                .HasForeignKey(d => d.ProjetoId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_Documentacao_Projeto");
         });
 
         modelBuilder.Entity<FuncionarioMetrica>(entity =>

@@ -11,6 +11,7 @@ namespace API.Applications.Services.ProjetoServices;
 public class ProjetoService
 {
     private const int TamanhoMaximoLink = 150;
+    private const int TamanhoMaximoLinkDocumentacao = 500;
 
     private readonly IProjetoRepository _repository;
     private readonly IProjetoSonarRepository _sonarRepository;
@@ -55,6 +56,8 @@ public class ProjetoService
 
         dto.TecnologiasIds ??= new List<int>();
         dto.UsuariosId ??= new List<Guid?>();
+        dto.Documentacoes ??= new List<string>();
+        ValidarDocumentacoes(dto.Documentacoes);
         dto.Nome = _validacoes.NormalizarNome(dto.Nome);
         dto.LinkRepositorio = NormalizarLink(dto.LinkRepositorio);
 
@@ -84,6 +87,23 @@ public class ProjetoService
         }
     }
 
+    private static void ValidarDocumentacoes(IEnumerable<string> documentacoes)
+    {
+        foreach (var linkDocumentacao in documentacoes)
+        {
+            if (string.IsNullOrWhiteSpace(linkDocumentacao))
+                throw new DomainException("O link da documentação é obrigatório");
+
+            var linkNormalizado = linkDocumentacao.Trim();
+            if (linkNormalizado.Length > TamanhoMaximoLinkDocumentacao ||
+                !Uri.TryCreate(linkNormalizado, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            {
+                throw new DomainException("Informe um link de documentação válido");
+            }
+        }
+    }
+
     private void ValidarFiltro(FiltroProjetoDto filtro)
     {
         filtro ??= new FiltroProjetoDto();
@@ -99,7 +119,7 @@ public class ProjetoService
         return ConversaoProjeto.ConverterParaDto(projeto);
     }
 
-    public async Task AdicionarProjetoAsync(CriarProjetoDto dto, Guid autorId, CancellationToken cancellationToken = default)
+    public async Task<ListarProjetoDto> AdicionarProjetoAsync(CriarProjetoDto dto, Guid autorId, CancellationToken cancellationToken = default)
     {
         if (dto is null)
             throw new DomainException("Informe os dados do projeto");
@@ -114,12 +134,14 @@ public class ProjetoService
             throw new DomainException("Link de repositório já existe");
 
         var projeto = ConversaoProjeto.ConverterParaDomain(dto, projetoId, autorId);
+
         await _repository.CadastrarProjetoAsync(projeto, cancellationToken);
 
         if (dto.UsuariosId.Count > 0)
             await _repository.AtualizarColaboradoresAsync(projetoId, dto.UsuariosId, cancellationToken);
-
         await _sonarService.CriarProjetoSonarJuntoAProjetoAsync(projeto, dto.WorkflowId, cancellationToken);
+
+        return await ObterPorIdAsync(projetoId, cancellationToken);
     }
 
     public async Task AtualizarAsync(Guid id, CriarProjetoDto dto, Guid autorId, CancellationToken cancellationToken = default)

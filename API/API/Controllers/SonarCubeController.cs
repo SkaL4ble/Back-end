@@ -1,4 +1,5 @@
 ﻿using API.Applications.Services.ProjetoService.ProjetoServices;
+using API.DTOs.MetricaDto;
 using API.DTOs.SonarQubeDto;
 using API.DTOs.SonarQubeDto.CommitDto;
 using API.DTOs.SonarQubeDto.ListagemDto;
@@ -25,7 +26,11 @@ public class SonarQubeController : ControllerBase
     /// </summary>
     [HttpGet("workflows")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public IActionResult ListarWorkflows() => Ok(_service.ListarTiposWorkflowAsync());
+    public async Task<IActionResult> ListarWorkflows()
+    {
+        var workflows = await _service.ListarTiposWorkflowAsync();
+        return Ok(workflows);
+    }
 
     /// <summary>
     /// Cria um projeto local no SonarQube e gera o token de análise, guardado de forma criptografada.
@@ -60,11 +65,12 @@ public class SonarQubeController : ControllerBase
     [HttpGet("projetos/{id:guid}")]
     [ProducesResponseType(typeof(ListarProjetoSonarDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult ObterPorId(Guid id)
+    public async Task<IActionResult> ObterPorId(Guid id)
     {
         try
         {
-            return Ok(_service.ObterPorIdAsync(id));
+            var projeto = await _service.ObterPorIdAsync(id);
+            return Ok(projeto);
         }
         catch (DomainException ex)
         {
@@ -85,11 +91,12 @@ public class SonarQubeController : ControllerBase
     [ProducesResponseType(typeof(TokenSonarDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult ObterToken(Guid id)
+    public async Task<IActionResult> ObterToken(Guid id)
     {
         try
         {
-            return Ok(new TokenSonarDto { Token = _service.ObterTokenSonarAsync(id).ToString() });
+            var token = await _service.ObterTokenSonarAsync(id);
+            return Ok(new TokenSonarDto { Token = token });
         }
         catch (DomainException ex)
         {
@@ -109,11 +116,11 @@ public class SonarQubeController : ControllerBase
     [ProducesResponseType(typeof(ConfiguracaoSonarQubeDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult ObterConfiguracao(Guid id)
+    public async Task<IActionResult> ObterConfiguracao(Guid id)
     {
         try
         {
-            return Ok(_service.ObterConfiguracaoAsync(id));
+            return Ok(await _service.ObterConfiguracaoAsync(id));
         }
         catch (DomainException ex) when (ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase))
         {
@@ -185,6 +192,23 @@ public class SonarQubeController : ControllerBase
                 await _service.ObterMetricasPorUsuarioAsync(
                     usuarioId);
 
+            return Ok(resultado);
+        }
+        catch (DomainException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpGet("projetos/{id:guid}/quantidade")]
+    [ProducesResponseType(typeof(QuantidadeIssuesProjetoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ObterQuantidadeIsseusPorProjeto(Guid id)
+    {
+        try
+        {
+            var resultado = await _service.ObterQuantidadeIssuesPorProjetoAsync(id);
             return Ok(resultado);
         }
         catch (DomainException ex)

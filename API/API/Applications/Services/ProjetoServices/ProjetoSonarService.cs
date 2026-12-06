@@ -4,6 +4,7 @@ using API.Applications.Services.SonarCube;
 using API.Applications.Services.UsuarioServices;
 using API.Applications.Validacoes;
 using API.Domains;
+using API.DTOs.MetricaDto;
 using API.DTOs.SonarQubeDto;
 using API.DTOs.SonarQubeDto.ListagemDto;
 using API.DTOs.SonarQubeDto.WorkFlowDto;
@@ -84,8 +85,6 @@ public class ProjetoSonarService
         int workflowId,
         CancellationToken cancellationToken = default)
     {
-        _validacoes.ValidarProjeto(projeto.ProjetoId);
-
         var nome = _validacoes.NormalizarNome(projeto.NomeProjeto);
         var descricao = _validacoes.NormalizarNome(projeto.Descricao, 3, 500);
 
@@ -184,6 +183,14 @@ public class ProjetoSonarService
     {
         var projetoSonar = await BuscarOuFalharSonarAsync(id, cancellationToken);
         return await _sonar.ListarIssuesAsync(projetoSonar.ChaveSonar);
+    }
+
+    public async Task<QuantidadeIssuesProjetoDto> ObterQuantidadeIssuesPorProjetoAsync(Guid projetoId)
+    {
+        string chaveProjeto = await _repository.ObterChaveSonarPorProjetoAsync(projetoId)
+            ?? throw new DomainException("Projeto do SonarQube não encontrado.");
+
+        return await _sonar.ObterQuantidadeIssuesPorProjetoAsync(chaveProjeto);
     }
 
     public async Task<List<IssueSonarDto>> ListarIssuesPorUsuarioAsync(

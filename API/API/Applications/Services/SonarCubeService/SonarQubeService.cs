@@ -1,5 +1,6 @@
 ﻿using API.Applications.Conversoes.ConversoesDeDto.ConversoesSonarQubeDto;
 using API.Applications.Services.UsuarioServices;
+using API.DTOs.MetricaDto;
 using API.DTOs.SonarQubeDto.ListagemDto;
 using API.Exceptions;
 using System.Globalization;
@@ -47,7 +48,7 @@ public class SonarQubeService
         }
     }
 
-    private async Task<JsonDocument> GetAsync(string caminho)
+    public async Task<JsonDocument> GetAsync(string caminho)
     {
         try
         {
@@ -171,6 +172,49 @@ public class SonarQubeService
                     StringComparison.OrdinalIgnoreCase))
             .OrderBy(issue => issue.DataCriacao)
             .ToList();
+    }
+
+
+    public async Task<QuantidadeIssuesProjetoDto> ObterQuantidadeIssuesPorProjetoAsync(string chaveProjeto)
+    {
+        var url =
+            $"api/measures/component" +
+            $"?component={Uri.EscapeDataString(chaveProjeto)}" +
+            $"&metricKeys=bugs,vulnerabilities,code_smells";
+
+        using var documento = await GetAsync(url);
+
+        var medidas = documento.RootElement
+            .GetProperty("component")
+            .GetProperty("measures");
+
+        var resultado = new QuantidadeIssuesProjetoDto
+        {
+            Projeto = chaveProjeto
+        };
+
+        foreach (var medida in medidas.EnumerateArray())
+        {
+            var metrica = medida.GetProperty("metric").GetString();
+            var valor = int.Parse(medida.GetProperty("value").GetString() ?? "0");
+
+            switch (metrica)
+            {
+                case "bugs":
+                    resultado.Bugs = valor;
+                    break;
+
+                case "vulnerabilities":
+                    resultado.Vulnerabilidades = valor;
+                    break;
+
+                case "code_smells":
+                    resultado.CodeSmells = valor;
+                    break;
+            }
+        }
+
+        return resultado;
     }
 
 

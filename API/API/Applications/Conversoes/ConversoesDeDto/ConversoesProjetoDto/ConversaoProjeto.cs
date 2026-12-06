@@ -1,5 +1,8 @@
-﻿using API.Domains;
+﻿using API.Applications.Conversoes.ConversoesDeDto.ConversaoTecnologiaDto;
+using API.Domains;
+using API.DTOs.DocumentacaoDto;
 using API.DTOs.ProjetoDto;
+using API.DTOs.TecnologiaDto;
 using System.Globalization;
 
 namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesProjetoDto;
@@ -8,9 +11,15 @@ public static class ConversaoProjeto
 {
     public static ListarProjetoDto ConverterParaDto(Projeto projeto)
     {
+        var projetoSonar = projeto.ProjetoSonar?
+            .OrderByDescending(p => p.DataCriacao)
+            .FirstOrDefault();
+
         return new ListarProjetoDto
         {
             ProjetoId = projeto.ProjetoId,
+            ProjetoSonarId = projetoSonar?.ProjetoSonarId,
+            ChaveSonar = projetoSonar?.ChaveSonar,
             Nome = projeto.NomeProjeto,
             Descricao = projeto.Descricao,
             LinkRepositorio = projeto.LinkRepositorio,
@@ -30,11 +39,19 @@ public static class ConversaoProjeto
             UsuariosId = projeto.Usuario?.Select(u => u.UsuarioId).ToList() ?? new List<Guid>(),
             QuantidadeColaboradores = projeto.Usuario?.Count ?? 0,
 
+            Tecnologias = projeto.ProjetoTecnologia?
+                .Select(pt => ConversaoTecnologia.ConverterParaDto(pt.Tecnologia))
+                .ToList() ?? new List<ListarTecnologiaDto>(),
+
             DataCriacao = projeto.DataCriacao.HasValue
                 ? projeto.DataCriacao.Value.ToString(
                     "dd/MM/yyyy",
                     CultureInfo.InvariantCulture)
                 : null,
+
+            Documentacoes = projeto.DocumentacaoProjeto?
+                .Select(ConverterDocumentacoesParaDto)
+                .ToList() ?? new List<ListarDocumentacoesPorProjeto>()
         };
     }
 
@@ -51,7 +68,24 @@ public static class ConversaoProjeto
             TipoProjetoId = dto.TipoId,
             Prazo = dto.Prazo,
             Ativo = true,
-            DataCriacao = DateTime.UtcNow
+            DataCriacao = DateTime.UtcNow,
+            DocumentacaoProjeto = dto.Documentacoes?
+                .Where(link => !string.IsNullOrWhiteSpace(link))
+                .Select(link => new DocumentacaoProjeto
+                {
+                    ProjetoId = projetoId,
+                    LinkDocumentacao = link.Trim()
+                })
+                .ToList() ?? new List<DocumentacaoProjeto>()
+        };
+    }
+
+    public static ListarDocumentacoesPorProjeto ConverterDocumentacoesParaDto(DocumentacaoProjeto documentacao)
+    {
+        return new ListarDocumentacoesPorProjeto
+        {
+            DocumentacaoId = documentacao.DocumentacaoId,
+            Documentacao = documentacao.LinkDocumentacao
         };
     }
 }

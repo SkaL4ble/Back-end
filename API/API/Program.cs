@@ -142,6 +142,8 @@ builder.Services.AddScoped<ValidacoesGerais>();
 builder.Services.AddScoped<IProjetoRepository, ProjetoRepository>();
 builder.Services.AddScoped<ValidacoesGerais>();
 builder.Services.AddScoped<ProjetoService>();
+builder.Services.AddScoped<IDocumentacaoProjetoRepository, DocumentacaoProjetoRepository>();
+builder.Services.AddScoped<DocumentacaoService>();
 
 // ======================= CARGOS =======================
 builder.Services.AddScoped<ICargoRepository, CargoRepository>();

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace API.Domains;
 
@@ -26,6 +27,9 @@ public partial class Projeto
     public DateTime? DataCriacao { get; set; }
 
     public virtual Usuario AutorNavigation { get; set; } = null!;
+
+    [InverseProperty(nameof(API.Domains.DocumentacaoProjeto.Projeto))]
+    public virtual ICollection<DocumentacaoProjeto> DocumentacaoProjeto { get; set; } = new List<DocumentacaoProjeto>();
 
     public virtual ICollection<ProjetoSonar> ProjetoSonar { get; set; } = new List<ProjetoSonar>();
 
