@@ -16,27 +16,19 @@ public partial class SkaL4bleContext : DbContext
     {
     }
 
-    public virtual DbSet<AptoEnsinar> AptoEnsinar { get; set; }
-
     public virtual DbSet<Atuacao> Atuacao { get; set; }
 
     public virtual DbSet<Cargo> Cargo { get; set; }
 
-    public virtual DbSet<ConsolidadoMetricaTecnologia> ConsolidadoMetricaTecnologia { get; set; }
-
     public virtual DbSet<DocumentacaoProjeto> DocumentacaoProjeto { get; set; }
 
     public virtual DbSet<FuncionarioMetrica> FuncionarioMetrica { get; set; }
-
-    public virtual DbSet<HistoricoPontuacaoMetrica> HistoricoPontuacaoMetrica { get; set; }
 
     public virtual DbSet<Log_FuncionarioMetrica> Log_FuncionarioMetrica { get; set; }
 
     public virtual DbSet<Projeto> Projeto { get; set; }
 
     public virtual DbSet<ProjetoSonar> ProjetoSonar { get; set; }
-
-    public virtual DbSet<ProjetoTecnologia> ProjetoTecnologia { get; set; }
 
     public virtual DbSet<StatusProjeto> StatusProjeto { get; set; }
 
@@ -50,8 +42,6 @@ public partial class SkaL4bleContext : DbContext
 
     public virtual DbSet<TicketUsuario> TicketUsuario { get; set; }
 
-    public virtual DbSet<TipoMetrica> TipoMetrica { get; set; }
-
     public virtual DbSet<TipoProjeto> TipoProjeto { get; set; }
 
     public virtual DbSet<TipoTicket> TipoTicket { get; set; }
@@ -64,8 +54,6 @@ public partial class SkaL4bleContext : DbContext
 
     public virtual DbSet<TrilhaTreinamento> TrilhaTreinamento { get; set; }
 
-    public virtual DbSet<TrilhaTreinamentoTecnologia> TrilhaTreinamentoTecnologia { get; set; }
-
     public virtual DbSet<TrilhaTreinamentoTipoTicket> TrilhaTreinamentoTipoTicket { get; set; }
 
     public virtual DbSet<Usuario> Usuario { get; set; }
@@ -74,11 +62,11 @@ public partial class SkaL4bleContext : DbContext
 
     public virtual DbSet<UsuarioGameficacao> UsuarioGameficacao { get; set; }
 
-    public virtual DbSet<UsuarioIdeToken> UsuarioIdeToken { get; set; }
-
-    public virtual DbSet<UsuarioProjetoTecnologia> UsuarioProjetoTecnologia { get; set; }
-
     public virtual DbSet<Workflow> Workflow { get; set; }
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
+        => optionsBuilder.UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=SkaL4ble;Trusted_Connection=True;TrustServerCertificate=True");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -100,38 +88,16 @@ public partial class SkaL4bleContext : DbContext
                 .IsUnicode(false);
         });
 
-        modelBuilder.Entity<ConsolidadoMetricaTecnologia>(entity =>
-        {
-            entity.HasKey(e => e.ConsolidadoId);
-
-            entity.HasIndex(e => new { e.UsuarioId, e.TecnologiaId, e.TipoMetricaId }, "UQ_Usuario_Tecnologia_Metrica").IsUnique();
-
-            entity.Property(e => e.PontuacaoAtual).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.UltimaAtualizacao).HasDefaultValueSql("(getdate())");
-
-            entity.HasOne(d => d.Tecnologia).WithMany(p => p.ConsolidadoMetricaTecnologia)
-                .HasForeignKey(d => d.TecnologiaId)
-                .HasConstraintName("FK_ConsTec_Tecnologia");
-
-            entity.HasOne(d => d.TipoMetrica).WithMany(p => p.ConsolidadoMetricaTecnologia)
-                .HasForeignKey(d => d.TipoMetricaId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_ConsTec_TipoMetrica");
-
-            entity.HasOne(d => d.Usuario).WithMany(p => p.ConsolidadoMetricaTecnologia)
-                .HasForeignKey(d => d.UsuarioId)
-                .HasConstraintName("FK_ConsTec_Usuario");
-        });
-
         modelBuilder.Entity<DocumentacaoProjeto>(entity =>
         {
             entity.HasKey(e => e.DocumentacaoId);
+
             entity.Property(e => e.LinkDocumentacao)
                 .HasMaxLength(500)
                 .IsUnicode(false);
+
             entity.HasOne(d => d.Projeto).WithMany(p => p.DocumentacaoProjeto)
                 .HasForeignKey(d => d.ProjetoId)
-                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("FK_Documentacao_Projeto");
         });
 
@@ -154,33 +120,6 @@ public partial class SkaL4bleContext : DbContext
             entity.HasOne(d => d.Usuario).WithOne(p => p.FuncionarioMetrica)
                 .HasForeignKey<FuncionarioMetrica>(d => d.UsuarioId)
                 .HasConstraintName("FK_FuncionarioMetricaAtual_Usuario");
-        });
-
-        modelBuilder.Entity<HistoricoPontuacaoMetrica>(entity =>
-        {
-            entity.HasKey(e => e.HistoricoId);
-
-            entity.Property(e => e.DataRegistro).HasDefaultValueSql("(getdate())");
-            entity.Property(e => e.IncrementoAnterior).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.Justificativa).IsUnicode(false);
-            entity.Property(e => e.OrigemEvento)
-                .HasMaxLength(50)
-                .IsUnicode(false);
-            entity.Property(e => e.ValorIncremento).HasColumnType("decimal(5, 2)");
-
-            entity.HasOne(d => d.Tecnologia).WithMany(p => p.HistoricoPontuacaoMetrica)
-                .HasForeignKey(d => d.TecnologiaId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_HistPont_Tecnologia");
-
-            entity.HasOne(d => d.TipoMetrica).WithMany(p => p.HistoricoPontuacaoMetrica)
-                .HasForeignKey(d => d.TipoMetricaId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_HistPont_TipoMetrica");
-
-            entity.HasOne(d => d.Usuario).WithMany(p => p.HistoricoPontuacaoMetrica)
-                .HasForeignKey(d => d.UsuarioId)
-                .HasConstraintName("FK_HistPont_Usuario");
         });
 
         modelBuilder.Entity<Log_FuncionarioMetrica>(entity =>
@@ -257,9 +196,7 @@ public partial class SkaL4bleContext : DbContext
             entity.Property(e => e.ChaveSonar)
                 .HasMaxLength(400)
                 .IsUnicode(false);
-            entity.Property(e => e.DataCriacao)
-                .HasDefaultValueSql("(getutcdate())")
-                .HasColumnType("datetime");
+            entity.Property(e => e.DataCriacao).HasDefaultValueSql("(sysutcdatetime())");
             entity.Property(e => e.Descricao)
                 .HasMaxLength(500)
                 .IsUnicode(false);
@@ -276,21 +213,11 @@ public partial class SkaL4bleContext : DbContext
                 .HasForeignKey(d => d.ProjetoId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ProjetoSonar_Projeto");
-        });
 
-        modelBuilder.Entity<ProjetoTecnologia>(entity =>
-        {
-            entity.HasKey(e => new { e.ProjetoId, e.TecnologiaId });
-
-            entity.Property(e => e.PercentualCodigo).HasColumnType("decimal(5, 2)");
-
-            entity.HasOne(d => d.Projeto).WithMany(p => p.ProjetoTecnologia)
-                .HasForeignKey(d => d.ProjetoId)
-                .HasConstraintName("FK_ProjetoTecnologia_Projeto");
-
-            entity.HasOne(d => d.Tecnologia).WithMany(p => p.ProjetoTecnologia)
-                .HasForeignKey(d => d.TecnologiaId)
-                .HasConstraintName("FK_ProjetoTecnologia_Tecnologia");
+            entity.HasOne(d => d.Workflow).WithMany(p => p.ProjetoSonar)
+                .HasForeignKey(d => d.WorkflowId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ProjetoSonar_Workflow");
         });
 
         modelBuilder.Entity<StatusProjeto>(entity =>
@@ -341,18 +268,24 @@ public partial class SkaL4bleContext : DbContext
         {
             entity.Property(e => e.Ativo).HasDefaultValue(true);
             entity.Property(e => e.DataCriacao).HasDefaultValueSql("(getdate())");
+            entity.Property(e => e.Descricao)
+                .HasMaxLength(500)
+                .IsUnicode(false);
             entity.Property(e => e.NomeTicket)
                 .HasMaxLength(125)
                 .IsUnicode(false);
             entity.Property(e => e.PontuacaoGamificacao).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.Prioridade).HasDefaultValue(1);
+            entity.Property(e => e.TransferenciaMotivo)
+                .HasMaxLength(255)
+                .IsUnicode(false);
 
             entity.HasOne(d => d.Projeto).WithMany(p => p.Ticket)
                 .HasForeignKey(d => d.ProjetoId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Ticket_Projeto");
 
-            entity.HasOne(d => d.StatusTicket).WithMany(p => p.Ticket)
+            entity.HasOne(d => d.StatusTicket).WithMany(p => p.TicketStatusTicket)
                 .HasForeignKey(d => d.StatusTicketId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Ticket_StatusTicket");
@@ -362,21 +295,17 @@ public partial class SkaL4bleContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Ticket_TipoTicket");
 
-            entity.HasOne(d => d.UsuarioResponsavelNavigation).WithMany(p => p.Ticket)
-                .HasForeignKey(d => d.UsuarioResponsavel)
-                .HasConstraintName("FK_Ticket_UsuarioResponsavel");
-
-            entity.Property(e => e.Descricao)
-                .HasMaxLength(500)
-                .IsUnicode(false);
-
-            entity.Property(e => e.TransferenciaMotivo)
-                .HasMaxLength(255)
-                .IsUnicode(false);
-
-            entity.HasOne(d => d.TransferenciaParaUsuarioNavigation).WithMany()
+            entity.HasOne(d => d.TransferenciaParaUsuario).WithMany(p => p.TicketTransferenciaParaUsuario)
                 .HasForeignKey(d => d.TransferenciaParaUsuarioId)
                 .HasConstraintName("FK_Ticket_UsuarioTransferencia");
+
+            entity.HasOne(d => d.TransferenciaStatusAnterior).WithMany(p => p.TicketTransferenciaStatusAnterior)
+                .HasForeignKey(d => d.TransferenciaStatusAnteriorId)
+                .HasConstraintName("FK_Ticket_StatusAnteriorTransferencia");
+
+            entity.HasOne(d => d.UsuarioResponsavelNavigation).WithMany(p => p.TicketUsuarioResponsavelNavigation)
+                .HasForeignKey(d => d.UsuarioResponsavel)
+                .HasConstraintName("FK_Ticket_UsuarioResponsavel");
         });
 
         modelBuilder.Entity<TicketUsuario>(entity =>
@@ -392,15 +321,6 @@ public partial class SkaL4bleContext : DbContext
             entity.HasOne(d => d.Usuario).WithMany(p => p.TicketUsuario)
                 .HasForeignKey(d => d.UsuarioId)
                 .HasConstraintName("FK_TicketUsuario_Usuario");
-        });
-
-        modelBuilder.Entity<TipoMetrica>(entity =>
-        {
-            entity.HasIndex(e => e.NomeMetrica, "UQ_TipoMetrica_Nome").IsUnique();
-
-            entity.Property(e => e.NomeMetrica)
-                .HasMaxLength(50)
-                .IsUnicode(false);
         });
 
         modelBuilder.Entity<TipoProjeto>(entity =>
@@ -477,22 +397,6 @@ public partial class SkaL4bleContext : DbContext
                 .IsUnicode(false);
         });
 
-        modelBuilder.Entity<TrilhaTreinamentoTecnologia>(entity =>
-        {
-            entity.HasKey(e => new { e.TrilhaTreinamentoId, e.TecnologiaId });
-
-            entity.Property(e => e.Obrigatoria).HasDefaultValue(true);
-            entity.Property(e => e.Ordem).HasDefaultValue(1);
-
-            entity.HasOne(d => d.Tecnologia).WithMany(p => p.TrilhaTreinamentoTecnologia)
-                .HasForeignKey(d => d.TecnologiaId)
-                .HasConstraintName("FK_TrilhaTreinamentoTecnologia_Tecnologia");
-
-            entity.HasOne(d => d.TrilhaTreinamento).WithMany(p => p.TrilhaTreinamentoTecnologia)
-                .HasForeignKey(d => d.TrilhaTreinamentoId)
-                .HasConstraintName("FK_TrilhaTreinamentoTecnologia_TrilhaTreinamento");
-        });
-
         modelBuilder.Entity<TrilhaTreinamentoTipoTicket>(entity =>
         {
             entity.HasKey(e => new { e.TrilhaTreinamentoId, e.TipoTicketId });
@@ -513,15 +417,25 @@ public partial class SkaL4bleContext : DbContext
         {
             entity.ToTable(tb => tb.HasTrigger("TR_Usuario_SoftDeleteCascade"));
 
+            entity.HasIndex(e => e.EmailGitPrincipal, "UQ_Usuario_EmailGitPrincipal").IsUnique();
+
             entity.HasIndex(e => e.EmailPessoal, "UQ_Usuario_EmailPessoal").IsUnique();
+
+            entity.HasIndex(e => e.NomeUsuarioGit, "UQ_Usuario_NomeUsuarioGit").IsUnique();
 
             entity.Property(e => e.UsuarioId).HasDefaultValueSql("(newid())");
             entity.Property(e => e.Ativo).HasDefaultValue(true);
+            entity.Property(e => e.EmailGitPrincipal)
+                .HasMaxLength(100)
+                .IsUnicode(false);
             entity.Property(e => e.EmailPessoal)
                 .HasMaxLength(100)
                 .IsUnicode(false);
             entity.Property(e => e.NomeUsuario)
                 .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.NomeUsuarioGit)
+                .HasMaxLength(20)
                 .IsUnicode(false);
 
             entity.HasOne(d => d.Atuacao).WithMany(p => p.Usuario)
@@ -544,13 +458,24 @@ public partial class SkaL4bleContext : DbContext
         {
             entity.HasIndex(e => e.EmailGit, "UQ_UsuarioEmailGit_Email").IsUnique();
 
+            entity.HasIndex(e => e.UsuarioEmailGitId, "UQ__UsuarioE__0211AAA9048CE0FD").IsUnique();
+
+            entity.HasIndex(e => e.UsuarioId, "UQ__UsuarioE__2B3DE7B9ED4CF608").IsUnique();
+
+            entity.HasIndex(e => e.EmailGit, "UQ__UsuarioE__BDF517A98217DBB6").IsUnique();
+
+            entity.HasIndex(e => e.NomeGit, "UQ__UsuarioE__DD6C052AFD345688").IsUnique();
+
             entity.Property(e => e.Ativo).HasDefaultValue(true);
             entity.Property(e => e.EmailGit)
                 .HasMaxLength(100)
                 .IsUnicode(false);
+            entity.Property(e => e.NomeGit)
+                .HasMaxLength(50)
+                .IsUnicode(false);
 
-            entity.HasOne(d => d.Usuario).WithMany(p => p.UsuarioEmailGit)
-                .HasForeignKey(d => d.UsuarioId)
+            entity.HasOne(d => d.Usuario).WithOne(p => p.UsuarioEmailGit)
+                .HasForeignKey<UsuarioEmailGit>(d => d.UsuarioId)
                 .HasConstraintName("FK_UsuarioEmailGit_Usuario");
         });
 
@@ -565,44 +490,6 @@ public partial class SkaL4bleContext : DbContext
             entity.HasOne(d => d.Usuario).WithOne(p => p.UsuarioGameficacao)
                 .HasForeignKey<UsuarioGameficacao>(d => d.UsuarioId)
                 .HasConstraintName("FK_UsuarioGameficacao_Usuario");
-        });
-
-        modelBuilder.Entity<UsuarioIdeToken>(entity =>
-        {
-            entity.HasKey(e => e.TokenId);
-
-            entity.Property(e => e.TokenId).HasDefaultValueSql("(newid())");
-            entity.Property(e => e.ApiKeyHash)
-                .HasMaxLength(255)
-                .IsUnicode(false);
-            entity.Property(e => e.Ativo).HasDefaultValue(true);
-            entity.Property(e => e.NomeDispositivo)
-                .HasMaxLength(100)
-                .IsUnicode(false);
-
-            entity.HasOne(d => d.Usuario).WithMany(p => p.UsuarioIdeToken)
-                .HasForeignKey(d => d.UsuarioId)
-                .HasConstraintName("FK_UsuarioIdeToken_Usuario");
-        });
-
-        modelBuilder.Entity<UsuarioProjetoTecnologia>(entity =>
-        {
-            entity.HasKey(e => new { e.ProjetoId, e.UsuarioId, e.TecnologiaId });
-
-            entity.Property(e => e.DataUltimaParticipacao).HasDefaultValueSql("(sysutcdatetime())");
-            entity.Property(e => e.PontuacaoProjeto).HasColumnType("decimal(5, 2)");
-
-            entity.HasOne(d => d.Projeto).WithMany(p => p.UsuarioProjetoTecnologia)
-                .HasForeignKey(d => d.ProjetoId)
-                .HasConstraintName("FK_UsuarioProjetoTecnologia_Projeto");
-
-            entity.HasOne(d => d.Tecnologia).WithMany(p => p.UsuarioProjetoTecnologia)
-                .HasForeignKey(d => d.TecnologiaId)
-                .HasConstraintName("FK_UsuarioProjetoTecnologia_Tecnologia");
-
-            entity.HasOne(d => d.Usuario).WithMany(p => p.UsuarioProjetoTecnologia)
-                .HasForeignKey(d => d.UsuarioId)
-                .HasConstraintName("FK_UsuarioProjetoTecnologia_Usuario");
         });
 
         modelBuilder.Entity<Workflow>(entity =>

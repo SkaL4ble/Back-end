@@ -47,7 +47,7 @@ namespace API.Repositories.TicketRepositorys
         public bool PossuiTickets(int id)
         {
             return _context.StatusTicket.Any(s =>
-                s.StatusTicketId == id && s.Ticket.Any());
+                s.StatusTicketId == id && s.TicketStatusTicket.Any());
         }
 
         public void Adicionar(StatusTicket statusTicket)

@@ -5,8 +5,10 @@
         public Guid UsuarioId { get; init; }
 
         public string NomeUsuario { get; init; } = null!;
+        public string NomeGit { get; init; } = null!;
 
         public string EmailPessoal { get; init; } = null!;
+        public string EmailGitPrincipal { get; init; } = null!;
 
         public List<string> EmailsGit { get; init; } = new();
 

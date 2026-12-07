@@ -24,4 +24,6 @@ public partial class ProjetoSonar
     public int WorkflowId { get; set; }
 
     public virtual Projeto Projeto { get; set; } = null!;
+
+    public virtual Workflow Workflow { get; set; } = null!;
 }

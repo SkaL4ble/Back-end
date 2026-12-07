@@ -23,7 +23,7 @@ namespace API.Repositories.UsuarioRepositorys
                 .Include(u => u.Atuacao)
                 .Include(u => u.UsuarioEmailGit)
                 .Include(u => u.Projeto)
-                .Include(u => u.Ticket)
+                .Include(u => u.TicketUsuario)
                 .Include(u => u.TecnologiaUsuario)
                 .AsNoTracking();
         }
@@ -102,13 +102,13 @@ namespace API.Repositories.UsuarioRepositorys
             var emailNormalizado = email.Trim().ToLower();
 
             return await _context.Usuario
-                .Include(u => u.TipoUsuario)
-                .Include(u => u.UsuarioEmailGit)
-                .SingleOrDefaultAsync(u =>
-                    u.Ativo &&
-                    (u.EmailPessoal.ToLower() == emailNormalizado ||
-                     u.UsuarioEmailGit.Any(e => e.Ativo && e.EmailGit.ToLower() == emailNormalizado)),
-                    cancellationToken);
+    .Include(u => u.TipoUsuario)
+    .Include(u => u.UsuarioEmailGit)
+    .SingleOrDefaultAsync(u =>
+        u.Ativo &&
+        (u.EmailPessoal.ToLower() == emailNormalizado ||
+         (u.UsuarioEmailGit != null && u.UsuarioEmailGit.Ativo && u.UsuarioEmailGit.EmailGit.ToLower() == emailNormalizado)),
+        cancellationToken);
         }
 
         public async Task<bool> AtualizarSenhaAsync(Guid id, byte[] senha, CancellationToken cancellationToken = default)

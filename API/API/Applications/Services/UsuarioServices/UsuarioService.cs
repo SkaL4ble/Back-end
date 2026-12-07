@@ -128,7 +128,7 @@ namespace API.Applications.Services.UsuarioServices
                     "Já existe um usuário com este email.");
             }
 
-            if (await _repository.EmailGitExistenteAsync(dto.EmailsGit, Guid.Empty))
+            if (await _repository.EmailGitExistenteAsync(dto.EmailGit, Guid.Empty))
             {
                 throw new DomainException(
                     "Já existe um usuário com este email GitHub.");
@@ -202,7 +202,7 @@ namespace API.Applications.Services.UsuarioServices
 
             dto.NomeUsuario?.Nome();
             dto.EmailPessoal?.EmailPessoal();
-            dto.EmailsGit?.EmailGit();
+            dto.EmailGit?.EmailGit();
 
             if (dto.CargoId <= 0)
             {

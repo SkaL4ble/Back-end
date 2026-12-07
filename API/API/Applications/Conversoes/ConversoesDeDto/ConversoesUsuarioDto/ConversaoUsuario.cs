@@ -14,10 +14,12 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesUsuarioDto
             {
                 UsuarioId = entity.UsuarioId,
                 NomeUsuario = entity.NomeUsuario,
+                NomeGit = entity.NomeUsuarioGit,
                 EmailPessoal = entity.EmailPessoal,
-                EmailsGit = entity.UsuarioEmailGit?
-                    .Select(usuarioEmailGit => usuarioEmailGit.EmailGit)
-                    .ToList() ?? new List<string>(),
+                EmailGitPrincipal = entity.EmailGitPrincipal,
+                EmailsGit = entity.UsuarioEmailGit != null
+                    ? new List<string> { entity.UsuarioEmailGit.EmailGit }
+                    : new List<string>(),
                 DataAdmissao = entity.DataAdmissao,
                 TipoUsuario = entity.TipoUsuario?.NomeTipoUsuario,
                 Cargo = entity.Cargo?.NomeCargo,
@@ -29,7 +31,7 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesUsuarioDto
                 ProjetosIds = entity.Projeto?
                     .Select(projeto => projeto.ProjetoId)
                     .ToList() ?? new List<Guid>(),
-                TicketsIds = entity.Ticket?
+                TicketsIds = entity.TicketUsuario?
                     .Select(ticket => ticket.TicketId)
                     .ToList() ?? new List<int>(),
                 TecnologiasIds = entity.TecnologiaUsuario?
@@ -55,17 +57,19 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesUsuarioDto
             {
                 UsuarioId = Guid.NewGuid(),
                 NomeUsuario = dto.NomeUsuario,
+                NomeUsuarioGit = dto.NomeGit,
                 EmailPessoal = dto.EmailPessoal,
+                EmailGitPrincipal = dto.EmailGit,
                 DataAdmissao = dto.DataAdmissao,
                 CargoId = dto.CargoId,
                 AtuacaoId = dto.AtuacaoId
             };
 
-            usuario.UsuarioEmailGit.Add(new UsuarioEmailGit
+            usuario.UsuarioEmailGit = new UsuarioEmailGit
             {
                 UsuarioId = usuario.UsuarioId,
-                EmailGit = dto.EmailsGit
-            });
+                EmailGit = dto.EmailGit
+            };
 
             return usuario;
         }

@@ -1,7 +1,7 @@
 ﻿using API.Domains;
 using API.DTOs.TipoDto.TipoProjetoDto;
 
-namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesTipo
+namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesProjetoDto
 {
     public class ConversaoTipoProjeto
     {

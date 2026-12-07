@@ -82,21 +82,6 @@ CREATE TABLE StatusTicket (
 );
 GO
 
-CREATE TABLE TipoMetrica (
-    TipoMetricaId INT IDENTITY(1,1) NOT NULL,
-    NomeMetrica VARCHAR(50) NOT NULL,
-    CONSTRAINT PK_TipoMetrica PRIMARY KEY (TipoMetricaId),
-    CONSTRAINT UQ_TipoMetrica_Nome UNIQUE (NomeMetrica)
-);
-GO
-
-CREATE TABLE AptoEnsinar (
-    AptoEnsinarId INT IDENTITY(1,1) NOT NULL,
-    Apto BIT NOT NULL DEFAULT 0,
-    CONSTRAINT PK_AptoEnsinar PRIMARY KEY (AptoEnsinarId)
-);
-GO
-
 -- =============================================================================
 -- TABELAS PRINCIPAIS
 -- =============================================================================
@@ -112,6 +97,8 @@ GO
 CREATE TABLE Usuario (
     UsuarioId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(),
     NomeUsuario VARCHAR(50) NOT NULL,
+    NomeUsuarioGit VARCHAR(20) NOT NULL,
+    EmailGitPrincipal VARCHAR(100) NOT NULL,
     EmailPessoal VARCHAR(100) NOT NULL,
     Senha VARBINARY(MAX) NULL,
     DataAdmissao DATETIME2 NULL,
@@ -121,6 +108,8 @@ CREATE TABLE Usuario (
     CargoId INT NOT NULL,
     AtuacaoId INT NOT NULL,
     CONSTRAINT PK_Usuario PRIMARY KEY (UsuarioId),
+    CONSTRAINT UQ_Usuario_NomeUsuarioGit UNIQUE (NomeUsuarioGit),
+    CONSTRAINT UQ_Usuario_EmailGitPrincipal UNIQUE (EmailGitPrincipal),
     CONSTRAINT UQ_Usuario_EmailPessoal UNIQUE (EmailPessoal),
     CONSTRAINT FK_Usuario_TipoUsuario FOREIGN KEY (TipoUsuarioId)
         REFERENCES TipoUsuario (TipoUsuarioId),
@@ -183,6 +172,16 @@ CREATE TABLE Projeto (
 );
 GO
 
+CREATE TABLE DocumentacaoProjeto (
+    DocumentacaoId INT IDENTITY(1,1) NOT NULL,
+    LinkDocumentacao VARCHAR(500) NOT NULL,
+    ProjetoId UNIQUEIDENTIFIER NOT NULL,
+    CONSTRAINT PK_DocumentacaoProjeto PRIMARY KEY (DocumentacaoId),
+    CONSTRAINT FK_Documentacao_Projeto FOREIGN KEY (ProjetoId)
+        REFERENCES Projeto (ProjetoId) ON DELETE CASCADE
+);
+GO
+
 CREATE TABLE ProjetoSonar (
     ProjetoSonarId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(),
     ProjetoId UNIQUEIDENTIFIER NOT NULL,
@@ -191,19 +190,22 @@ CREATE TABLE ProjetoSonar (
     Descricao VARCHAR(500) NULL,
     Origem VARCHAR(10) NOT NULL,
     TokenSonarCriptografado VARCHAR(MAX) NOT NULL,
-    DataCriacao DATETIME NOT NULL DEFAULT GETUTCDATE(),
+    DataCriacao DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     WorkflowId INT NOT NULL DEFAULT 1,
     CONSTRAINT PK_ProjetoSonar PRIMARY KEY (ProjetoSonarId),
     CONSTRAINT UQ_ProjetoSonar_ChaveSonar UNIQUE (ChaveSonar),
     CONSTRAINT FK_ProjetoSonar_Projeto FOREIGN KEY (ProjetoId)
         REFERENCES Projeto (ProjetoId),
-    CONSTRAINT CK_ProjetoSonar_Origem CHECK (Origem = 'REMOTO' OR Origem = 'LOCAL')
+    CONSTRAINT FK_ProjetoSonar_Workflow FOREIGN KEY (WorkflowId)
+        REFERENCES Workflow (WorkflowId),
+    CONSTRAINT CK_ProjetoSonar_Origem CHECK (Origem IN ('REMOTO', 'LOCAL'))
 );
 GO
 
 CREATE TABLE Ticket (
     TicketId INT IDENTITY(1,1) NOT NULL,
     NomeTicket VARCHAR(125) NOT NULL,
+    Descricao VARCHAR(500) NULL,
     Prioridade INT NOT NULL DEFAULT 1,
     DataCriacao DATETIME2 NOT NULL DEFAULT GETDATE(),
     DataPrazo DATETIME2 NULL,
@@ -216,7 +218,6 @@ CREATE TABLE Ticket (
     ExperienciaGamificacao INT NOT NULL DEFAULT 0,
     PontuacaoGamificacao DECIMAL(5,2) NOT NULL DEFAULT 0,
     GamificacaoAplicada BIT NOT NULL DEFAULT 0,
-    Descricao VARCHAR(500) NULL,
     TransferenciaParaUsuarioId UNIQUEIDENTIFIER NULL,
     TransferenciaMotivo VARCHAR(255) NULL,
     TransferenciaStatusAnteriorId INT NULL,
@@ -324,69 +325,15 @@ GO
 
 -- REDUNDANCIA DE GIT
 CREATE TABLE UsuarioEmailGit (
-    UsuarioEmailGitId INT IDENTITY(1,1) NOT NULL,
-    UsuarioId UNIQUEIDENTIFIER NOT NULL,
-    EmailGit VARCHAR(100) NOT NULL,
+    UsuarioEmailGitId INT IDENTITY(1,1) NOT NULL UNIQUE,
+    UsuarioId UNIQUEIDENTIFIER NOT NULL UNIQUE,
+    EmailGit VARCHAR(100) NOT NULL UNIQUE,
+    NomeGit VARCHAR(50) NOT NULL UNIQUE,
     Ativo BIT NOT NULL DEFAULT 1,
     CONSTRAINT PK_UsuarioEmailGit PRIMARY KEY (UsuarioEmailGitId),
     CONSTRAINT UQ_UsuarioEmailGit_Email UNIQUE (EmailGit),
     CONSTRAINT FK_UsuarioEmailGit_Usuario FOREIGN KEY (UsuarioId)
         REFERENCES Usuario (UsuarioId) ON DELETE CASCADE
-);
-GO
-
--- REDUNDANCIA DE IDE
-CREATE TABLE UsuarioIdeToken (
-    TokenId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(),
-    UsuarioId UNIQUEIDENTIFIER NOT NULL,
-    NomeDispositivo VARCHAR(100) NOT NULL,
-    ApiKeyHash VARCHAR(255) NOT NULL,
-    UltimoUso DATETIME2 NULL,
-    Ativo BIT NOT NULL DEFAULT 1,
-    CONSTRAINT PK_UsuarioIdeToken PRIMARY KEY (TokenId),
-    CONSTRAINT FK_UsuarioIdeToken_Usuario FOREIGN KEY (UsuarioId)
-        REFERENCES Usuario (UsuarioId) ON DELETE CASCADE
-);
-GO
-
--- HISTORICO DE INCREMENTOS DAS METRICAS
-CREATE TABLE HistoricoPontuacaoMetrica (
-    HistoricoId BIGINT IDENTITY(1,1) NOT NULL,
-    UsuarioId UNIQUEIDENTIFIER NOT NULL,
-    TecnologiaId INT NOT NULL,
-    TipoMetricaId INT NOT NULL,
-    IncrementoAnterior DECIMAL(5,2) NOT NULL,
-    ValorIncremento DECIMAL(5,2) NOT NULL,
-    OrigemEvento VARCHAR(50) NOT NULL,
-    Justificativa VARCHAR(MAX) NULL,
-    DataRegistro DATETIME2 NOT NULL DEFAULT GETDATE(),
-    CONSTRAINT PK_HistoricoPontuacaoMetrica PRIMARY KEY (HistoricoId),
-    CONSTRAINT FK_HistPont_Usuario FOREIGN KEY (UsuarioId)
-        REFERENCES Usuario (UsuarioId) ON DELETE CASCADE,
-    CONSTRAINT FK_HistPont_Tecnologia FOREIGN KEY (TecnologiaId)
-        REFERENCES Tecnologia (TecnologiaId),
-    CONSTRAINT FK_HistPont_TipoMetrica FOREIGN KEY (TipoMetricaId)
-        REFERENCES TipoMetrica (TipoMetricaId)
-);
-GO
-
--- MEDIA DAS METRICAS
-CREATE TABLE ConsolidadoMetricaTecnologia (
-    ConsolidadoId INT IDENTITY(1,1) NOT NULL,
-    UsuarioId UNIQUEIDENTIFIER NOT NULL,
-    TecnologiaId INT NOT NULL,
-    TipoMetricaId INT NOT NULL,
-    PontuacaoAtual DECIMAL(5,2) NOT NULL DEFAULT 0.00,
-    TotalEventos INT NOT NULL DEFAULT 0,
-    UltimaAtualizacao DATETIME2 NOT NULL DEFAULT GETDATE(),
-    CONSTRAINT PK_ConsolidadoMetricaTecnologia PRIMARY KEY (ConsolidadoId),
-    CONSTRAINT FK_ConsTec_Usuario FOREIGN KEY (UsuarioId)
-        REFERENCES Usuario (UsuarioId) ON DELETE CASCADE,
-    CONSTRAINT FK_ConsTec_Tecnologia FOREIGN KEY (TecnologiaId)
-        REFERENCES Tecnologia (TecnologiaId) ON DELETE CASCADE,
-    CONSTRAINT FK_ConsTec_TipoMetrica FOREIGN KEY (TipoMetricaId)
-        REFERENCES TipoMetrica (TipoMetricaId),
-    CONSTRAINT UQ_Usuario_Tecnologia_Metrica UNIQUE (UsuarioId, TecnologiaId, TipoMetricaId)
 );
 GO
 
@@ -404,38 +351,9 @@ CREATE TABLE TrilhaTreinamento (
 GO
 
 -- =============================================================================
--- DOCUMENTACAO DOS PROJETOS
--- =============================================================================
-
-CREATE TABLE DocumentacaoProjeto (
-    DocumentacaoId INT IDENTITY(1,1) NOT NULL,
-    LinkDocumentacao VARCHAR(500) NOT NULL,
-    ProjetoId UNIQUEIDENTIFIER NOT NULL,
-    CONSTRAINT PK_DocumentacaoProjeto PRIMARY KEY (DocumentacaoId),
-    CONSTRAINT FK_Documentacao_Projeto FOREIGN KEY (ProjetoId)
-        REFERENCES Projeto (ProjetoId) ON DELETE CASCADE
-);
-GO
-
--- =============================================================================
 -- TABELAS INTERMEDIARIAS
 -- =============================================================================
 
-CREATE TABLE ProjetoTecnologia (
-    ProjetoId UNIQUEIDENTIFIER NOT NULL,
-    TecnologiaId INT NOT NULL,
-    PercentualCodigo DECIMAL(5,2) NOT NULL DEFAULT 0,
-    NumeroAtribuicoes INT NOT NULL DEFAULT 0,
-    ValorAtribuicoes BIGINT NOT NULL DEFAULT 0,
-    CONSTRAINT PK_ProjetoTecnologia PRIMARY KEY (ProjetoId, TecnologiaId),
-    CONSTRAINT FK_ProjetoTecnologia_Projeto FOREIGN KEY (ProjetoId)
-        REFERENCES Projeto (ProjetoId) ON DELETE CASCADE,
-    CONSTRAINT FK_ProjetoTecnologia_Tecnologia FOREIGN KEY (TecnologiaId)
-        REFERENCES Tecnologia (TecnologiaId) ON DELETE CASCADE,
-    CONSTRAINT CK_ProjetoTecnologia_Percentual CHECK (PercentualCodigo >= 0 AND PercentualCodigo <= 100),
-    CONSTRAINT CK_ProjetoTecnologia_Atribuicoes CHECK (NumeroAtribuicoes >= 0 AND ValorAtribuicoes >= 0)
-);
-GO
 
 CREATE TABLE TecnologiaUsuario (
     UsuarioId UNIQUEIDENTIFIER NOT NULL,
@@ -498,39 +416,6 @@ CREATE TABLE TicketUsuario (
 );
 GO
 
-CREATE TABLE UsuarioProjetoTecnologia (
-    ProjetoId UNIQUEIDENTIFIER NOT NULL,
-    UsuarioId UNIQUEIDENTIFIER NOT NULL,
-    TecnologiaId INT NOT NULL,
-    LinhasAdicionadas BIGINT NOT NULL DEFAULT 0,
-    PontuacaoProjeto DECIMAL(5,2) NOT NULL DEFAULT 0,
-    DataUltimaParticipacao DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT PK_UsuarioProjetoTecnologia PRIMARY KEY (ProjetoId, UsuarioId, TecnologiaId),
-    CONSTRAINT FK_UsuarioProjetoTecnologia_Projeto FOREIGN KEY (ProjetoId)
-        REFERENCES Projeto (ProjetoId) ON DELETE CASCADE,
-    CONSTRAINT FK_UsuarioProjetoTecnologia_Usuario FOREIGN KEY (UsuarioId)
-        REFERENCES Usuario (UsuarioId) ON DELETE CASCADE,
-    CONSTRAINT FK_UsuarioProjetoTecnologia_Tecnologia FOREIGN KEY (TecnologiaId)
-        REFERENCES Tecnologia (TecnologiaId) ON DELETE CASCADE,
-    CONSTRAINT CK_UsuarioProjetoTecnologia_Linhas CHECK (LinhasAdicionadas >= 0),
-    CONSTRAINT CK_UsuarioProjetoTecnologia_Pontuacao CHECK (PontuacaoProjeto >= 0 AND PontuacaoProjeto <= 100)
-);
-GO
-
-CREATE TABLE TrilhaTreinamentoTecnologia (
-    TrilhaTreinamentoId INT NOT NULL,
-    TecnologiaId INT NOT NULL,
-    Ordem INT NOT NULL DEFAULT 1,
-    Obrigatoria BIT NOT NULL DEFAULT 1,
-    CONSTRAINT PK_TrilhaTreinamentoTecnologia PRIMARY KEY (TrilhaTreinamentoId, TecnologiaId),
-    CONSTRAINT FK_TrilhaTreinamentoTecnologia_TrilhaTreinamento FOREIGN KEY (TrilhaTreinamentoId)
-        REFERENCES TrilhaTreinamento (TrilhaTreinamentoId) ON DELETE CASCADE,
-    CONSTRAINT FK_TrilhaTreinamentoTecnologia_Tecnologia FOREIGN KEY (TecnologiaId)
-        REFERENCES Tecnologia (TecnologiaId) ON DELETE CASCADE,
-    CONSTRAINT CK_TrilhaTreinamentoTecnologia_Ordem CHECK (Ordem >= 1)
-);
-GO
-
 CREATE TABLE TrilhaTreinamentoTipoTicket (
     TrilhaTreinamentoId INT NOT NULL,
     TipoTicketId INT NOT NULL,
@@ -550,24 +435,24 @@ GO
 -- =============================================================================
 
 -- INATIVA O PROJETO E SEUS TICKETS CORRESPONDENTES
-CREATE TRIGGER TR_Projeto_SoftDeleteCascade
+CREATE OR ALTER TRIGGER TR_Projeto_SoftDeleteCascade
 ON Projeto
 INSTEAD OF DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Inativa os tickets
     UPDATE t
     SET t.Ativo = 0
     FROM Ticket t
-    INNER JOIN deleted d ON t.ProjetoId = d.ProjetoId;
+    INNER JOIN deleted d
+        ON t.ProjetoId = d.ProjetoId;
 
-    -- Inativa os projetos
     UPDATE p
     SET p.Ativo = 0
     FROM Projeto p
-    INNER JOIN deleted d ON p.ProjetoId = d.ProjetoId;
+    INNER JOIN deleted d
+        ON p.ProjetoId = d.ProjetoId;
 END;
 GO
 
@@ -579,17 +464,17 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Desatrela os tickets
     UPDATE t
     SET t.UsuarioResponsavel = NULL
     FROM Ticket t
-    INNER JOIN deleted d ON t.UsuarioResponsavel = d.UsuarioId
+    INNER JOIN deleted d
+        ON t.UsuarioResponsavel = d.UsuarioId
     WHERE t.DataEntrega IS NULL;
 
-    -- Inativa o usuario
     UPDATE u
     SET u.Ativo = 0
     FROM Usuario u
-    INNER JOIN deleted d ON u.UsuarioId = d.UsuarioId;
+    INNER JOIN deleted d
+        ON u.UsuarioId = d.UsuarioId;
 END;
 GO
