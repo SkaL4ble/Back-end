@@ -35,7 +35,7 @@ namespace API.Controllers
         /// <returns>Retorna a atuacao</returns>
         /// <response code="200">Returna a atuacao por id</response>
         [HttpGet("{id}")]
-        [Authorize(Roles = "Tech Lead")]
+        [Authorize]
         public ActionResult<ListarAtuacaoDto> ObterPorId(int id)
         {
             try

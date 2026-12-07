@@ -14,7 +14,5 @@
 
         public int AtuacaoId { get; set; }
 
-        public byte[]? Imagem { get; set; }
-
     }
 }

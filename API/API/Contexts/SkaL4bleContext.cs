@@ -365,6 +365,18 @@ public partial class SkaL4bleContext : DbContext
             entity.HasOne(d => d.UsuarioResponsavelNavigation).WithMany(p => p.Ticket)
                 .HasForeignKey(d => d.UsuarioResponsavel)
                 .HasConstraintName("FK_Ticket_UsuarioResponsavel");
+
+            entity.Property(e => e.Descricao)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+
+            entity.Property(e => e.TransferenciaMotivo)
+                .HasMaxLength(255)
+                .IsUnicode(false);
+
+            entity.HasOne(d => d.TransferenciaParaUsuarioNavigation).WithMany()
+                .HasForeignKey(d => d.TransferenciaParaUsuarioId)
+                .HasConstraintName("FK_Ticket_UsuarioTransferencia");
         });
 
         modelBuilder.Entity<TicketUsuario>(entity =>

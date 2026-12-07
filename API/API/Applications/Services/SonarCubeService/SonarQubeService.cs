@@ -196,7 +196,15 @@ public class SonarQubeService
         foreach (var medida in medidas.EnumerateArray())
         {
             var metrica = medida.GetProperty("metric").GetString();
-            var valor = int.Parse(medida.GetProperty("value").GetString() ?? "0");
+
+            if (!int.TryParse(
+                    medida.GetProperty("value").GetString(),
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out var valor))
+            {
+                continue;
+            }
 
             switch (metrica)
             {

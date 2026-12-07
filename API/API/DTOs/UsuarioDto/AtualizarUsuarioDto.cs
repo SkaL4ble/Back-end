@@ -11,7 +11,5 @@
         public int CargoId { get; set; }
 
         public int AtuacaoId { get; set; }
-
-        public byte[]? Imagem { get; set; }
     }
 }

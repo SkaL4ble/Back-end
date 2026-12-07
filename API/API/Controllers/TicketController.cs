@@ -2,19 +2,82 @@
 using API.Applications.Services.TicketServices;
 using API.DTOs.TicketDto;
 using API.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class TicketController : ControllerBase
     {
+        private const string PerfilTechLead = "Tech Lead";
+
         private readonly TicketService _service;
 
         public TicketController(TicketService service)
         {
             _service = service;
+        }
+
+        // ================================= AUTORIZACAO =================================
+
+        private bool EhTechLead => User.IsInRole(PerfilTechLead);
+
+        private Guid? ObterUsuarioLogadoId() =>
+            Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+                ? id
+                : null;
+
+        // Tech Lead passa direto; os demais só acessam tickets de projetos em que participam
+        private async Task<ActionResult?> BloquearSeSemAcessoAoTicketAsync(int ticketId, CancellationToken cancellationToken)
+        {
+            if (EhTechLead) return null;
+
+            var usuarioId = ObterUsuarioLogadoId();
+            if (!usuarioId.HasValue) return Forbid();
+
+            Guid projetoId;
+            try
+            {
+                projetoId = await _service.ObterProjetoIdDoTicketAsync(ticketId, cancellationToken);
+            }
+            catch (DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
+
+            return await _service.UsuarioParticipaDoProjetoAsync(usuarioId.Value, projetoId, cancellationToken)
+                ? null
+                : Forbid();
+        }
+
+        private async Task<ActionResult?> BloquearSeSemParticipacaoNoProjetoAsync(Guid projetoId, CancellationToken cancellationToken)
+        {
+            if (EhTechLead) return null;
+
+            var usuarioId = ObterUsuarioLogadoId();
+            if (!usuarioId.HasValue) return Forbid();
+
+            return await _service.UsuarioParticipaDoProjetoAsync(usuarioId.Value, projetoId, cancellationToken)
+                ? null
+                : Forbid();
+        }
+
+        // Recorte de projetos permitidos para as listagens que não filtram por projeto
+        private async Task<List<ListarTicketDto>?> RecortarPorProjetosPermitidosAsync(
+            List<ListarTicketDto> tickets, CancellationToken cancellationToken)
+        {
+            if (EhTechLead) return tickets;
+
+            var usuarioId = ObterUsuarioLogadoId();
+            if (!usuarioId.HasValue) return null;
+
+            var permitidos = await _service.ListarProjetoIdsDoUsuarioAsync(usuarioId.Value, cancellationToken);
+
+            return tickets.Where(ticket => permitidos.Contains(ticket.ProjetoId)).ToList();
         }
 
         // ================================= CRUD =================================
@@ -32,6 +95,9 @@ namespace API.Controllers
         {
             try
             {
+                var bloqueio = await BloquearSeSemAcessoAoTicketAsync(id, cancellationToken);
+                if (bloqueio is not null) return bloqueio;
+
                 return Ok(await _service.ObterPorIdAsync(id, cancellationToken));
             }
             catch (DomainException ex)
@@ -52,6 +118,12 @@ namespace API.Controllers
         {
             try
             {
+                if (dto is not null)
+                {
+                    var bloqueio = await BloquearSeSemParticipacaoNoProjetoAsync(dto.ProjetoId, cancellationToken);
+                    if (bloqueio is not null) return bloqueio;
+                }
+
                 await _service.AdicionarTicketAsync(dto, cancellationToken);
                 return StatusCode(StatusCodes.Status201Created);
             }
@@ -74,6 +146,9 @@ namespace API.Controllers
         {
             try
             {
+                var bloqueio = await BloquearSeSemAcessoAoTicketAsync(id, cancellationToken);
+                if (bloqueio is not null) return bloqueio;
+
                 await _service.AtualizarAsync(id, dto, cancellationToken);
                 return NoContent();
             }
@@ -95,6 +170,9 @@ namespace API.Controllers
         {
             try
             {
+                var bloqueio = await BloquearSeSemAcessoAoTicketAsync(id, cancellationToken);
+                if (bloqueio is not null) return bloqueio;
+
                 await _service.DeletarAsync(id, cancellationToken);
                 return NoContent();
             }
@@ -119,6 +197,9 @@ namespace API.Controllers
         {
             try
             {
+                var bloqueio = await BloquearSeSemAcessoAoTicketAsync(id, cancellationToken);
+                if (bloqueio is not null) return bloqueio;
+
                 await _service.MudarEstadoTicketAsync(id, statusTicketId, cancellationToken);
                 return NoContent();
             }
@@ -141,7 +222,89 @@ namespace API.Controllers
         {
             try
             {
+                var bloqueio = await BloquearSeSemAcessoAoTicketAsync(id, cancellationToken);
+                if (bloqueio is not null) return bloqueio;
+
                 await _service.TransferirResponsavelAsync(id, usuarioId, cancellationToken);
+                return NoContent();
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Pede a transferência do ticket para outro colaborador
+        /// </summary>
+        /// <param name="id">ID do ticket</param>
+        /// <param name="dto">Usuário de destino e motivo (opcional)</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição</param>
+        /// <response code="204">Pedido de transferência registrado</response>
+        /// <response code="400">Dados inválidos ou ticket não pode ser transferido</response>
+        [HttpPatch("{id:int}/transferencia")]
+        public async Task<ActionResult> SolicitarTransferencia(int id, SolicitarTransferenciaDto dto, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var bloqueio = await BloquearSeSemAcessoAoTicketAsync(id, cancellationToken);
+                if (bloqueio is not null) return bloqueio;
+
+                // Só o responsável atual ou um Tech Lead podem pedir a transferência
+                if (!EhTechLead)
+                {
+                    var usuarioId = ObterUsuarioLogadoId();
+                    if (!usuarioId.HasValue) return Forbid();
+
+                    var responsavelId = await _service.ObterResponsavelIdAsync(id, cancellationToken);
+                    if (responsavelId != usuarioId) return Forbid();
+                }
+
+                await _service.SolicitarTransferenciaAsync(id, dto, cancellationToken);
+                return NoContent();
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Aprova a transferência pendente de um ticket
+        /// </summary>
+        /// <param name="id">ID do ticket</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição</param>
+        /// <response code="204">Transferência aprovada</response>
+        /// <response code="400">Ticket não possui transferência pendente</response>
+        [HttpPatch("{id:int}/transferencia/aprovar")]
+        [Authorize(Roles = PerfilTechLead)]
+        public async Task<ActionResult> AprovarTransferencia(int id, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _service.AprovarTransferenciaAsync(id, cancellationToken);
+                return NoContent();
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Recusa a transferência pendente de um ticket
+        /// </summary>
+        /// <param name="id">ID do ticket</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição</param>
+        /// <response code="204">Transferência recusada</response>
+        /// <response code="400">Ticket não possui transferência pendente</response>
+        [HttpPatch("{id:int}/transferencia/recusar")]
+        [Authorize(Roles = PerfilTechLead)]
+        public async Task<ActionResult> RecusarTransferencia(int id, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _service.RecusarTransferenciaAsync(id, cancellationToken);
                 return NoContent();
             }
             catch (DomainException ex)
@@ -163,6 +326,9 @@ namespace API.Controllers
         {
             try
             {
+                var bloqueio = await BloquearSeSemAcessoAoTicketAsync(id, cancellationToken);
+                if (bloqueio is not null) return bloqueio;
+
                 await _service.AdicionarColaboradorAsync(id, usuarioId, cancellationToken);
                 return NoContent();
             }
@@ -185,6 +351,9 @@ namespace API.Controllers
         {
             try
             {
+                var bloqueio = await BloquearSeSemAcessoAoTicketAsync(id, cancellationToken);
+                if (bloqueio is not null) return bloqueio;
+
                 await _service.RemoverColaboradorAsync(id, usuarioId, cancellationToken);
                 return NoContent();
             }
@@ -207,6 +376,26 @@ namespace API.Controllers
         {
             try
             {
+                filtro ??= new FiltroTicketDto();
+
+                if (!EhTechLead)
+                {
+                    var usuarioId = ObterUsuarioLogadoId();
+                    if (!usuarioId.HasValue) return Forbid();
+
+                    var projetosPermitidos = await _service.ListarProjetoIdsDoUsuarioAsync(
+                        usuarioId.Value, cancellationToken);
+
+                    if (filtro.ProjetoId.HasValue &&
+                        !projetosPermitidos.Contains(filtro.ProjetoId.Value))
+                    {
+                        return Forbid();
+                    }
+
+                    return Ok(await _service.ListarTicketsAsync(
+                        filtro, projetosPermitidos, cancellationToken));
+                }
+
                 return Ok(await _service.ListarTicketsAsync(filtro, cancellationToken));
             }
             catch (DomainException ex)
@@ -230,7 +419,11 @@ namespace API.Controllers
         {
             try
             {
-                return Ok(await _service.ListarTicketsPorPeriodoAsync(dataInicio, dataFim, cancellationToken));
+                var tickets = await _service.ListarTicketsPorPeriodoAsync(dataInicio, dataFim, cancellationToken);
+                var recortados = await RecortarPorProjetosPermitidosAsync(tickets, cancellationToken);
+
+                if (recortados is null) return Forbid();
+                return Ok(recortados);
             }
             catch (DomainException ex)
             {
@@ -244,7 +437,11 @@ namespace API.Controllers
         {
             try
             {
-                return Ok(await _service.ListarTicketsPrazoAsync(filtro, dentroDoPrazo, cancellationToken));
+                var tickets = await _service.ListarTicketsPrazoAsync(filtro, dentroDoPrazo, cancellationToken);
+                var recortados = await RecortarPorProjetosPermitidosAsync(tickets, cancellationToken);
+
+                if (recortados is null) return Forbid();
+                return Ok(recortados);
             }
             catch (DomainException ex)
             {

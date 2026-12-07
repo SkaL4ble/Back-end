@@ -18,8 +18,6 @@
 
         public string Atuacao { get; init; } = null!;
 
-        public byte[]? Imagem { get; init; }
-
         public bool Ativo { get; init; }
 
         public Guid TipoUsuarioId { get; init; }

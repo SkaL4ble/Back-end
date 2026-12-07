@@ -11,6 +11,7 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesTicketDto
             {
                 TicketId = ticket.TicketId,
                 NomeTicket = ticket.NomeTicket,
+                Descricao = ticket.Descricao,
                 Ativo = ticket.Ativo,
                 Prioridade = ticket.Prioridade,
 
@@ -24,8 +25,7 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesTicketDto
                 Colaboradores = ticket.TicketUsuario.Select(tu => new ColaboradorTicketDto
                 {
                     UsuarioId = tu.UsuarioId,
-                    NomeUsuario = tu.Usuario.NomeUsuario,
-                    ImagemUsuario = tu.Usuario.Imagem is null ? null : Convert.ToBase64String(tu.Usuario.Imagem)
+                    NomeUsuario = tu.Usuario.NomeUsuario
                 }).ToList(),
 
                 ProjetoId = ticket.ProjetoId,
@@ -34,7 +34,12 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesTicketDto
                 TipoTicketId = ticket.TipoTicketId,
                 NomeTipoTicket = ticket.TipoTicket?.NomeTipoTicket ?? string.Empty,
                 StatusTicketId = ticket.StatusTicketId,
-                NomeStatusTicket = ticket.StatusTicket?.NomeStatusTicket ?? string.Empty
+                NomeStatusTicket = ticket.StatusTicket?.NomeStatusTicket ?? string.Empty,
+
+                TransferenciaParaUsuarioId = ticket.TransferenciaParaUsuarioId,
+                NomeTransferenciaParaUsuario = ticket.TransferenciaParaUsuarioNavigation?.NomeUsuario,
+                TransferenciaMotivo = ticket.TransferenciaMotivo,
+                TransferenciaSolicitadaEm = ticket.TransferenciaSolicitadaEm
             };
         }
 
@@ -43,6 +48,7 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesTicketDto
             return new Ticket
             {
                 NomeTicket = ticketDto.NomeTicket,
+                Descricao = ticketDto.Descricao,
                 Prioridade = ticketDto.Prioridade,
                 DataPrazo = ticketDto.DataPrazo,
                 Ativo = true,
@@ -56,6 +62,9 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesTicketDto
         public static void AplicarAtualizacao(Ticket ticket, AtualizarTicketDto ticketDto)
         {
             ticket.NomeTicket = ticketDto.NomeTicket;
+            ticket.Descricao = string.IsNullOrWhiteSpace(ticketDto.Descricao)
+                ? null
+                : ticketDto.Descricao.Trim();
             ticket.Prioridade = ticketDto.Prioridade;
             ticket.DataPrazo = ticketDto.DataPrazo;
             ticket.DataEntrega = ticketDto.DataEntrega;

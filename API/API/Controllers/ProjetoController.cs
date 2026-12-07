@@ -31,16 +31,35 @@ namespace API.Controllers
         /// <response code="200">Retorna o projeto</response>
         /// <response code="404">Projeto não encontrado</response>
         [HttpGet("{id}")]
-        [Authorize(Roles = "Tech Lead")]
+        [Authorize]
         public async Task<ActionResult<ListarProjetoDto>> ObterPorId(Guid id, CancellationToken cancellationToken)
         {
             try
             {
-                return Ok(await _service.ObterPorIdAsync(id, cancellationToken));
+                var projeto = await _service.ObterPorIdAsync(id, cancellationToken);
+
+                if (!User.IsInRole("Tech Lead"))
+                {
+                    var claimUsuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                    if (!Guid.TryParse(claimUsuarioId, out var usuarioId) || usuarioId == Guid.Empty)
+                        return Forbid();
+
+                    var participaDoProjeto = projeto.AutorId == usuarioId ||
+                        projeto.UsuariosId.Contains(usuarioId);
+
+                    if (!participaDoProjeto)
+                        throw new DomainException("Projeto não encontrado");
+                }
+
+                return Ok(projeto);
             }
             catch (DomainException ex)
             {
                 return NotFound(ex.Message);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return StatusCode(StatusCodes.Status499ClientClosedRequest);
             }
         }
 
@@ -168,17 +187,28 @@ namespace API.Controllers
         /// <returns>Todos os projetos cadastrados</returns>
         /// <response code="200">Retorna todos os projetos do banco</response>
         [HttpGet]
-        [Authorize(Roles = "Tech Lead")]
+        [Authorize]
         public async Task<ActionResult<List<ListarProjetoDto>>> Listar(
             [FromQuery] FiltroProjetoDto filtro, CancellationToken cancellationToken)
         {
             try
             {
-                return Ok(await _service.ListarProjetosAsync(filtro, cancellationToken));
+                if (User.IsInRole("Tech Lead"))
+                    return Ok(await _service.ListarProjetosAsync(filtro, cancellationToken));
+
+                var claimUsuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!Guid.TryParse(claimUsuarioId, out var usuarioId) || usuarioId == Guid.Empty)
+                    return Forbid();
+
+                return Ok(await _service.ListarProjetosDoUsuarioAsync(usuarioId, filtro, cancellationToken));
             }
             catch (DomainException ex)
             {
                 return BadRequest(ex.Message);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return StatusCode(StatusCodes.Status499ClientClosedRequest);
             }
         }
 

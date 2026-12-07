@@ -18,7 +18,15 @@ public class TicketRepository : ITicketRepository
     // ================================= CRUD =================================
 
     public async Task<Ticket?> ObterPorIdAsync(int id, CancellationToken cancellationToken = default) =>
-        await _context.Ticket.FirstOrDefaultAsync(t => t.TicketId == id, cancellationToken);
+        await _context.Ticket
+            .Include(t => t.Projeto)
+            .Include(t => t.TipoTicket)
+            .Include(t => t.StatusTicket)
+            .Include(t => t.UsuarioResponsavelNavigation)
+            .Include(t => t.TransferenciaParaUsuarioNavigation)
+            .Include(t => t.TicketUsuario)
+                .ThenInclude(tu => tu.Usuario)
+            .FirstOrDefaultAsync(t => t.TicketId == id, cancellationToken);
 
     public async Task AdicionarTicketAsync(Ticket ticket, CancellationToken cancellationToken = default)
     {
@@ -64,6 +72,14 @@ public class TicketRepository : ITicketRepository
             cancellationToken);
     }
 
+    public async Task<List<Guid>> ListarProjetoIdsDoUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default) =>
+        await _context.Projeto
+            .Where(p => p.Ativo &&
+                (p.Autor == usuarioId ||
+                 p.Usuario.Any(u => u.UsuarioId == usuarioId && u.Ativo)))
+            .Select(p => p.ProjetoId)
+            .ToListAsync(cancellationToken);
+
     // ================================ CONSULTAS =================================
 
     private IQueryable<Ticket> TicketsAtivos() =>
@@ -73,6 +89,7 @@ public class TicketRepository : ITicketRepository
             .Include(t => t.TipoTicket)
             .Include(t => t.StatusTicket)
             .Include(t => t.UsuarioResponsavelNavigation)
+            .Include(t => t.TransferenciaParaUsuarioNavigation)
             .Include(t => t.TicketUsuario)
             .ThenInclude(tu => tu.Usuario)
             .AsNoTracking();
@@ -80,10 +97,30 @@ public class TicketRepository : ITicketRepository
     public async Task<List<Ticket>> ListarTicketsAsync(CancellationToken cancellationToken = default) =>
         await TicketsAtivos().ToListAsync(cancellationToken);
 
-    public async Task<List<Ticket>> ListarTicketsAsync(FiltroTicketDto filtro, CancellationToken cancellationToken = default)
-    {
-        var query = TicketsAtivos();
+    public async Task<List<Ticket>> ListarTicketsAsync(FiltroTicketDto filtro, CancellationToken cancellationToken = default) =>
+        await AplicarFiltro(TicketsAtivos(), filtro)
+            .OrderByDescending(ticket => ticket.DataCriacao)
+            .ToListAsync(cancellationToken);
 
+    // Variante usada para Colaborador: restringe aos projetos em que ele participa
+    public async Task<List<Ticket>> ListarTicketsAsync(
+        FiltroTicketDto filtro,
+        IReadOnlyCollection<Guid> projetosPermitidos,
+        CancellationToken cancellationToken = default)
+    {
+        if (projetosPermitidos.Count == 0)
+            return new List<Ticket>();
+
+        var query = AplicarFiltro(TicketsAtivos(), filtro)
+            .Where(ticket => projetosPermitidos.Contains(ticket.ProjetoId));
+
+        return await query
+            .OrderByDescending(ticket => ticket.DataCriacao)
+            .ToListAsync(cancellationToken);
+    }
+
+    private static IQueryable<Ticket> AplicarFiltro(IQueryable<Ticket> query, FiltroTicketDto filtro)
+    {
         if (filtro.UsuarioId.HasValue)
         {
             var usuarioId = filtro.UsuarioId.Value;
@@ -141,9 +178,7 @@ public class TicketRepository : ITicketRepository
                 ticket.DataCriacao < dataFimExclusiva);
         }
 
-        return await query
-            .OrderByDescending(ticket => ticket.DataCriacao)
-            .ToListAsync(cancellationToken);
+        return query;
     }
 
     public async Task<List<Usuario>> ListarColaboradoresAsync(int ticketId, CancellationToken cancellationToken = default) =>

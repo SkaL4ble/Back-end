@@ -140,7 +140,6 @@ builder.Services.AddScoped<ValidacoesGerais>();
 
 // ======================= PROJETOS =======================
 builder.Services.AddScoped<IProjetoRepository, ProjetoRepository>();
-builder.Services.AddScoped<ValidacoesGerais>();
 builder.Services.AddScoped<ProjetoService>();
 builder.Services.AddScoped<IDocumentacaoProjetoRepository, DocumentacaoProjetoRepository>();
 builder.Services.AddScoped<DocumentacaoService>();
@@ -221,6 +220,21 @@ builder.Services.AddOpenApi();
 
 
 var app = builder.Build();
+
+// ======================= CANCELAMENTO DE CLIENTE =======================
+// Quando o navegador fecha/abre mão da requisição, o token de cancelamento
+// é acionado e o EF lança OperationCanceledException. Não é erro da API:
+// não há mais ninguém para receber a resposta.
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next(context);
+    }
+    catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+    {
+    }
+});
 
 
 // ======================= PIPELINE HTTP =======================

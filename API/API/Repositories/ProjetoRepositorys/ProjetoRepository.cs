@@ -83,6 +83,21 @@ public class ProjetoRepository : IProjetoRepository
         return await query.OrderByDescending(p => p.DataCriacao).ToListAsync(cancellationToken);
     }
 
+    public async Task<List<Projeto>> ListarProjetosDoUsuarioAsync(Guid usuarioId, FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
+    {
+        var query = ListarAtivos()
+            .Where(p => p.Autor == usuarioId ||
+                p.Usuario.Any(u => u.UsuarioId == usuarioId && u.Ativo));
+
+        if (filtro.TipoId.HasValue)
+            query = query.Where(p => p.TipoProjetoId == filtro.TipoId.Value);
+
+        if (filtro.StatusId.HasValue)
+            query = query.Where(p => p.StatusProjetoId == filtro.StatusId.Value);
+
+        return await query.OrderByDescending(p => p.DataCriacao).ToListAsync(cancellationToken);
+    }
+
     public async Task<List<Projeto>> ListarProjetosForaDoPrazoAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
     {
         var query = AplicarFiltrosPrazo(filtro);

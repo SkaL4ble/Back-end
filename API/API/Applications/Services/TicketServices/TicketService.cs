@@ -14,6 +14,12 @@ public class TicketService
     private const int PrioridadeMinima = 1;
     private const int PrioridadeMaxima = 3;
 
+    // Seed do banco: 1=Concluido, 2=Em Andamento, 3=Pendente, 4=Transferencia
+    private const int StatusTransferenciaId = 4;
+    private const int StatusPendenteId = 3;
+    private const int TamanhoMaximoDescricao = 500;
+    private const int TamanhoMaximoMotivo = 255;
+
     private readonly ITicketRepository _repository;
     private readonly GameficacaoService _gameficacaoService;
     private readonly MetricasService _metricaService;
@@ -60,6 +66,38 @@ public class TicketService
             throw new DomainException("A data de entrega não pode ser anterior à data de criação");
     }
 
+    private static string? NormalizarDescricao(string? descricao)
+    {
+        if (string.IsNullOrWhiteSpace(descricao))
+            return null;
+
+        var valor = descricao.Trim();
+        if (valor.Length > TamanhoMaximoDescricao)
+            throw new DomainException($"A descrição deve ter no máximo {TamanhoMaximoDescricao} caracteres");
+
+        return valor;
+    }
+
+    private static string? NormalizarMotivo(string? motivo)
+    {
+        if (string.IsNullOrWhiteSpace(motivo))
+            return null;
+
+        var valor = motivo.Trim();
+        if (valor.Length > TamanhoMaximoMotivo)
+            throw new DomainException($"O motivo deve ter no máximo {TamanhoMaximoMotivo} caracteres");
+
+        return valor;
+    }
+
+    private static void LimparTransferencia(Ticket ticket)
+    {
+        ticket.TransferenciaParaUsuarioId = null;
+        ticket.TransferenciaMotivo = null;
+        ticket.TransferenciaStatusAnteriorId = null;
+        ticket.TransferenciaSolicitadaEm = null;
+    }
+
     private async Task ValidarRelacionamentosAsync(Guid projetoId, int tipoTicketId,
         int statusTicketId, Guid? usuarioResponsavel, CancellationToken cancellationToken = default)
     {
@@ -103,6 +141,7 @@ public class TicketService
         var ticket = new Ticket
         {
             NomeTicket = nome,
+            Descricao = NormalizarDescricao(dto.Descricao),
             Prioridade = dto.Prioridade,
             DataCriacao = agora,
             DataPrazo = dto.DataPrazo,
@@ -137,16 +176,25 @@ public class TicketService
             await _repository.PegarNomeStatusTicketAsync(ticket.StatusTicketId, cancellationToken));
         var statusNovo = await _repository.PegarNomeStatusTicketAsync(dto.StatusTicketId, cancellationToken);
         var nome = _validacoes.NormalizarNome(dto.NomeTicket);
+        _ = NormalizarDescricao(dto.Descricao);
 
         ValidarPrioridade(dto.Prioridade);
         await ValidarRelacionamentosAsync(dto.ProjetoId, dto.TipoTicketId,
             dto.StatusTicketId, dto.UsuarioResponsavel, cancellationToken);
         ValidarDatas(ticket.DataCriacao, dto.DataPrazo, dto.DataEntrega);
 
+        // A coluna Transferência só pode ser alcançada pelo fluxo de pedido/aprovação
+        if (dto.StatusTicketId == StatusTransferenciaId && !ticket.TransferenciaParaUsuarioId.HasValue)
+            throw new DomainException("Use o pedido de transferência para mover o ticket para essa etapa");
+
         if (estavaConcluido)
             await _gameficacaoService.ReverterTicketConcluidoAsync(ticket, cancellationToken);
 
         ConversaoTicket.AplicarAtualizacao(ticket, dto);
+
+        // Sair da coluna Transferência pela edição equivale a cancelar o pedido
+        if (ticket.StatusTicketId != StatusTransferenciaId)
+            LimparTransferencia(ticket);
 
         var estaConcluido = GameficacaoService.EhStatusConcluido(statusNovo);
 
@@ -171,12 +219,35 @@ public class TicketService
         await _repository.DeletarTicketAsync(ticket, cancellationToken);
     }
 
+    //================================= AUTORIZACAO ==================================
+
+    public async Task<Guid> ObterProjetoIdDoTicketAsync(int ticketId, CancellationToken cancellationToken = default)
+    {
+        var ticket = await BuscarOuFalharAsync(ticketId, cancellationToken);
+        return ticket.ProjetoId;
+    }
+
+    public async Task<bool> UsuarioParticipaDoProjetoAsync(Guid usuarioId, Guid projetoId, CancellationToken cancellationToken = default) =>
+        await _repository.UsuarioParticipaDoProjetoAsync(usuarioId, projetoId, cancellationToken);
+
+    public async Task<List<Guid>> ListarProjetoIdsDoUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default) =>
+        await _repository.ListarProjetoIdsDoUsuarioAsync(usuarioId, cancellationToken);
+
+    public async Task<Guid?> ObterResponsavelIdAsync(int ticketId, CancellationToken cancellationToken = default)
+    {
+        var ticket = await BuscarOuFalharAsync(ticketId, cancellationToken);
+        return ticket.UsuarioResponsavel;
+    }
+
     //==================================== FUNCOES ====================================
     public async Task MudarEstadoTicketAsync(int ticketId, int statusTicketId, CancellationToken cancellationToken = default)
     {
         var ticket = await BuscarOuFalharAsync(ticketId, cancellationToken);
 
         _validacoes.ValidarStatusTicket(statusTicketId);
+
+        if (statusTicketId == StatusTransferenciaId)
+            throw new DomainException("Use o pedido de transferência para mover o ticket para essa etapa");
 
         if (!ticket.Ativo)
             throw new DomainException("Não é possível alterar um ticket inativo");
@@ -191,6 +262,10 @@ public class TicketService
 
         if (estavaConcluido)
             await _gameficacaoService.ReverterTicketConcluidoAsync(ticket, cancellationToken);
+
+        // Sair da coluna Transferência equivale a cancelar o pedido
+        if (ticket.StatusTicketId == StatusTransferenciaId)
+            LimparTransferencia(ticket);
 
         ticket.StatusTicketId = statusTicketId;
 
@@ -236,6 +311,84 @@ public class TicketService
             await _gameficacaoService.RegistrarTicketConcluidoAsync(ticket, cancellationToken);
     }
 
+    //======================= TRANSFERENCIA (PEDIDO/APROVACAO) =======================
+
+    public async Task SolicitarTransferenciaAsync(
+        int ticketId, SolicitarTransferenciaDto dto, CancellationToken cancellationToken = default)
+    {
+        if (dto is null)
+            throw new DomainException("Informe os dados da transferência.");
+
+        if (!dto.UsuarioDestinoId.HasValue || dto.UsuarioDestinoId.Value == Guid.Empty)
+            throw new DomainException("Informe o usuário de destino");
+
+        var destinoId = dto.UsuarioDestinoId.Value;
+        var ticket = await BuscarAtivoOuFalharAsync(ticketId, cancellationToken);
+
+        if (ticket.StatusTicketId == StatusTransferenciaId)
+            throw new DomainException("Este ticket já tem uma transferência pendente");
+
+        var statusAtual = await _repository.PegarNomeStatusTicketAsync(ticket.StatusTicketId, cancellationToken);
+        if (GameficacaoService.EhStatusConcluido(statusAtual))
+            throw new DomainException("Não é possível transferir um ticket concluído");
+
+        _validacoes.ValidarUsuario(destinoId);
+        if (!await _repository.UsuarioParticipaDoProjetoAsync(destinoId, ticket.ProjetoId, cancellationToken))
+            throw new DomainException("Usuário de destino não participa do projeto");
+
+        if (ticket.UsuarioResponsavel == destinoId)
+            throw new DomainException("O usuário de destino já é o responsável");
+
+        var motivo = NormalizarMotivo(dto.Motivo);
+
+        ticket.TransferenciaStatusAnteriorId = ticket.StatusTicketId;
+        ticket.TransferenciaParaUsuarioId = destinoId;
+        ticket.TransferenciaMotivo = motivo;
+        ticket.TransferenciaSolicitadaEm = DateTime.UtcNow;
+        ticket.StatusTicketId = StatusTransferenciaId;
+
+        await _repository.AtualizarTicketAsync(ticket, cancellationToken);
+    }
+
+    public async Task AprovarTransferenciaAsync(int ticketId, CancellationToken cancellationToken = default)
+    {
+        var ticket = await BuscarAtivoOuFalharAsync(ticketId, cancellationToken);
+        var destinoId = ValidarTransferenciaPendente(ticket);
+
+        _validacoes.ValidarUsuario(destinoId);
+        if (!await _repository.UsuarioParticipaDoProjetoAsync(destinoId, ticket.ProjetoId, cancellationToken))
+            throw new DomainException("Usuário de destino não participa do projeto");
+
+        ticket.UsuarioResponsavel = destinoId;
+        ticket.StatusTicketId = ticket.TransferenciaStatusAnteriorId ?? StatusPendenteId;
+        LimparTransferencia(ticket);
+
+        await _repository.AtualizarTicketAsync(ticket, cancellationToken);
+    }
+
+    public async Task RecusarTransferenciaAsync(int ticketId, CancellationToken cancellationToken = default)
+    {
+        var ticket = await BuscarAtivoOuFalharAsync(ticketId, cancellationToken);
+        _ = ValidarTransferenciaPendente(ticket);
+
+        ticket.StatusTicketId = ticket.TransferenciaStatusAnteriorId ?? StatusPendenteId;
+        LimparTransferencia(ticket);
+
+        await _repository.AtualizarTicketAsync(ticket, cancellationToken);
+    }
+
+    private static Guid ValidarTransferenciaPendente(Ticket ticket)
+    {
+        if (ticket.StatusTicketId != StatusTransferenciaId ||
+            !ticket.TransferenciaParaUsuarioId.HasValue ||
+            !ticket.TransferenciaStatusAnteriorId.HasValue)
+        {
+            throw new DomainException("Este ticket não tem transferência pendente");
+        }
+
+        return ticket.TransferenciaParaUsuarioId.Value;
+    }
+
     public async Task AdicionarColaboradorAsync(int ticketId, Guid usuarioId, CancellationToken cancellationToken = default)
     {
         var ticket = await BuscarOuFalharAsync(ticketId, cancellationToken);
@@ -276,6 +429,29 @@ public class TicketService
         FiltroTicketDto filtro, CancellationToken cancellationToken = default)
     {
         filtro ??= new FiltroTicketDto();
+        ValidarFiltroListagem(filtro);
+
+        var tickets = await _repository.ListarTicketsAsync(filtro, cancellationToken);
+
+        return ParaDtos(tickets);
+    }
+
+    // Variante usada para Colaborador: só tickets dos projetos em que ele participa
+    public async Task<List<ListarTicketDto>> ListarTicketsAsync(
+        FiltroTicketDto filtro,
+        IReadOnlyCollection<Guid> projetosPermitidos,
+        CancellationToken cancellationToken = default)
+    {
+        filtro ??= new FiltroTicketDto();
+        ValidarFiltroListagem(filtro);
+
+        var tickets = await _repository.ListarTicketsAsync(filtro, projetosPermitidos, cancellationToken);
+
+        return ParaDtos(tickets);
+    }
+
+    private void ValidarFiltroListagem(FiltroTicketDto filtro)
+    {
         if (filtro.DataInicio.HasValue &&
             filtro.DataFim.HasValue &&
             filtro.DataInicio.Value > filtro.DataFim.Value)
@@ -293,10 +469,6 @@ public class TicketService
         {
             ValidarPrioridade(filtro.Prioridade.Value);
         }
-
-        var tickets = await _repository.ListarTicketsAsync(filtro, cancellationToken);
-
-        return ParaDtos(tickets);
     }
 
     public async Task<List<ListarTicketDto>> ListarTicketsPorPeriodoAsync(DateTime dataInicio, DateTime dataFim, CancellationToken cancellationToken = default)

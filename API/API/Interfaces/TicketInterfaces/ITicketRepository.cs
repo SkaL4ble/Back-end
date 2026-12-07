@@ -16,10 +16,12 @@ public interface ITicketRepository
     Task<bool> ColaboradorExisteAsync(int ticketId, Guid usuarioId, CancellationToken cancellationToken = default);
     Task<bool> UsuarioParticipaDoProjetoAsync(Guid usuarioId, Guid projetoId, CancellationToken cancellationToken = default);
     Task<bool> UsuarioParticipaDoTicketAsync(Guid usuarioId, int ticketId, CancellationToken cancellationToken = default);
+    Task<List<Guid>> ListarProjetoIdsDoUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default);
 
     // ================================ CONSULTAS =================================
     Task<List<Ticket>> ListarTicketsAsync(CancellationToken cancellationToken = default);
     Task<List<Ticket>> ListarTicketsAsync(FiltroTicketDto filtro, CancellationToken cancellationToken = default);
+    Task<List<Ticket>> ListarTicketsAsync(FiltroTicketDto filtro, IReadOnlyCollection<Guid> projetosPermitidos, CancellationToken cancellationToken = default);
     Task<List<Usuario>> ListarColaboradoresAsync(int ticketId, CancellationToken cancellationToken = default);
     Task<List<Ticket>> ListarTicketsPorPeriodoAsync(DateTime dataInicio, DateTime dataFim, CancellationToken cancellationToken = default);
     Task<List<Ticket>> ListarTicketsForaDoPrazoAsync(FiltroTicketForaOuDentro filtro, CancellationToken cancellationToken = default);

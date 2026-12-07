@@ -4,6 +4,8 @@
     {
         public string NomeTicket { get; set; } = null!;
 
+        public string? Descricao { get; set; }
+
         public int Prioridade { get; set; }
 
         public DateTime DataCriacao { get; set; }

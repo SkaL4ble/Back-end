@@ -204,7 +204,7 @@ public class SonarQubeController : ControllerBase
     [ProducesResponseType(typeof(QuantidadeIssuesProjetoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ObterQuantidadeIsseusPorProjeto(Guid id)
+    public async Task<IActionResult> ObterQuantidadeIssuesPorProjeto(Guid id)
     {
         try
         {

@@ -169,6 +169,16 @@ public class ProjetoService
             .ToList();
     }
 
+    public async Task<List<ListarProjetoDto>> ListarProjetosDoUsuarioAsync(Guid usuarioId, FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
+    {
+        filtro ??= new FiltroProjetoDto();
+        ValidarFiltro(filtro);
+        var projetos = await _repository.ListarProjetosDoUsuarioAsync(usuarioId, filtro, cancellationToken);
+        return projetos
+            .Select(ConversaoProjeto.ConverterParaDto)
+            .ToList();
+    }
+
     public async Task<List<ListarProjetoDto>> ListarProjetosForaDoPrazoAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
     {
         filtro ??= new FiltroProjetoDto();

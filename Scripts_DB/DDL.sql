@@ -216,6 +216,11 @@ CREATE TABLE Ticket (
     ExperienciaGamificacao INT NOT NULL DEFAULT 0,
     PontuacaoGamificacao DECIMAL(5,2) NOT NULL DEFAULT 0,
     GamificacaoAplicada BIT NOT NULL DEFAULT 0,
+    Descricao VARCHAR(500) NULL,
+    TransferenciaParaUsuarioId UNIQUEIDENTIFIER NULL,
+    TransferenciaMotivo VARCHAR(255) NULL,
+    TransferenciaStatusAnteriorId INT NULL,
+    TransferenciaSolicitadaEm DATETIME2 NULL,
     CONSTRAINT PK_Ticket PRIMARY KEY (TicketId),
     CONSTRAINT FK_Ticket_UsuarioResponsavel FOREIGN KEY (UsuarioResponsavel)
         REFERENCES Usuario (UsuarioId),
@@ -224,6 +229,10 @@ CREATE TABLE Ticket (
     CONSTRAINT FK_Ticket_TipoTicket FOREIGN KEY (TipoTicketId)
         REFERENCES TipoTicket (TipoTicketId),
     CONSTRAINT FK_Ticket_StatusTicket FOREIGN KEY (StatusTicketId)
+        REFERENCES StatusTicket (StatusTicketId),
+    CONSTRAINT FK_Ticket_UsuarioTransferencia FOREIGN KEY (TransferenciaParaUsuarioId)
+        REFERENCES Usuario (UsuarioId),
+    CONSTRAINT FK_Ticket_StatusAnteriorTransferencia FOREIGN KEY (TransferenciaStatusAnteriorId)
         REFERENCES StatusTicket (StatusTicketId)
 );
 GO

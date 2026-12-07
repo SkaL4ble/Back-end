@@ -22,7 +22,6 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesUsuarioDto
                 TipoUsuario = entity.TipoUsuario?.NomeTipoUsuario,
                 Cargo = entity.Cargo?.NomeCargo,
                 Atuacao = entity.Atuacao?.NomeAtuacao,
-                Imagem = entity.Imagem,
                 Ativo = entity.Ativo,
                 TipoUsuarioId = entity.TipoUsuarioId,
                 CargoId = entity.CargoId,
@@ -59,8 +58,7 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesUsuarioDto
                 EmailPessoal = dto.EmailPessoal,
                 DataAdmissao = dto.DataAdmissao,
                 CargoId = dto.CargoId,
-                AtuacaoId = dto.AtuacaoId,
-                Imagem = dto.Imagem
+                AtuacaoId = dto.AtuacaoId
             };
 
             usuario.UsuarioEmailGit.Add(new UsuarioEmailGit
@@ -82,7 +80,6 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesUsuarioDto
             entity.DataAdmissao = dto.DataAdmissao;
             entity.CargoId = dto.CargoId;
             entity.AtuacaoId = dto.AtuacaoId;
-            entity.Imagem = dto.Imagem;
         }
 
         // PATCH DE SENHA (DTO -> entidade existente)
