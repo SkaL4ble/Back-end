@@ -9,6 +9,8 @@ public partial class Ticket
 
     public string NomeTicket { get; set; } = null!;
 
+    public string? Descricao { get; set; }
+
     public int Prioridade { get; set; }
 
     public DateTime DataCriacao { get; set; }
@@ -33,8 +35,6 @@ public partial class Ticket
 
     public bool GamificacaoAplicada { get; set; }
 
-    public string? Descricao { get; set; }
-
     public Guid? TransferenciaParaUsuarioId { get; set; }
 
     public string? TransferenciaMotivo { get; set; }
@@ -51,7 +51,9 @@ public partial class Ticket
 
     public virtual TipoTicket TipoTicket { get; set; } = null!;
 
-    public virtual Usuario? UsuarioResponsavelNavigation { get; set; }
+    public virtual Usuario? TransferenciaParaUsuario { get; set; }
 
-    public virtual Usuario? TransferenciaParaUsuarioNavigation { get; set; }
+    public virtual StatusTicket? TransferenciaStatusAnterior { get; set; }
+
+    public virtual Usuario? UsuarioResponsavelNavigation { get; set; }
 }

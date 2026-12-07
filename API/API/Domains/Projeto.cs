@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace API.Domains;
 
@@ -28,12 +27,9 @@ public partial class Projeto
 
     public virtual Usuario AutorNavigation { get; set; } = null!;
 
-    [InverseProperty(nameof(API.Domains.DocumentacaoProjeto.Projeto))]
     public virtual ICollection<DocumentacaoProjeto> DocumentacaoProjeto { get; set; } = new List<DocumentacaoProjeto>();
 
     public virtual ICollection<ProjetoSonar> ProjetoSonar { get; set; } = new List<ProjetoSonar>();
-
-    public virtual ICollection<ProjetoTecnologia> ProjetoTecnologia { get; set; } = new List<ProjetoTecnologia>();
 
     public virtual StatusProjeto StatusProjeto { get; set; } = null!;
 
@@ -41,7 +37,7 @@ public partial class Projeto
 
     public virtual TipoProjeto TipoProjeto { get; set; } = null!;
 
-    public virtual ICollection<UsuarioProjetoTecnologia> UsuarioProjetoTecnologia { get; set; } = new List<UsuarioProjetoTecnologia>();
+    public virtual ICollection<Tecnologia> Tecnologia { get; set; } = new List<Tecnologia>();
 
     public virtual ICollection<Usuario> Usuario { get; set; } = new List<Usuario>();
 }

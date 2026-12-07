@@ -37,8 +37,7 @@ namespace API.Repositories.MetricaRepositorys
 
         public async Task<List<Log_FuncionarioMetrica>> ListarHistoricoAsync(
             Guid usuarioId,
-            DateTime? periodoInicio = null,
-            DateTime? periodoFim = null,
+            int nosUltimosDias,
             CancellationToken cancellationToken = default)
         {
             IQueryable<Log_FuncionarioMetrica> query = _context
@@ -46,18 +45,15 @@ namespace API.Repositories.MetricaRepositorys
                 .AsNoTracking()
                 .Where(x => x.UsuarioId == usuarioId);
 
-            if (periodoInicio.HasValue)
+            if(nosUltimosDias > 0 && nosUltimosDias != null)
             {
-                query = query.Where(x => x.PeriodoInicio >= periodoInicio.Value);
-            }
+                DateTime dataBusca = DateTime.UtcNow.AddDays(-nosUltimosDias);
 
-            if (periodoFim.HasValue)
-            {
-                query = query.Where(x => x.PeriodoFim <= periodoFim.Value);
+                query = query.Where(x => x.PeriodoFim >= dataBusca);
             }
 
             return await query
-                .OrderByDescending(x => x.PeriodoInicio)
+                .OrderByDescending(x => x.PeriodoFim)
                 .ThenByDescending(x => x.DataFechamento)
                 .ToListAsync(cancellationToken);
         }

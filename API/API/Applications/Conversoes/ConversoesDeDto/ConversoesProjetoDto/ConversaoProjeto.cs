@@ -30,6 +30,10 @@ public static class ConversaoProjeto
             TipoId = projeto.TipoProjetoId,
             NomeTipo = projeto.TipoProjeto?.NomeTipoProjeto ?? string.Empty,
 
+            Tecnologias = projeto.Tecnologia?
+                .Select(pt => ConversaoTecnologia.ConverterParaDto(pt))
+                .ToList() ?? new List<ListarTecnologiaDto>(),
+
             Prazo = projeto.Prazo.HasValue
                 ? projeto.Prazo.Value.ToString(
                     "dd/MM/yyyy",
@@ -38,10 +42,6 @@ public static class ConversaoProjeto
 
             UsuariosId = projeto.Usuario?.Select(u => u.UsuarioId).ToList() ?? new List<Guid>(),
             QuantidadeColaboradores = projeto.Usuario?.Count ?? 0,
-
-            Tecnologias = projeto.ProjetoTecnologia?
-                .Select(pt => ConversaoTecnologia.ConverterParaDto(pt.Tecnologia))
-                .ToList() ?? new List<ListarTecnologiaDto>(),
 
             DataCriacao = projeto.DataCriacao.HasValue
                 ? projeto.DataCriacao.Value.ToString(

@@ -9,11 +9,17 @@ public partial class Usuario
 
     public string NomeUsuario { get; set; } = null!;
 
+    public string NomeUsuarioGit { get; set; } = null!;
+
+    public string EmailGitPrincipal { get; set; } = null!;
+
     public string EmailPessoal { get; set; } = null!;
 
     public byte[]? Senha { get; set; }
 
     public DateTime? DataAdmissao { get; set; }
+
+    public byte[]? Imagem { get; set; }
 
     public bool Ativo { get; set; }
 
@@ -27,11 +33,7 @@ public partial class Usuario
 
     public virtual Cargo Cargo { get; set; } = null!;
 
-    public virtual ICollection<ConsolidadoMetricaTecnologia> ConsolidadoMetricaTecnologia { get; set; } = new List<ConsolidadoMetricaTecnologia>();
-
     public virtual FuncionarioMetrica? FuncionarioMetrica { get; set; }
-
-    public virtual ICollection<HistoricoPontuacaoMetrica> HistoricoPontuacaoMetrica { get; set; } = new List<HistoricoPontuacaoMetrica>();
 
     public virtual ICollection<Log_FuncionarioMetrica> Log_FuncionarioMetrica { get; set; } = new List<Log_FuncionarioMetrica>();
 
@@ -39,9 +41,11 @@ public partial class Usuario
 
     public virtual ICollection<TecnologiaUsuario> TecnologiaUsuario { get; set; } = new List<TecnologiaUsuario>();
 
-    public virtual ICollection<Ticket> Ticket { get; set; } = new List<Ticket>();
+    public virtual ICollection<Ticket> TicketTransferenciaParaUsuario { get; set; } = new List<Ticket>();
 
     public virtual ICollection<TicketUsuario> TicketUsuario { get; set; } = new List<TicketUsuario>();
+
+    public virtual ICollection<Ticket> TicketUsuarioResponsavelNavigation { get; set; } = new List<Ticket>();
 
     public virtual ICollection<TipoTicketUsuario> TipoTicketUsuario { get; set; } = new List<TipoTicketUsuario>();
 
@@ -49,13 +53,9 @@ public partial class Usuario
 
     public virtual ICollection<TokenRedefinicaoSenha> TokenRedefinicaoSenha { get; set; } = new List<TokenRedefinicaoSenha>();
 
-    public virtual ICollection<UsuarioEmailGit> UsuarioEmailGit { get; set; } = new List<UsuarioEmailGit>();
+    public virtual UsuarioEmailGit? UsuarioEmailGit { get; set; }
 
     public virtual UsuarioGameficacao? UsuarioGameficacao { get; set; }
-
-    public virtual ICollection<UsuarioIdeToken> UsuarioIdeToken { get; set; } = new List<UsuarioIdeToken>();
-
-    public virtual ICollection<UsuarioProjetoTecnologia> UsuarioProjetoTecnologia { get; set; } = new List<UsuarioProjetoTecnologia>();
 
     public virtual ICollection<Projeto> ProjetoNavigation { get; set; } = new List<Projeto>();
 }

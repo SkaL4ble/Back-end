@@ -23,7 +23,7 @@ public class TicketRepository : ITicketRepository
             .Include(t => t.TipoTicket)
             .Include(t => t.StatusTicket)
             .Include(t => t.UsuarioResponsavelNavigation)
-            .Include(t => t.TransferenciaParaUsuarioNavigation)
+            .Include(t => t.TransferenciaParaUsuario)
             .Include(t => t.TicketUsuario)
                 .ThenInclude(tu => tu.Usuario)
             .FirstOrDefaultAsync(t => t.TicketId == id, cancellationToken);
@@ -89,7 +89,7 @@ public class TicketRepository : ITicketRepository
             .Include(t => t.TipoTicket)
             .Include(t => t.StatusTicket)
             .Include(t => t.UsuarioResponsavelNavigation)
-            .Include(t => t.TransferenciaParaUsuarioNavigation)
+            .Include(t => t.TransferenciaParaUsuario)
             .Include(t => t.TicketUsuario)
             .ThenInclude(tu => tu.Usuario)
             .AsNoTracking();
@@ -183,7 +183,7 @@ public class TicketRepository : ITicketRepository
 
     public async Task<List<Usuario>> ListarColaboradoresAsync(int ticketId, CancellationToken cancellationToken = default) =>
         await _context.Usuario
-            .Where(u => u.Ticket.Any(t => t.TicketId == ticketId) && u.Ativo)
+            .Where(u => u.TicketUsuario.Any(tu => tu.TicketId == ticketId) && u.Ativo)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 

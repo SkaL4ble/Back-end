@@ -15,8 +15,7 @@ namespace API.Interfaces.MetricaInterfaces
 
         Task<List<Log_FuncionarioMetrica>> ListarHistoricoAsync(
             Guid usuarioId,
-            DateTime? periodoInicio = null,
-            DateTime? periodoFim = null,
+            int nosUltimosDias,
             CancellationToken cancellationToken = default);
 
         Task<List<FuncionarioMetrica>> ListarAtuaisPorPeriodoAsync(

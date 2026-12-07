@@ -9,5 +9,7 @@ public partial class StatusTicket
 
     public string NomeStatusTicket { get; set; } = null!;
 
-    public virtual ICollection<Ticket> Ticket { get; set; } = new List<Ticket>();
+    public virtual ICollection<Ticket> TicketStatusTicket { get; set; } = new List<Ticket>();
+
+    public virtual ICollection<Ticket> TicketTransferenciaStatusAnterior { get; set; } = new List<Ticket>();
 }

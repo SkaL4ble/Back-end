@@ -5,87 +5,58 @@ SET NOCOUNT ON;
 GO
 
 -- =============================================================================
--- ATRIBUTOS INERENTES DO SISTEMA
+-- ATRIBUTOS DE DOMÍNIO
 -- =============================================================================
 
--- __________________________________TipoUsuario__________________________________
 INSERT INTO dbo.TipoUsuario (NomeTipoUsuario)
 SELECT v.Nome
 FROM (VALUES ('Tech Lead'), ('Colaborador')) v(Nome)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.TipoUsuario t WHERE t.NomeTipoUsuario = v.Nome);
 
--- __________________________________Atuacao______________________________________
 INSERT INTO dbo.Atuacao (NomeAtuacao)
 SELECT v.Nome
 FROM (VALUES
-    ('Backend'),
-    ('Frontend'),
-    ('Fullstack'),
-    ('Docker'),
-    ('Data Engineering'),
-    ('Cybersecurity')
+    ('Backend'), ('Frontend'), ('Fullstack'),
+    ('Docker'), ('Data Engineering'), ('Cybersecurity')
 ) v(Nome)
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM dbo.Atuacao a
-    WHERE a.NomeAtuacao = v.Nome
-);
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Atuacao a WHERE a.NomeAtuacao = v.Nome);
 
--- __________________________________Cargo________________________________________
 INSERT INTO dbo.Cargo (NomeCargo)
 SELECT v.Nome
-FROM (VALUES ('Estagiario'), ('Desenvolvedor Junior'), ('Desenvolvedor Pleno'), ('Desenvolvedor Senior')) v(Nome)
+FROM (VALUES 
+    ('Estagiario'), ('Desenvolvedor Junior'), 
+    ('Desenvolvedor Pleno'), ('Desenvolvedor Senior')
+) v(Nome)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Cargo c WHERE c.NomeCargo = v.Nome);
 
--- __________________________________TipoTicket___________________________________
 INSERT INTO dbo.TipoTicket (NomeTipoTicket)
 SELECT v.Nome
-FROM (VALUES
-    ('Backend'),
-    ('Frontend'),
-    ('Docker'),
-    ('Banco de Dados')
-) v(Nome)
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM dbo.TipoTicket t
-    WHERE t.NomeTipoTicket = v.Nome
-);
-GO
+FROM (VALUES ('Backend'), ('Frontend'), ('Docker'), ('Banco de Dados')) v(Nome)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.TipoTicket t WHERE t.NomeTipoTicket = v.Nome);
 
--- __________________________________StatusTicket_________________________________
 INSERT INTO dbo.StatusTicket (NomeStatusTicket)
 SELECT v.Nome
 FROM (VALUES ('Concluido'), ('Em Andamento'), ('Pendente'), ('Transferencia')) v(Nome)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.StatusTicket s WHERE s.NomeStatusTicket = v.Nome);
 
--- __________________________________TipoProjeto__________________________________
 INSERT INTO dbo.TipoProjeto (NomeTipoProjeto)
 SELECT v.Nome
 FROM (VALUES ('Projeto Teste'), ('API'), ('Web')) v(Nome)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.TipoProjeto t WHERE t.NomeTipoProjeto = v.Nome);
 
--- __________________________________StatusProjeto________________________________
 INSERT INTO dbo.StatusProjeto (NomeStatusProjeto)
 SELECT v.Nome
 FROM (VALUES ('Em Andamento'), ('Concluido')) v(Nome)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.StatusProjeto s WHERE s.NomeStatusProjeto = v.Nome);
 
--- __________________________________Tecnologia___________________________________
 INSERT INTO dbo.Tecnologia (NomeTecnologia)
 SELECT v.Nome
-FROM (VALUES ('C#'), ('Java'), ('Python'), ('SQL'),
-             ('TypeScript'), ('JavaScript'), ('React'), ('Next.js')) v(Nome)
+FROM (VALUES 
+    ('C#'), ('Java'), ('Python'), ('SQL'),
+    ('TypeScript'), ('JavaScript'), ('React'), ('Next.js')
+) v(Nome)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Tecnologia t WHERE t.NomeTecnologia = v.Nome);
 
--- __________________________________TipoMetrica__________________________________
-INSERT INTO dbo.TipoMetrica (NomeMetrica)
-SELECT v.Nome
-FROM (VALUES ('Quantidade'), ('Qualidade'), ('Velocidade')) v(Nome)
-WHERE NOT EXISTS (SELECT 1 FROM dbo.TipoMetrica t WHERE t.NomeMetrica = v.Nome);
-
--- __________________________________Workflow_____________________________________
--- Os ids 1, 2 e 3 correspondem ao switch do ModeloWorkflowSonar.Gerar
 INSERT INTO dbo.Workflow (WorkflowId, NomeWorkflow)
 SELECT v.Id, v.Nome
 FROM (VALUES (1, 'Dotnet'), (2, 'Maven'), (3, 'Scan Action')) v(Id, Nome)
@@ -93,32 +64,19 @@ WHERE NOT EXISTS (SELECT 1 FROM dbo.Workflow w WHERE w.WorkflowId = v.Id);
 GO
 
 -- =============================================================================
--- POPULACAO DE DADOS
+-- TABELAS TEMPORÁRIAS DE APOIO
 -- =============================================================================
 
--- __________________________________Usuarios____________________________________
--- Tech Lead
-IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE UsuarioId = 'B0000000-0000-0000-0000-000000000001')
-    INSERT INTO dbo.Usuario (UsuarioId, NomeUsuario, EmailPessoal, DataAdmissao, TipoUsuarioId, CargoId, AtuacaoId)
-    VALUES ('B0000000-0000-0000-0000-000000000001', 'Tech Lead Teste', 'tech.lead.teste@example.com',
-        '20230101',
-        (SELECT TipoUsuarioId FROM dbo.TipoUsuario WHERE NomeTipoUsuario = 'Tech Lead'),
-        (SELECT CargoId FROM dbo.Cargo WHERE NomeCargo = 'Desenvolvedor Senior'),
-        (SELECT AtuacaoId FROM dbo.Atuacao WHERE NomeAtuacao = 'Fullstack'));
-GO
-
--- Colaboradores (Perfil de 1 a 5: quanto maior, melhor o desempenho gerado nas metricas)
 IF OBJECT_ID('tempdb..#Colaboradores') IS NOT NULL DROP TABLE #Colaboradores;
-
 CREATE TABLE #Colaboradores (
-    Ordem    INT              NOT NULL PRIMARY KEY,
-    UsuarioId UNIQUEIDENTIFIER NOT NULL,
-    Nome     VARCHAR(50)      NOT NULL,
-    Email    VARCHAR(100)     NOT NULL,
-    EmailGit VARCHAR(100)     NOT NULL,
-    Cargo    VARCHAR(30)      NOT NULL,
-    Atuacao  VARCHAR(30)      NOT NULL,
-    Perfil   INT              NOT NULL
+    Ordem       INT              NOT NULL PRIMARY KEY,
+    UsuarioId   UNIQUEIDENTIFIER NOT NULL,
+    Nome        VARCHAR(50)      NOT NULL,
+    Email       VARCHAR(100)     NOT NULL,
+    EmailGit    VARCHAR(100)     NOT NULL,
+    Cargo       VARCHAR(30)      NOT NULL,
+    Atuacao     VARCHAR(30)      NOT NULL,
+    Perfil      INT              NOT NULL
 );
 
 INSERT INTO #Colaboradores (Ordem, UsuarioId, Nome, Email, EmailGit, Cargo, Atuacao, Perfil)
@@ -134,58 +92,96 @@ VALUES
  (9,  'B0000000-0000-0000-0000-00000000000A', 'Gabriela Nunes',      'gabriela.nunes.teste@example.com','gabriela.nunes.git@example.com','Desenvolvedor Pleno',  'Frontend',  4),
  (10, 'B0000000-0000-0000-0000-00000000000B', 'Henrique Dias',       'henrique.dias.teste@example.com','henrique.dias.git@example.com', 'Desenvolvedor Junior', 'Fullstack', 3);
 
-INSERT INTO dbo.Usuario (UsuarioId, NomeUsuario, EmailPessoal, DataAdmissao, TipoUsuarioId, CargoId, AtuacaoId)
-SELECT c.UsuarioId, c.Nome, c.Email,
-       DATEADD(MONTH, c.Ordem, CAST('20240101' AS DATETIME2)),
-       (SELECT TipoUsuarioId FROM dbo.TipoUsuario WHERE NomeTipoUsuario = 'Colaborador'),
-       (SELECT CargoId FROM dbo.Cargo WHERE NomeCargo = c.Cargo),
-       (SELECT AtuacaoId FROM dbo.Atuacao WHERE NomeAtuacao = c.Atuacao)
+IF OBJECT_ID('tempdb..#Projetos') IS NOT NULL DROP TABLE #Projetos;
+CREATE TABLE #Projetos (Idx INT NOT NULL PRIMARY KEY, ProjetoId UNIQUEIDENTIFIER NOT NULL);
+INSERT INTO #Projetos (Idx, ProjetoId)
+VALUES 
+    (1, 'C0000000-0000-0000-0000-000000000001'),
+    (2, 'C0000000-0000-0000-0000-000000000002'),
+    (3, 'C0000000-0000-0000-0000-000000000003'),
+    (4, 'C0000000-0000-0000-0000-000000000004');
+GO
+
+-- =============================================================================
+-- USUÁRIOS
+-- =============================================================================
+
+-- Tech Lead
+IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE UsuarioId = 'B0000000-0000-0000-0000-000000000001')
+BEGIN
+    INSERT INTO dbo.Usuario
+    (
+        UsuarioId, NomeUsuario, NomeUsuarioGit, EmailGitPrincipal, EmailPessoal,
+        DataAdmissao, TipoUsuarioId, CargoId, AtuacaoId
+    )
+    VALUES
+    (
+        'B0000000-0000-0000-0000-000000000001',
+        'Tech Lead Teste',
+        'tech.lead.teste',
+        'tech.lead.git@example.com',
+        'tech.lead.teste@example.com',
+        '20230101',
+        (SELECT TipoUsuarioId FROM dbo.TipoUsuario WHERE NomeTipoUsuario = 'Tech Lead'),
+        (SELECT CargoId FROM dbo.Cargo WHERE NomeCargo = 'Desenvolvedor Senior'),
+        (SELECT AtuacaoId FROM dbo.Atuacao WHERE NomeAtuacao = 'Fullstack')
+    );
+END;
+
+-- Colaboradores
+INSERT INTO dbo.Usuario
+(
+    UsuarioId, NomeUsuario, NomeUsuarioGit, EmailGitPrincipal, EmailPessoal,
+    DataAdmissao, TipoUsuarioId, CargoId, AtuacaoId
+)
+SELECT
+    c.UsuarioId,
+    c.Nome,
+    LOWER(LEFT(c.EmailGit, CHARINDEX('@', c.EmailGit) - 1)),
+    c.EmailGit,
+    c.Email,
+    DATEADD(MONTH, c.Ordem, CAST('20240101' AS DATETIME2)),
+    (SELECT TipoUsuarioId FROM dbo.TipoUsuario WHERE NomeTipoUsuario = 'Colaborador'),
+    (SELECT CargoId FROM dbo.Cargo WHERE NomeCargo = c.Cargo),
+    (SELECT AtuacaoId FROM dbo.Atuacao WHERE NomeAtuacao = c.Atuacao)
 FROM #Colaboradores c
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Usuario u WHERE u.UsuarioId = c.UsuarioId);
 
--- Define a senha "senha" em todos os usuarios, inclusive se ja existirem.
+-- Senha padrão "senha"
 UPDATE dbo.Usuario
 SET Senha = HASHBYTES('SHA2_256', 'senha')
 WHERE UsuarioId = 'B0000000-0000-0000-0000-000000000001'
    OR UsuarioId IN (SELECT UsuarioId FROM #Colaboradores);
 GO
 
--- _______________________________UsuarioEmailGit________________________________
-INSERT INTO dbo.UsuarioEmailGit (UsuarioId, EmailGit)
-SELECT c.UsuarioId, c.EmailGit
+-- UsuarioEmailGit (apenas 1 por usuário – constraint UNIQUE em UsuarioId)
+INSERT INTO dbo.UsuarioEmailGit (UsuarioId, EmailGit, NomeGit)
+SELECT 
+    c.UsuarioId, 
+    c.EmailGit,
+    LOWER(LEFT(c.EmailGit, CHARINDEX('@', c.EmailGit) - 1))
 FROM #Colaboradores c
-WHERE NOT EXISTS (SELECT 1 FROM dbo.UsuarioEmailGit e WHERE e.EmailGit = c.EmailGit);
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.UsuarioEmailGit e WHERE e.UsuarioId = c.UsuarioId
+);
 
--- Segundo e-mail git (redundancia) para alguns colaboradores
-INSERT INTO dbo.UsuarioEmailGit (UsuarioId, EmailGit)
-SELECT c.UsuarioId, REPLACE(c.EmailGit, '.git@', '.alt@')
-FROM #Colaboradores c
-WHERE c.Ordem IN (1, 3, 5)
-  AND NOT EXISTS (SELECT 1 FROM dbo.UsuarioEmailGit e WHERE e.EmailGit = REPLACE(c.EmailGit, '.git@', '.alt@'));
-
--- _____________________________UsuarioGameficacao_______________________________
+-- UsuarioGameficacao
 INSERT INTO dbo.UsuarioGameficacao (UsuarioId, ExperienciaTotal, Nivel)
-SELECT x.UsuarioId, x.Experiencia,
-       CASE WHEN 1 + x.Experiencia / 100 > 10 THEN 10 ELSE 1 + x.Experiencia / 100 END
+SELECT 
+    x.UsuarioId, 
+    x.Experiencia,
+    CASE WHEN 1 + x.Experiencia / 100 > 10 THEN 10 ELSE 1 + x.Experiencia / 100 END
 FROM (
     SELECT c.UsuarioId, c.Perfil * 120 + c.Ordem * 15 AS Experiencia
     FROM #Colaboradores c
 ) x
 WHERE NOT EXISTS (SELECT 1 FROM dbo.UsuarioGameficacao g WHERE g.UsuarioId = x.UsuarioId);
-
--- ______________________________UsuarioIdeToken_________________________________
--- O hash e apenas ilustrativo (SHA-256 de um texto fixo)
-INSERT INTO dbo.UsuarioIdeToken (UsuarioId, NomeDispositivo, ApiKeyHash, UltimoUso)
-SELECT c.UsuarioId,
-       CONCAT('Notebook ', c.Nome),
-       CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', CONCAT('apikey-teste-', CONVERT(VARCHAR(36), c.UsuarioId))), 2),
-       DATEADD(DAY, -c.Ordem, SYSUTCDATETIME())
-FROM #Colaboradores c
-WHERE c.Ordem <= 5
-  AND NOT EXISTS (SELECT 1 FROM dbo.UsuarioIdeToken t WHERE t.UsuarioId = c.UsuarioId);
 GO
 
--- __________________________________Projeto______________________________________
+-- =============================================================================
+-- PROJETOS
+-- =============================================================================
+
 INSERT INTO dbo.Projeto (ProjetoId, NomeProjeto, Prazo, Autor, Descricao, LinkRepositorio, StatusProjetoId, TipoProjetoId)
 SELECT v.ProjetoId, v.Nome, v.Prazo, v.Autor, v.Descricao, v.Link,
        (SELECT StatusProjetoId FROM dbo.StatusProjeto WHERE NomeStatusProjeto = v.Status),
@@ -202,16 +198,7 @@ FROM (VALUES
 ) v(ProjetoId, Nome, Prazo, Autor, Descricao, Link, Status, Tipo)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Projeto p WHERE p.ProjetoId = v.ProjetoId);
 
-IF OBJECT_ID('tempdb..#Projetos') IS NOT NULL DROP TABLE #Projetos;
-CREATE TABLE #Projetos (Idx INT NOT NULL PRIMARY KEY, ProjetoId UNIQUEIDENTIFIER NOT NULL);
-INSERT INTO #Projetos (Idx, ProjetoId)
-VALUES (1, 'C0000000-0000-0000-0000-000000000001'),
-       (2, 'C0000000-0000-0000-0000-000000000002'),
-       (3, 'C0000000-0000-0000-0000-000000000003'),
-       (4, 'C0000000-0000-0000-0000-000000000004');
-
--- ________________________________ProjetoSonar__________________________________
--- O token e um texto ficticio: nao sera descriptografado com a chave real da API
+-- ProjetoSonar
 INSERT INTO dbo.ProjetoSonar (ProjetoId, ChaveSonar, NomeSonar, Descricao, Origem, TokenSonarCriptografado, WorkflowId)
 SELECT v.ProjetoId, v.Chave, v.Nome, v.Descricao, 'LOCAL', 'TOKEN-CRIPTOGRAFADO-DE-TESTE', v.WorkflowId
 FROM (VALUES
@@ -222,43 +209,30 @@ FROM (VALUES
 ) v(ProjetoId, Chave, Nome, Descricao, WorkflowId)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.ProjetoSonar s WHERE s.ChaveSonar = v.Chave);
 
--- ________________________________ProjetoUsuario________________________________
--- Todos no projeto 1; nos demais, cerca de metade dos colaboradores
+-- ProjetoUsuario
 INSERT INTO dbo.ProjetoUsuario (ProjetoId, UsuarioId)
 SELECT p.ProjetoId, c.UsuarioId
 FROM #Colaboradores c
 CROSS JOIN #Projetos p
 WHERE (p.Idx = 1 OR (c.Ordem + p.Idx) % 2 = 0)
-  AND NOT EXISTS (SELECT 1 FROM dbo.ProjetoUsuario pu WHERE pu.ProjetoId = p.ProjetoId AND pu.UsuarioId = c.UsuarioId);
-
--- ______________________________ProjetoTecnologia_______________________________
-INSERT INTO dbo.ProjetoTecnologia (ProjetoId, TecnologiaId, PercentualCodigo, NumeroAtribuicoes, ValorAtribuicoes)
-SELECT v.ProjetoId, t.TecnologiaId, v.Percentual,
-       ABS(CHECKSUM(v.ProjetoId, t.TecnologiaId) % 30) + 10,
-       (ABS(CHECKSUM(v.ProjetoId, t.TecnologiaId) % 30) + 10) * 70
-FROM (VALUES
-    ('C0000000-0000-0000-0000-000000000001', 'C#',         70),
-    ('C0000000-0000-0000-0000-000000000001', 'SQL',        30),
-    ('C0000000-0000-0000-0000-000000000002', 'C#',         75),
-    ('C0000000-0000-0000-0000-000000000002', 'SQL',        25),
-    ('C0000000-0000-0000-0000-000000000003', 'TypeScript', 60),
-    ('C0000000-0000-0000-0000-000000000003', 'Next.js',    40),
-    ('C0000000-0000-0000-0000-000000000004', 'Java',       85),
-    ('C0000000-0000-0000-0000-000000000004', 'SQL',        15)
-) v(ProjetoId, Tecnologia, Percentual)
-JOIN dbo.Tecnologia t ON t.NomeTecnologia = v.Tecnologia
-WHERE NOT EXISTS (
-    SELECT 1 FROM dbo.ProjetoTecnologia pt
-    WHERE pt.ProjetoId = v.ProjetoId AND pt.TecnologiaId = t.TecnologiaId);
+  AND NOT EXISTS (
+      SELECT 1 FROM dbo.ProjetoUsuario pu 
+      WHERE pu.ProjetoId = p.ProjetoId AND pu.UsuarioId = c.UsuarioId
+  );
 GO
 
--- ______________________________TecnologiaUsuario_______________________________
+-- =============================================================================
+-- TECNOLOGIA x USUÁRIO e TIPO TICKET x USUÁRIO
+-- =============================================================================
+
 IF OBJECT_ID('tempdb..#AtuacaoTecnologia') IS NOT NULL DROP TABLE #AtuacaoTecnologia;
 CREATE TABLE #AtuacaoTecnologia (Atuacao VARCHAR(30) NOT NULL, Tecnologia VARCHAR(50) NOT NULL);
+
 INSERT INTO #AtuacaoTecnologia (Atuacao, Tecnologia)
-VALUES ('Backend',   'C#'), ('Backend', 'Java'), ('Backend', 'SQL'), ('Backend', 'Python'),
-       ('Frontend',  'TypeScript'), ('Frontend', 'JavaScript'), ('Frontend', 'React'), ('Frontend', 'Next.js'),
-       ('Fullstack', 'C#'), ('Fullstack', 'SQL'), ('Fullstack', 'TypeScript'), ('Fullstack', 'React');
+VALUES 
+    ('Backend',   'C#'), ('Backend', 'Java'), ('Backend', 'SQL'), ('Backend', 'Python'),
+    ('Frontend',  'TypeScript'), ('Frontend', 'JavaScript'), ('Frontend', 'React'), ('Frontend', 'Next.js'),
+    ('Fullstack', 'C#'), ('Fullstack', 'SQL'), ('Fullstack', 'TypeScript'), ('Fullstack', 'React');
 
 INSERT INTO dbo.TecnologiaUsuario (UsuarioId, TecnologiaId, AfinidadeMedia, NumeroAtribuicoes, ValorAtribuicoes)
 SELECT x.UsuarioId, x.TecnologiaId, x.Afinidade, x.Numero, CAST(x.Numero * x.Afinidade AS DECIMAL(18,2))
@@ -272,14 +246,16 @@ FROM (
 ) x
 WHERE NOT EXISTS (
     SELECT 1 FROM dbo.TecnologiaUsuario tu
-    WHERE tu.UsuarioId = x.UsuarioId AND tu.TecnologiaId = x.TecnologiaId);
+    WHERE tu.UsuarioId = x.UsuarioId AND tu.TecnologiaId = x.TecnologiaId
+);
 
--- ______________________________TipoTicketUsuario_______________________________
-INSERT INTO dbo.TipoTicketUsuario (UsuarioId, TipoTicketId, AfinidadeMedia, ExperienciaTipoTicket, NivelTipoTicket, NumeroAtribuicoes, ValorAtribuicoes)
-SELECT x.UsuarioId, x.TipoTicketId, x.Afinidade, x.Experiencia,
-       CASE WHEN 1 + x.Experiencia / 100 > 10 THEN 10 ELSE 1 + x.Experiencia / 100 END,
-       x.Numero,
-       CAST(x.Numero * x.Afinidade AS DECIMAL(18,2))
+INSERT INTO dbo.TipoTicketUsuario 
+    (UsuarioId, TipoTicketId, AfinidadeMedia, ExperienciaTipoTicket, NivelTipoTicket, NumeroAtribuicoes, ValorAtribuicoes)
+SELECT 
+    x.UsuarioId, x.TipoTicketId, x.Afinidade, x.Experiencia,
+    CASE WHEN 1 + x.Experiencia / 100 > 10 THEN 10 ELSE 1 + x.Experiencia / 100 END,
+    x.Numero,
+    CAST(x.Numero * x.Afinidade AS DECIMAL(18,2))
 FROM (
     SELECT c.UsuarioId, tt.TipoTicketId,
            CAST(40 + c.Perfil * 10 + ABS(CHECKSUM(c.UsuarioId, tt.TipoTicketId) % 10) AS DECIMAL(5,2)) AS Afinidade,
@@ -290,87 +266,47 @@ FROM (
 ) x
 WHERE NOT EXISTS (
     SELECT 1 FROM dbo.TipoTicketUsuario ttu
-    WHERE ttu.UsuarioId = x.UsuarioId AND ttu.TipoTicketId = x.TipoTicketId);
-
--- ___________________________UsuarioProjetoTecnologia___________________________
-INSERT INTO dbo.UsuarioProjetoTecnologia (ProjetoId, UsuarioId, TecnologiaId, LinhasAdicionadas, PontuacaoProjeto)
-SELECT pu.ProjetoId, pu.UsuarioId, pt.TecnologiaId,
-       500 + ABS(CHECKSUM(pu.UsuarioId, pt.ProjetoId, pt.TecnologiaId) % 4000),
-       CAST(50 + ABS(CHECKSUM(pt.TecnologiaId, pu.UsuarioId) % 50) AS DECIMAL(5,2))
-FROM dbo.ProjetoUsuario pu
-JOIN dbo.ProjetoTecnologia pt ON pt.ProjetoId = pu.ProjetoId
-JOIN dbo.TecnologiaUsuario tu ON tu.UsuarioId = pu.UsuarioId AND tu.TecnologiaId = pt.TecnologiaId
-WHERE pu.UsuarioId IN (SELECT UsuarioId FROM #Colaboradores)
-  AND NOT EXISTS (
-    SELECT 1 FROM dbo.UsuarioProjetoTecnologia x
-    WHERE x.ProjetoId = pu.ProjetoId AND x.UsuarioId = pu.UsuarioId AND x.TecnologiaId = pt.TecnologiaId);
+    WHERE ttu.UsuarioId = x.UsuarioId AND ttu.TipoTicketId = x.TipoTicketId
+);
 GO
 
--- ____________HistoricoPontuacaoMetrica / ConsolidadoMetricaTecnologia__________
--- Para cada colaborador x tecnologia x tipo de metrica: 3 eventos que somam a pontuacao atual
-IF OBJECT_ID('tempdb..#Pontos') IS NOT NULL DROP TABLE #Pontos;
+-- =============================================================================
+-- TICKETS
+-- =============================================================================
 
-SELECT tu.UsuarioId, tu.TecnologiaId, tm.TipoMetricaId,
-       CAST(CASE WHEN b.Valor > 100 THEN 100 ELSE b.Valor END AS DECIMAL(5,2)) AS Pontuacao
-INTO #Pontos
-FROM dbo.TecnologiaUsuario tu
-JOIN #Colaboradores c ON c.UsuarioId = tu.UsuarioId
-CROSS JOIN dbo.TipoMetrica tm
-CROSS APPLY (
-    SELECT 40 + c.Perfil * 10 + ABS(CHECKSUM(tu.UsuarioId, tu.TecnologiaId, tm.TipoMetricaId) % 15) AS Valor
-) b;
-
-INSERT INTO dbo.HistoricoPontuacaoMetrica
-    (UsuarioId, TecnologiaId, TipoMetricaId, IncrementoAnterior, ValorIncremento, OrigemEvento, Justificativa, DataRegistro)
-SELECT p.UsuarioId, p.TecnologiaId, p.TipoMetricaId,
-       CAST(p.Pontuacao * (e.N - 1) / 3 AS DECIMAL(5,2)),
-       CAST(p.Pontuacao / 3 AS DECIMAL(5,2)),
-       e.Origem,
-       'Seed de teste',
-       DATEADD(DAY, -(4 - e.N) * 20, GETDATE())
-FROM #Pontos p
-CROSS JOIN (VALUES (1, 'TICKET_CONCLUIDO'), (2, 'SONARQUBE'), (3, 'FECHAMENTO_TRIMESTRE')) e(N, Origem)
-WHERE NOT EXISTS (
-    SELECT 1 FROM dbo.HistoricoPontuacaoMetrica h
-    WHERE h.UsuarioId = p.UsuarioId AND h.TecnologiaId = p.TecnologiaId AND h.TipoMetricaId = p.TipoMetricaId);
-
-INSERT INTO dbo.ConsolidadoMetricaTecnologia (UsuarioId, TecnologiaId, TipoMetricaId, PontuacaoAtual, TotalEventos)
-SELECT p.UsuarioId, p.TecnologiaId, p.TipoMetricaId,
-       CAST(p.Pontuacao * 2 / 3 AS DECIMAL(5,2)) + CAST(p.Pontuacao / 3 AS DECIMAL(5,2)),
-       3
-FROM #Pontos p
-WHERE NOT EXISTS (
-    SELECT 1 FROM dbo.ConsolidadoMetricaTecnologia c
-    WHERE c.UsuarioId = p.UsuarioId AND c.TecnologiaId = p.TecnologiaId AND c.TipoMetricaId = p.TipoMetricaId);
-GO
-
--- __________________________________Tickets______________________________________
 -- Tickets de teste originais
 IF NOT EXISTS (SELECT 1 FROM dbo.Ticket WHERE NomeTicket = 'Ticket teste - Autor 0' AND ProjetoId = 'C0000000-0000-0000-0000-000000000001')
     INSERT INTO dbo.Ticket (NomeTicket, Prioridade, UsuarioResponsavel, ProjetoId, TipoTicketId, StatusTicketId)
-    VALUES ('Ticket teste - Autor 0', 3, 'B0000000-0000-0000-0000-000000000002',
+    VALUES (
+        'Ticket teste - Autor 0', 3, 
+        'B0000000-0000-0000-0000-000000000002',
         'C0000000-0000-0000-0000-000000000001',
         (SELECT TipoTicketId FROM dbo.TipoTicket WHERE NomeTipoTicket = 'Backend'),
-        (SELECT StatusTicketId FROM dbo.StatusTicket WHERE NomeStatusTicket = 'Pendente'));
+        (SELECT StatusTicketId FROM dbo.StatusTicket WHERE NomeStatusTicket = 'Pendente')
+    );
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Ticket WHERE NomeTicket = 'Ticket teste - Autor 1' AND ProjetoId = 'C0000000-0000-0000-0000-000000000001')
     INSERT INTO dbo.Ticket (NomeTicket, Prioridade, UsuarioResponsavel, ProjetoId, TipoTicketId, StatusTicketId)
-    VALUES ('Ticket teste - Autor 1', 2, 'B0000000-0000-0000-0000-000000000003',
+    VALUES (
+        'Ticket teste - Autor 1', 2, 
+        'B0000000-0000-0000-0000-000000000003',
         'C0000000-0000-0000-0000-000000000001',
         (SELECT TipoTicketId FROM dbo.TipoTicket WHERE NomeTipoTicket = 'Frontend'),
-        (SELECT StatusTicketId FROM dbo.StatusTicket WHERE NomeStatusTicket = 'Em Andamento'));
+        (SELECT StatusTicketId FROM dbo.StatusTicket WHERE NomeStatusTicket = 'Em Andamento')
+    );
 
--- 4 tickets por colaborador no trimestre atual (Prioridade: 3 = alta, 2 = media, 1 = baixa)
+-- 4 tickets por colaborador
 INSERT INTO dbo.Ticket (NomeTicket, Prioridade, DataCriacao, DataPrazo, DataEntrega, UsuarioResponsavel, ProjetoId, TipoTicketId, StatusTicketId)
-SELECT CONCAT('Ticket seed - ', c.Nome, ' - ', t.K),
-       t.Prioridade,
-       t.Criacao,
-       CASE WHEN t.K = 3 AND c.Ordem % 2 = 0 THEN '20261215' ELSE t.Prazo END,
-       t.Entrega,
-       c.UsuarioId,
-       p.ProjetoId,
-       (SELECT TipoTicketId FROM dbo.TipoTicket WHERE NomeTipoTicket = t.Tipo),
-       (SELECT StatusTicketId FROM dbo.StatusTicket WHERE NomeStatusTicket = t.Status)
+SELECT 
+    CONCAT('Ticket seed - ', c.Nome, ' - ', t.K),
+    t.Prioridade,
+    t.Criacao,
+    CASE WHEN t.K = 3 AND c.Ordem % 2 = 0 THEN '20261215' ELSE t.Prazo END,
+    t.Entrega,
+    c.UsuarioId,
+    p.ProjetoId,
+    (SELECT TipoTicketId FROM dbo.TipoTicket WHERE NomeTipoTicket = t.Tipo),
+    (SELECT StatusTicketId FROM dbo.StatusTicket WHERE NomeStatusTicket = t.Status)
 FROM #Colaboradores c
 JOIN #Projetos p ON p.Idx = (c.Ordem % 4) + 1
 CROSS JOIN (VALUES
@@ -381,40 +317,52 @@ CROSS JOIN (VALUES
 ) t(K, Prioridade, Tipo, Status, Criacao, Prazo, Entrega)
 WHERE NOT EXISTS (
     SELECT 1 FROM dbo.Ticket x
-    WHERE x.NomeTicket = CONCAT('Ticket seed - ', c.Nome, ' - ', t.K) AND x.ProjetoId = p.ProjetoId);
+    WHERE x.NomeTicket = CONCAT('Ticket seed - ', c.Nome, ' - ', t.K) 
+      AND x.ProjetoId = p.ProjetoId
+);
 GO
 
--- _______________________________TicketUsuario__________________________________
--- Tickets de teste originais
+-- TicketUsuario
 IF NOT EXISTS (
-    SELECT 1 FROM dbo.TicketUsuario tu JOIN dbo.Ticket t ON t.TicketId = tu.TicketId
-    WHERE t.NomeTicket = 'Ticket teste - Autor 0' AND t.ProjetoId = 'C0000000-0000-0000-0000-000000000001'
+    SELECT 1 
+    FROM dbo.TicketUsuario tu
+    JOIN dbo.Ticket t ON t.TicketId = tu.TicketId
+    WHERE t.NomeTicket = 'Ticket teste - Autor 0'
+      AND t.ProjetoId = 'C0000000-0000-0000-0000-000000000001'
       AND tu.UsuarioId = 'B0000000-0000-0000-0000-000000000002'
 )
     INSERT INTO dbo.TicketUsuario (TicketId, UsuarioId, Autor)
-    SELECT TicketId, 'B0000000-0000-0000-0000-000000000002', 0 FROM dbo.Ticket
-    WHERE NomeTicket = 'Ticket teste - Autor 0' AND ProjetoId = 'C0000000-0000-0000-0000-000000000001';
+    SELECT TicketId, 'B0000000-0000-0000-0000-000000000002', 0
+    FROM dbo.Ticket
+    WHERE NomeTicket = 'Ticket teste - Autor 0'
+      AND ProjetoId = 'C0000000-0000-0000-0000-000000000001';
 
 IF NOT EXISTS (
-    SELECT 1 FROM dbo.TicketUsuario tu JOIN dbo.Ticket t ON t.TicketId = tu.TicketId
-    WHERE t.NomeTicket = 'Ticket teste - Autor 1' AND t.ProjetoId = 'C0000000-0000-0000-0000-000000000001'
+    SELECT 1 
+    FROM dbo.TicketUsuario tu
+    JOIN dbo.Ticket t ON t.TicketId = tu.TicketId
+    WHERE t.NomeTicket = 'Ticket teste - Autor 1'
+      AND t.ProjetoId = 'C0000000-0000-0000-0000-000000000001'
       AND tu.UsuarioId = 'B0000000-0000-0000-0000-000000000003'
 )
     INSERT INTO dbo.TicketUsuario (TicketId, UsuarioId, Autor)
-    SELECT TicketId, 'B0000000-0000-0000-0000-000000000003', 1 FROM dbo.Ticket
-    WHERE NomeTicket = 'Ticket teste - Autor 1' AND ProjetoId = 'C0000000-0000-0000-0000-000000000001';
+    SELECT TicketId, 'B0000000-0000-0000-0000-000000000003', 1
+    FROM dbo.Ticket
+    WHERE NomeTicket = 'Ticket teste - Autor 1'
+      AND ProjetoId = 'C0000000-0000-0000-0000-000000000001';
 
--- Autor de cada ticket seed
+-- Autor dos tickets seed
 INSERT INTO dbo.TicketUsuario (TicketId, UsuarioId, Autor)
 SELECT t.TicketId, t.UsuarioResponsavel, 1
 FROM dbo.Ticket t
 WHERE t.NomeTicket LIKE 'Ticket seed - %'
   AND t.UsuarioResponsavel IS NOT NULL
   AND NOT EXISTS (
-    SELECT 1 FROM dbo.TicketUsuario tu
-    WHERE tu.TicketId = t.TicketId AND tu.UsuarioId = t.UsuarioResponsavel);
+      SELECT 1 FROM dbo.TicketUsuario tu
+      WHERE tu.TicketId = t.TicketId AND tu.UsuarioId = t.UsuarioResponsavel
+  );
 
--- Contribuinte (proximo colaborador da lista) nos tickets de numero 1
+-- Contribuinte nos tickets de número 1
 INSERT INTO dbo.TicketUsuario (TicketId, UsuarioId, Autor)
 SELECT t.TicketId, c2.UsuarioId, 0
 FROM dbo.Ticket t
@@ -422,13 +370,15 @@ JOIN #Colaboradores c  ON c.UsuarioId = t.UsuarioResponsavel
 JOIN #Colaboradores c2 ON c2.Ordem = (c.Ordem % 10) + 1
 WHERE t.NomeTicket LIKE 'Ticket seed - % - 1'
   AND NOT EXISTS (
-    SELECT 1 FROM dbo.TicketUsuario tu
-    WHERE tu.TicketId = t.TicketId AND tu.UsuarioId = c2.UsuarioId);
+      SELECT 1 FROM dbo.TicketUsuario tu
+      WHERE tu.TicketId = t.TicketId AND tu.UsuarioId = c2.UsuarioId
+  );
 GO
 
 -- =============================================================================
--- METRICAS: FuncionarioMetrica (trimestre atual) e Log_FuncionarioMetrica (historico)
+-- MÉTRICAS
 -- =============================================================================
+
 IF OBJECT_ID('tempdb..#Periodos') IS NOT NULL DROP TABLE #Periodos;
 
 SELECT v.N,
@@ -472,62 +422,63 @@ FROM (
     FROM #Colaboradores c
     CROSS JOIN #Periodos per
 ) s
--- tickets concluidos (o trimestre atual tem 2/3 do volume)
 CROSS APPLY (SELECT (6 + s.Perfil * 3 + s.R1 % 5) * CASE WHEN s.N = 6 THEN 2 ELSE 3 END / 3 AS TC) k1
--- atribuidos, distribuicao por prioridade e tickets com prazo
-CROSS APPLY (SELECT k1.TC + s.R2 % 4                           AS Atribuidos,
-                    k1.TC * 20 / 100                           AS Alta,
-                    k1.TC * 45 / 100                           AS Media,
+CROSS APPLY (SELECT k1.TC + s.R2 % 4 AS Atribuidos,
+                    k1.TC * 20 / 100 AS Alta,
+                    k1.TC * 45 / 100 AS Media,
                     k1.TC - k1.TC * 20 / 100 - k1.TC * 45 / 100 AS Baixa,
-                    k1.TC - k1.TC / 10                         AS ComPrazo) k2
--- atrasos e inatividade (perfil menor = mais atrasos)
-CROSS APPLY (SELECT k2.ComPrazo * (6 - s.Perfil) / 10          AS Atrasados,
-                    s.R3 % (7 - s.Perfil)                      AS AbertosAtrasados,
-                    s.R4 % (2 + (6 - s.Perfil) * 2)            AS DiasSem) k3
--- notas
-CROSS APPLY (SELECT k2.ComPrazo - k3.Atrasados                 AS NoPrazo,
+                    k1.TC - k1.TC / 10 AS ComPrazo) k2
+CROSS APPLY (SELECT k2.ComPrazo * (6 - s.Perfil) / 10 AS Atrasados,
+                    s.R3 % (7 - s.Perfil) AS AbertosAtrasados,
+                    s.R4 % (2 + (6 - s.Perfil) * 2) AS DiasSem) k3
+CROSS APPLY (SELECT k2.ComPrazo - k3.Atrasados AS NoPrazo,
                     k3.Atrasados * 2 + k3.AbertosAtrasados * 3 + s.R1 % 3 AS DiasAtraso,
-                    CAST(40 + s.Perfil * 8 + s.R2 % 15 AS DECIMAL(5,2))   AS NotaQtd,
+                    CAST(40 + s.Perfil * 8 + s.R2 % 15 AS DECIMAL(5,2)) AS NotaQtd,
                     CAST(CASE WHEN 100 - (k3.Atrasados * 4 + k3.AbertosAtrasados * 5 + k3.DiasSem) < 0
                               THEN 0
                               ELSE 100 - (k3.Atrasados * 4 + k3.AbertosAtrasados * 5 + k3.DiasSem)
-                         END AS DECIMAL(5,2))                             AS NotaVel,
-                    45 + s.Perfil * 8 + s.R3 % 10                         AS Sonar) k4
--- qualidade por dimensao (valores sempre entre 0 e 100)
-CROSS APPLY (SELECT k4.Sonar - 3 + s.R2 % 7                    AS Manut,
-                    k4.Sonar - 4 + s.R4 % 9                    AS Conf,
-                    k4.Sonar - 6 + s.R1 % 13                   AS Seg) k5;
+                         END AS DECIMAL(5,2)) AS NotaVel,
+                    45 + s.Perfil * 8 + s.R3 % 10 AS Sonar) k4
+CROSS APPLY (SELECT k4.Sonar - 3 + s.R2 % 7 AS Manut,
+                    k4.Sonar - 4 + s.R4 % 9 AS Conf,
+                    k4.Sonar - 6 + s.R1 % 13 AS Seg) k5;
 
--- Historico: trimestres fechados (N = 0..5), 6 linhas por colaborador
+-- Log histórico (N = 0 a 5)
 INSERT INTO dbo.Log_FuncionarioMetrica
-    (UsuarioId, PeriodoInicio, PeriodoFim,
-     NotaQuantidade, NotaVelocidade, NotaQualidade,
-     TicketsAtribuidos, TicketsConcluidos,
-     TicketsAltaConcluidos, TicketsMediaConcluidos, TicketsBaixaConcluidos,
-     PontosQuantidade,
-     TicketsComPrazo, TicketsConcluidosNoPrazo, TicketsConcluidosAtrasados, TicketsAbertosAtrasados,
-     DiasAtrasoAcumulados, DiasSemAtividade,
-     QualidadeSonar, QualidadeManutencao, QualidadeConfiabilidade, QualidadeSeguranca,
-     IssuesManutencao, IssuesConfiabilidade, IssuesSeguranca,
-     DataQualidadeSonar, DataFechamento)
-SELECT m.UsuarioId, m.PeriodoInicio, m.PeriodoFim,
-       m.NotaQuantidade, m.NotaVelocidade, m.QualidadeSonar,
-       m.TicketsAtribuidos, m.TicketsConcluidos,
-       m.TicketsAltaConcluidos, m.TicketsMediaConcluidos, m.TicketsBaixaConcluidos,
-       m.PontosQuantidade,
-       m.TicketsComPrazo, m.TicketsConcluidosNoPrazo, m.TicketsConcluidosAtrasados, m.TicketsAbertosAtrasados,
-       m.DiasAtrasoAcumulados, m.DiasSemAtividade,
-       m.QualidadeSonar, m.QualidadeManutencao, m.QualidadeConfiabilidade, m.QualidadeSeguranca,
-       m.IssuesManutencao, m.IssuesConfiabilidade, m.IssuesSeguranca,
-       DATEADD(DAY, -3, m.PeriodoFim),
-       CAST(DATEADD(DAY, 1, CAST(m.PeriodoFim AS DATE)) AS DATETIME2)
+(
+    UsuarioId, PeriodoInicio, PeriodoFim,
+    NotaQuantidade, NotaVelocidade, NotaQualidade,
+    TicketsAtribuidos, TicketsConcluidos,
+    TicketsAltaConcluidos, TicketsMediaConcluidos, TicketsBaixaConcluidos,
+    PontosQuantidade,
+    TicketsComPrazo, TicketsConcluidosNoPrazo, TicketsConcluidosAtrasados, TicketsAbertosAtrasados,
+    DiasAtrasoAcumulados, DiasSemAtividade,
+    QualidadeSonar, QualidadeManutencao, QualidadeConfiabilidade, QualidadeSeguranca,
+    IssuesManutencao, IssuesConfiabilidade, IssuesSeguranca,
+    DataQualidadeSonar, DataFechamento
+)
+SELECT 
+    m.UsuarioId, m.PeriodoInicio, m.PeriodoFim,
+    m.NotaQuantidade, m.NotaVelocidade, m.QualidadeSonar,
+    m.TicketsAtribuidos, m.TicketsConcluidos,
+    m.TicketsAltaConcluidos, m.TicketsMediaConcluidos, m.TicketsBaixaConcluidos,
+    m.PontosQuantidade,
+    m.TicketsComPrazo, m.TicketsConcluidosNoPrazo, m.TicketsConcluidosAtrasados, m.TicketsAbertosAtrasados,
+    m.DiasAtrasoAcumulados, m.DiasSemAtividade,
+    m.QualidadeSonar, m.QualidadeManutencao, m.QualidadeConfiabilidade, m.QualidadeSeguranca,
+    m.IssuesManutencao, m.IssuesConfiabilidade, m.IssuesSeguranca,
+    DATEADD(DAY, -3, m.PeriodoFim),
+    CAST(DATEADD(DAY, 1, CAST(m.PeriodoFim AS DATE)) AS DATETIME2)
 FROM #Metricas m
 WHERE m.N < 6
   AND NOT EXISTS (
-    SELECT 1 FROM dbo.Log_FuncionarioMetrica l
-    WHERE l.UsuarioId = m.UsuarioId AND l.PeriodoInicio = m.PeriodoInicio AND l.PeriodoFim = m.PeriodoFim);
+      SELECT 1 FROM dbo.Log_FuncionarioMetrica l
+      WHERE l.UsuarioId = m.UsuarioId 
+        AND l.PeriodoInicio = m.PeriodoInicio 
+        AND l.PeriodoFim = m.PeriodoFim
+  );
 
--- Trimestre atual (N = 6) para o Tech Lead + todos os colaboradores
+-- Métricas atuais (N = 6) – Tech Lead + colaboradores
 INSERT INTO dbo.FuncionarioMetrica
 (
     UsuarioId, PeriodoInicio, PeriodoFim,
@@ -540,51 +491,50 @@ INSERT INTO dbo.FuncionarioMetrica
     IssuesManutencao, IssuesConfiabilidade, IssuesSeguranca,
     DataUltimaQualidadeSonar, UltimaAtividade
 )
-SELECT v.UsuarioId, v.PeriodoInicio, v.PeriodoFim,
-       v.TicketsAtribuidos, v.TicketsConcluidos,
-       v.TicketsAltaConcluidos, v.TicketsMediaConcluidos, v.TicketsBaixaConcluidos,
-       v.PontosQuantidade, v.NotaQuantidade,
-       v.TicketsComPrazo, v.TicketsConcluidosNoPrazo, v.TicketsConcluidosAtrasados, v.TicketsAbertosAtrasados,
-       v.DiasAtrasoAcumulados, v.DiasSemAtividade, v.NotaVelocidade,
-       v.QualidadeSonar, v.QualidadeManutencao, v.QualidadeConfiabilidade, v.QualidadeSeguranca,
-       v.IssuesManutencao, v.IssuesConfiabilidade, v.IssuesSeguranca,
-       v.DataUltimaQualidadeSonar, v.UltimaAtividade
+SELECT 
+    v.UsuarioId, v.PeriodoInicio, v.PeriodoFim,
+    v.TicketsAtribuidos, v.TicketsConcluidos,
+    v.TicketsAltaConcluidos, v.TicketsMediaConcluidos, v.TicketsBaixaConcluidos,
+    v.PontosQuantidade, v.NotaQuantidade,
+    v.TicketsComPrazo, v.TicketsConcluidosNoPrazo, v.TicketsConcluidosAtrasados, v.TicketsAbertosAtrasados,
+    v.DiasAtrasoAcumulados, v.DiasSemAtividade, v.NotaVelocidade,
+    v.QualidadeSonar, v.QualidadeManutencao, v.QualidadeConfiabilidade, v.QualidadeSeguranca,
+    v.IssuesManutencao, v.IssuesConfiabilidade, v.IssuesSeguranca,
+    v.DataUltimaQualidadeSonar, v.UltimaAtividade
 FROM (
-    -- 1. Tech Lead Teste (Alta entrega e excelente qualidade)
-    SELECT 'B0000000-0000-0000-0000-000000000001' AS UsuarioId,
-           CAST('2026-10-01 00:00:00' AS DATETIME2) AS PeriodoInicio,
-           CAST('2026-12-31 23:59:59.9999999' AS DATETIME2) AS PeriodoFim,
-           22 AS TicketsAtribuidos, 20 AS TicketsConcluidos,
-           8 AS TicketsAltaConcluidos, 9 AS TicketsMediaConcluidos, 3 AS TicketsBaixaConcluidos,
-           CAST(45.00 AS DECIMAL(18,2)) AS PontosQuantidade, CAST(92.50 AS DECIMAL(5,2)) AS NotaQuantidade,
-           18 AS TicketsComPrazo, 17 AS TicketsConcluidosNoPrazo, 1 AS TicketsConcluidosAtrasados, 0 AS TicketsAbertosAtrasados,
-           2 AS DiasAtrasoAcumulados, 0 AS DiasSemAtividade, CAST(94.00 AS DECIMAL(5,2)) AS NotaVelocidade,
-           CAST(93.50 AS DECIMAL(5,2)) AS QualidadeSonar, CAST(95.00 AS DECIMAL(5,2)) AS QualidadeManutencao,
-           CAST(92.00 AS DECIMAL(5,2)) AS QualidadeConfiabilidade, CAST(94.00 AS DECIMAL(5,2)) AS QualidadeSeguranca,
-           1 AS IssuesManutencao, 2 AS IssuesConfiabilidade, 1 AS IssuesSeguranca,
-           DATEADD(DAY, -1, SYSUTCDATETIME()) AS DataUltimaQualidadeSonar, SYSUTCDATETIME() AS UltimaAtividade
+    -- Tech Lead
+    SELECT 
+        'B0000000-0000-0000-0000-000000000001' AS UsuarioId,
+        CAST('2026-10-01 00:00:00' AS DATETIME2) AS PeriodoInicio,
+        CAST('2026-12-31 23:59:59.9999999' AS DATETIME2) AS PeriodoFim,
+        22 AS TicketsAtribuidos, 20 AS TicketsConcluidos,
+        8 AS TicketsAltaConcluidos, 9 AS TicketsMediaConcluidos, 3 AS TicketsBaixaConcluidos,
+        CAST(45.00 AS DECIMAL(18,2)) AS PontosQuantidade, CAST(92.50 AS DECIMAL(5,2)) AS NotaQuantidade,
+        18 AS TicketsComPrazo, 17 AS TicketsConcluidosNoPrazo, 1 AS TicketsConcluidosAtrasados, 0 AS TicketsAbertosAtrasados,
+        2 AS DiasAtrasoAcumulados, 0 AS DiasSemAtividade, CAST(94.00 AS DECIMAL(5,2)) AS NotaVelocidade,
+        CAST(93.50 AS DECIMAL(5,2)) AS QualidadeSonar, CAST(95.00 AS DECIMAL(5,2)) AS QualidadeManutencao,
+        CAST(92.00 AS DECIMAL(5,2)) AS QualidadeConfiabilidade, CAST(94.00 AS DECIMAL(5,2)) AS QualidadeSeguranca,
+        1 AS IssuesManutencao, 2 AS IssuesConfiabilidade, 1 AS IssuesSeguranca,
+        DATEADD(DAY, -1, SYSUTCDATETIME()) AS DataUltimaQualidadeSonar, 
+        SYSUTCDATETIME() AS UltimaAtividade
+
     UNION ALL
-    -- 2..11. Colaboradores calculados a partir de #Metricas (N = 6)
-    SELECT m.UsuarioId, m.PeriodoInicio, m.PeriodoFim,
-           m.TicketsAtribuidos, m.TicketsConcluidos,
-           m.TicketsAltaConcluidos, m.TicketsMediaConcluidos, m.TicketsBaixaConcluidos,
-           m.PontosQuantidade, m.NotaQuantidade,
-           m.TicketsComPrazo, m.TicketsConcluidosNoPrazo, m.TicketsConcluidosAtrasados, m.TicketsAbertosAtrasados,
-           m.DiasAtrasoAcumulados, m.DiasSemAtividade, m.NotaVelocidade,
-           m.QualidadeSonar, m.QualidadeManutencao, m.QualidadeConfiabilidade, m.QualidadeSeguranca,
-           m.IssuesManutencao, m.IssuesConfiabilidade, m.IssuesSeguranca,
-           DATEADD(DAY, -1, SYSUTCDATETIME()), SYSUTCDATETIME()
+
+    -- Colaboradores
+    SELECT 
+        m.UsuarioId, m.PeriodoInicio, m.PeriodoFim,
+        m.TicketsAtribuidos, m.TicketsConcluidos,
+        m.TicketsAltaConcluidos, m.TicketsMediaConcluidos, m.TicketsBaixaConcluidos,
+        m.PontosQuantidade, m.NotaQuantidade,
+        m.TicketsComPrazo, m.TicketsConcluidosNoPrazo, m.TicketsConcluidosAtrasados, m.TicketsAbertosAtrasados,
+        m.DiasAtrasoAcumulados, m.DiasSemAtividade, m.NotaVelocidade,
+        m.QualidadeSonar, m.QualidadeManutencao, m.QualidadeConfiabilidade, m.QualidadeSeguranca,
+        m.IssuesManutencao, m.IssuesConfiabilidade, m.IssuesSeguranca,
+        DATEADD(DAY, -1, SYSUTCDATETIME()), SYSUTCDATETIME()
     FROM #Metricas m
     WHERE m.N = 6
 ) v
 WHERE NOT EXISTS (SELECT 1 FROM dbo.FuncionarioMetrica f WHERE f.UsuarioId = v.UsuarioId);
-
-DROP TABLE #Metricas;
-DROP TABLE #Periodos;
-DROP TABLE #Pontos;
-DROP TABLE #AtuacaoTecnologia;
-DROP TABLE #Projetos;
-DROP TABLE #Colaboradores;
 GO
 
 -- =============================================================================
@@ -601,6 +551,7 @@ DECLARE @Trilhas TABLE
 
 INSERT INTO @Trilhas (Area, Nome, Descricao, Nivel)
 VALUES
+-- Backend
 ('Backend', 'Backend - Execução profissional', 'Refinamento de código, contratos, validações, erros e padrões de manutenção.', 1),
 ('Backend', 'Backend - Qualidade e previsibilidade', 'Testes, logs, paginação, idempotência e configuração por ambiente.', 2),
 ('Backend', 'Backend - Autonomia técnica', 'Persistência, transações, autorização, integração e diagnóstico.', 3),
@@ -612,6 +563,7 @@ VALUES
 ('Backend', 'Backend - Estratégia arquitetural', 'Arquitetura corporativa, governança, riscos e gestão de dívida técnica.', 9),
 ('Backend', 'Backend - Sistemas críticos e inovação', 'Alta disponibilidade, modernização, decisões irreversíveis e referência técnica.', 10),
 
+-- Frontend
 ('Frontend', 'Frontend - Execução profissional', 'Componentização, acessibilidade, estado, padrões visuais e manutenção.', 1),
 ('Frontend', 'Frontend - Qualidade e previsibilidade', 'Testes, contratos, tratamento de estados, erros e documentação.', 2),
 ('Frontend', 'Frontend - Autonomia técnica', 'Arquitetura de componentes, integração, performance e diagnóstico.', 3),
@@ -623,6 +575,7 @@ VALUES
 ('Frontend', 'Frontend - Estratégia de produto digital', 'Governança de design systems, arquitetura corporativa e acessibilidade.', 9),
 ('Frontend', 'Frontend - Experiências críticas e inovação', 'Aplicações críticas, inovação de interação e liderança técnica.', 10),
 
+-- Banco de Dados
 ('Banco de Dados', 'Banco de Dados - Modelagem profissional', 'Modelagem refinada, integridade, nomenclatura e manutenção segura.', 1),
 ('Banco de Dados', 'Banco de Dados - Consultas e índices', 'Consultas, índices, planos de execução e previsibilidade.', 2),
 ('Banco de Dados', 'Banco de Dados - Transações e persistência', 'Transações, concorrência, isolamento, migrations e rollback.', 3),
@@ -634,6 +587,7 @@ VALUES
 ('Banco de Dados', 'Banco de Dados - Estratégia corporativa', 'Governança, catálogo, qualidade, segurança e arquitetura corporativa.', 9),
 ('Banco de Dados', 'Banco de Dados - Sistemas críticos de dados', 'Continuidade, recuperação extrema, inovação e decisões de longo prazo.', 10),
 
+-- Docker
 ('Docker', 'Docker - Containers profissionais', 'Imagens, volumes, redes, configuração e práticas de manutenção.', 1),
 ('Docker', 'Docker - Qualidade e segurança de imagens', 'Builds reproduzíveis, scanning, secrets e políticas de execução.', 2),
 ('Docker', 'Docker - Integração com aplicações', 'CI/CD, ambientes, health checks, logs e diagnóstico.', 3),
@@ -645,38 +599,118 @@ VALUES
 ('Docker', 'Docker - Estratégia de infraestrutura', 'Governança, segurança, custos, multi-cloud e arquitetura corporativa.', 9),
 ('Docker', 'Docker - Plataforma crítica e inovação', 'Alta disponibilidade, modernização, padrões internos e inovação.', 10);
 
-INSERT INTO dbo.TrilhaTreinamento
-    (NomeTrilha, Descricao, Nivel, Ativa)
-SELECT
-    t.Nome,
-    t.Descricao,
-    t.Nivel,
-    1
+INSERT INTO dbo.TrilhaTreinamento (NomeTrilha, Descricao, Nivel, Ativa)
+SELECT t.Nome, t.Descricao, t.Nivel, 1
 FROM @Trilhas t
-WHERE NOT EXISTS
-(
-    SELECT 1
-    FROM dbo.TrilhaTreinamento existente
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.TrilhaTreinamento existente
     WHERE existente.NomeTrilha = t.Nome
 );
 
-INSERT INTO dbo.TrilhaTreinamentoTipoTicket
-    (TrilhaTreinamentoId, TipoTicketId, Ordem, Obrigatoria)
-SELECT
-    trilha.TrilhaTreinamentoId,
-    tipo.TipoTicketId,
-    1,
+INSERT INTO dbo.TrilhaTreinamentoTipoTicket (TrilhaTreinamentoId, TipoTicketId, Ordem, Obrigatoria)
+SELECT 
+    trilha.TrilhaTreinamentoId, 
+    tipo.TipoTicketId, 
+    1, 
     1
 FROM @Trilhas t
-INNER JOIN dbo.TrilhaTreinamento trilha
-    ON trilha.NomeTrilha = t.Nome
-INNER JOIN dbo.TipoTicket tipo
-    ON tipo.NomeTipoTicket = t.Area
-WHERE NOT EXISTS
-(
-    SELECT 1
-    FROM dbo.TrilhaTreinamentoTipoTicket vinculo
+INNER JOIN dbo.TrilhaTreinamento trilha ON trilha.NomeTrilha = t.Nome
+INNER JOIN dbo.TipoTicket tipo ON tipo.NomeTipoTicket = t.Area
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.TrilhaTreinamentoTipoTicket vinculo
     WHERE vinculo.TrilhaTreinamentoId = trilha.TrilhaTreinamentoId
       AND vinculo.TipoTicketId = tipo.TipoTicketId
 );
+GO
+
+-- Documentação dos projetos
+INSERT INTO dbo.DocumentacaoProjeto
+(
+    LinkDocumentacao,
+    ProjetoId
+)
+SELECT
+    v.LinkDocumentacao,
+    v.ProjetoId
+FROM
+(
+    VALUES
+    (
+        'https://docs.example.com/skal4ble/projeto-teste',
+        'C0000000-0000-0000-0000-000000000001'
+    ),
+    (
+        'https://docs.example.com/skal4ble/api',
+        'C0000000-0000-0000-0000-000000000002'
+    ),
+    (
+        'https://docs.example.com/skal4ble/portal-web',
+        'C0000000-0000-0000-0000-000000000003'
+    ),
+    (
+        'https://docs.example.com/skal4ble/servico-metricas',
+        'C0000000-0000-0000-0000-000000000004'
+    )
+) v(LinkDocumentacao, ProjetoId)
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM dbo.DocumentacaoProjeto d
+    WHERE d.ProjetoId = v.ProjetoId
+      AND d.LinkDocumentacao = v.LinkDocumentacao
+);
+GO
+
+INSERT INTO dbo.ProjetoTecnologia
+(
+    ProjetoId,
+    TecnologiaId
+)
+SELECT
+    v.ProjetoId,
+    v.TecnologiaId
+FROM
+(
+    VALUES
+    -- Projeto Teste
+    ('C0000000-0000-0000-0000-000000000001', 1),
+    ('C0000000-0000-0000-0000-000000000001', 4),
+
+    -- API SkaL4ble
+    ('C0000000-0000-0000-0000-000000000002', 1),
+    ('C0000000-0000-0000-0000-000000000002', 2),
+    ('C0000000-0000-0000-0000-000000000002', 3),
+    ('C0000000-0000-0000-0000-000000000002', 4),
+
+    -- Portal Web SkaL4ble
+    ('C0000000-0000-0000-0000-000000000003', 5),
+    ('C0000000-0000-0000-0000-000000000003', 6),
+    ('C0000000-0000-0000-0000-000000000003', 7),
+    ('C0000000-0000-0000-0000-000000000003', 8),
+
+    -- Serviço de Métricas
+    ('C0000000-0000-0000-0000-000000000004', 2),
+    ('C0000000-0000-0000-0000-000000000004', 3),
+    ('C0000000-0000-0000-0000-000000000004', 4)
+
+) v(ProjetoId, TecnologiaId)
+
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM dbo.ProjetoTecnologia pt
+    WHERE pt.ProjetoId = v.ProjetoId
+      AND pt.TecnologiaId = v.TecnologiaId
+);
+GO
+
+-- =============================================================================
+-- LIMPEZA
+-- =============================================================================
+
+IF OBJECT_ID('tempdb..#Metricas') IS NOT NULL DROP TABLE #Metricas;
+IF OBJECT_ID('tempdb..#Periodos') IS NOT NULL DROP TABLE #Periodos;
+IF OBJECT_ID('tempdb..#AtuacaoTecnologia') IS NOT NULL DROP TABLE #AtuacaoTecnologia;
+IF OBJECT_ID('tempdb..#Projetos') IS NOT NULL DROP TABLE #Projetos;
+IF OBJECT_ID('tempdb..#Colaboradores') IS NOT NULL DROP TABLE #Colaboradores;
 GO

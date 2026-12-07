@@ -37,7 +37,7 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesTicketDto
                 NomeStatusTicket = ticket.StatusTicket?.NomeStatusTicket ?? string.Empty,
 
                 TransferenciaParaUsuarioId = ticket.TransferenciaParaUsuarioId,
-                NomeTransferenciaParaUsuario = ticket.TransferenciaParaUsuarioNavigation?.NomeUsuario,
+                NomeTransferenciaParaUsuario = ticket.TransferenciaParaUsuario?.NomeUsuario,
                 TransferenciaMotivo = ticket.TransferenciaMotivo,
                 TransferenciaSolicitadaEm = ticket.TransferenciaSolicitadaEm
             };

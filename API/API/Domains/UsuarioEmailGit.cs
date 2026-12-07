@@ -11,6 +11,8 @@ public partial class UsuarioEmailGit
 
     public string EmailGit { get; set; } = null!;
 
+    public string NomeGit { get; set; } = null!;
+
     public bool Ativo { get; set; }
 
     public virtual Usuario Usuario { get; set; } = null!;

@@ -24,10 +24,10 @@ public class ProjetoRepository : IProjetoRepository
             .Include(p => p.TipoProjeto)
             .Include(p => p.StatusProjeto)
             .Include(p => p.Usuario)
-            .Include(p => p.ProjetoTecnologia)
-                .ThenInclude(pt => pt.Tecnologia)
             .Include(p => p.ProjetoSonar)
             .Include(p => p.DocumentacaoProjeto)
+            .Include(p => p.Tecnologia)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.ProjetoId == id && p.Ativo, cancellationToken);
     }
 
@@ -39,7 +39,9 @@ public class ProjetoRepository : IProjetoRepository
 
     public async Task AtualizarProjetoAsync(Guid id, Projeto projeto, CancellationToken cancellationToken = default)
     {
-        var existente = await _context.Projeto.FirstOrDefaultAsync(p => p.ProjetoId == id && p.Ativo, cancellationToken)
+        var existente = await _context.Projeto
+            .Include(p => p.DocumentacaoProjeto)
+            .FirstOrDefaultAsync(p => p.ProjetoId == id && p.Ativo, cancellationToken)
             ?? throw new InvalidOperationException("Projeto não encontrado");
 
         existente.NomeProjeto = projeto.NomeProjeto;
@@ -48,6 +50,18 @@ public class ProjetoRepository : IProjetoRepository
         existente.StatusProjetoId = projeto.StatusProjetoId;
         existente.TipoProjetoId = projeto.TipoProjetoId;
         existente.Prazo = projeto.Prazo;
+
+        var linksNovos = projeto.DocumentacaoProjeto
+            .Select(d => d.LinkDocumentacao)
+            .ToHashSet();
+
+        var remover = existente.DocumentacaoProjeto
+            .Where(d => !linksNovos.Contains(d.LinkDocumentacao))
+            .ToList();
+        _context.RemoveRange(remover);
+
+        foreach (var link in linksNovos.Where(l => !existente.DocumentacaoProjeto.Any(d => d.LinkDocumentacao == l)))
+            existente.DocumentacaoProjeto.Add(new DocumentacaoProjeto { LinkDocumentacao = link });
 
         await _context.SaveChangesAsync(cancellationToken);
     }
@@ -139,8 +153,6 @@ public class ProjetoRepository : IProjetoRepository
             .Include(p => p.TipoProjeto)
             .Include(p => p.StatusProjeto)
             .Include(p => p.Usuario)
-            .Include(p => p.ProjetoTecnologia)
-                .ThenInclude(pt => pt.Tecnologia)
             .Include(p => p.ProjetoSonar)
             .Include(p => p.DocumentacaoProjeto)
             .Where(p => p.Ativo)

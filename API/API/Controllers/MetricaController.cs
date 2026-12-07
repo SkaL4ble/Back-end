@@ -1,5 +1,6 @@
 ﻿
 using API.Applications.Services.MetricasServices;
+using API.DTOs.MetricaDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -69,8 +70,7 @@ namespace API.Controllers
         [HttpGet("{usuarioId:guid}/historico")]
         public async Task<IActionResult> ListarHistorico(
             Guid usuarioId,
-            [FromQuery] DateTime? periodoInicio,
-            [FromQuery] DateTime? periodoFim,
+            [FromQuery] FiltroMetricaDto dto,
             CancellationToken cancellationToken)
         {
             if (!PodeConsultar(usuarioId))
@@ -82,8 +82,7 @@ namespace API.Controllers
             {
                 var historico = await _service.ListarHistoricoAsync(
                     usuarioId,
-                    periodoInicio,
-                    periodoFim,
+                    dto.NosUltimosDias,
                     cancellationToken);
 
                 return Ok(historico);

@@ -165,24 +165,16 @@ public class MetricasService
 
     public async Task<List<ListarHistoricoMetricaDto>> ListarHistoricoAsync(
         Guid usuarioId,
-        DateTime? periodoInicio = null,
-        DateTime? periodoFim = null,
+        int nosUltimosDias,
         CancellationToken cancellationToken = default)
     {
         await ValidarUsuarioAsync(usuarioId, cancellationToken);
 
-        if (periodoInicio.HasValue &&
-            periodoFim.HasValue &&
-            periodoInicio.Value > periodoFim.Value)
-        {
-            throw new DomainException(
-                "O período inicial não pode ser maior que o período final.");
-        }
+
 
         var historicos = await _repository.ListarHistoricoAsync(
             usuarioId,
-            periodoInicio,
-            periodoFim,
+            nosUltimosDias,
             cancellationToken);
 
         return historicos
