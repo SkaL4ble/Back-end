@@ -62,12 +62,13 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesUsuarioDto
                 EmailGitPrincipal = dto.EmailGit,
                 DataAdmissao = dto.DataAdmissao,
                 CargoId = dto.CargoId,
-                AtuacaoId = dto.AtuacaoId
+                AtuacaoId = dto.AtuacaoId,
             };
 
             usuario.UsuarioEmailGit = new UsuarioEmailGit
             {
                 UsuarioId = usuario.UsuarioId,
+                NomeGit = usuario.NomeUsuarioGit,
                 EmailGit = dto.EmailGit
             };
 

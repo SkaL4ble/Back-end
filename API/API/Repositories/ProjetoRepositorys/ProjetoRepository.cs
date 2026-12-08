@@ -23,16 +23,16 @@ public class ProjetoRepository : IProjetoRepository
             .Include(p => p.AutorNavigation)
             .Include(p => p.TipoProjeto)
             .Include(p => p.StatusProjeto)
-            .Include(p => p.Usuario)
-            .Include(p => p.ProjetoSonar)
-            .Include(p => p.DocumentacaoProjeto)
             .Include(p => p.Tecnologia)
+            .Include(p => p.Usuario)
+            .Include(p => p.DocumentacaoProjeto)
             .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.ProjetoId == id && p.Ativo, cancellationToken);
     }
 
     public async Task CadastrarProjetoAsync(Projeto projeto, CancellationToken cancellationToken = default)
     {
+        await ResolverAssociacoesProjetoAsync(projeto, cancellationToken);
         await _context.Projeto.AddAsync(projeto, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
     }
@@ -41,8 +41,12 @@ public class ProjetoRepository : IProjetoRepository
     {
         var existente = await _context.Projeto
             .Include(p => p.DocumentacaoProjeto)
+            .Include(p => p.Tecnologia)
+            .Include(p => p.Usuario)
             .FirstOrDefaultAsync(p => p.ProjetoId == id && p.Ativo, cancellationToken)
             ?? throw new InvalidOperationException("Projeto não encontrado");
+
+        await ResolverAssociacoesProjetoAsync(projeto, cancellationToken);
 
         existente.NomeProjeto = projeto.NomeProjeto;
         existente.Descricao = projeto.Descricao;
@@ -50,6 +54,14 @@ public class ProjetoRepository : IProjetoRepository
         existente.StatusProjetoId = projeto.StatusProjetoId;
         existente.TipoProjetoId = projeto.TipoProjetoId;
         existente.Prazo = projeto.Prazo;
+
+        existente.Tecnologia.Clear();
+        foreach (var tecnologia in projeto.Tecnologia)
+            existente.Tecnologia.Add(tecnologia);
+
+        existente.Usuario.Clear();
+        foreach (var usuario in projeto.Usuario)
+            existente.Usuario.Add(usuario);
 
         var linksNovos = projeto.DocumentacaoProjeto
             .Select(d => d.LinkDocumentacao)
@@ -64,6 +76,36 @@ public class ProjetoRepository : IProjetoRepository
             existente.DocumentacaoProjeto.Add(new DocumentacaoProjeto { LinkDocumentacao = link });
 
         await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task ResolverAssociacoesProjetoAsync(
+        Projeto projeto,
+        CancellationToken cancellationToken)
+    {
+        var tecnologiaIds = projeto.Tecnologia
+            .Select(tecnologia => tecnologia.TecnologiaId)
+            .Distinct()
+            .ToList();
+        var tecnologias = await _context.Tecnologia
+            .Where(tecnologia => tecnologiaIds.Contains(tecnologia.TecnologiaId))
+            .ToListAsync(cancellationToken);
+
+        if (tecnologias.Count != tecnologiaIds.Count)
+            throw new InvalidOperationException("Uma ou mais tecnologias não foram encontradas");
+
+        var usuarioIds = projeto.Usuario
+            .Select(usuario => usuario.UsuarioId)
+            .Distinct()
+            .ToList();
+        var usuarios = await _context.Usuario
+            .Where(usuario => usuarioIds.Contains(usuario.UsuarioId) && usuario.Ativo)
+            .ToListAsync(cancellationToken);
+
+        if (usuarios.Count != usuarioIds.Count)
+            throw new InvalidOperationException("Um ou mais usuários não foram encontrados ou estão inativos");
+
+        projeto.Tecnologia = tecnologias;
+        projeto.Usuario = usuarios;
     }
 
     public async Task DeletarProjetoAsync(Guid id, CancellationToken cancellationToken = default)
@@ -153,9 +195,8 @@ public class ProjetoRepository : IProjetoRepository
             .Include(p => p.TipoProjeto)
             .Include(p => p.StatusProjeto)
             .Include(p => p.Usuario)
-            .Include(p => p.ProjetoSonar)
-            .Include(p => p.DocumentacaoProjeto)
             .Where(p => p.Ativo)
+            .AsSplitQuery()
             .AsNoTracking();
     }
 

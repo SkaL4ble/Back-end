@@ -69,6 +69,22 @@ public static class ConversaoProjeto
             Prazo = dto.Prazo,
             Ativo = true,
             DataCriacao = DateTime.UtcNow,
+            Tecnologia = dto.TecnologiasIds?
+                .Distinct()
+                .Select(tecnologiaId => new Tecnologia
+                {
+                    TecnologiaId = tecnologiaId
+                })
+                .ToList() ?? new List<Tecnologia>(),
+            Usuario = dto.UsuariosId?
+                .Where(usuarioId => usuarioId.HasValue)
+                .Select(usuarioId => usuarioId.GetValueOrDefault())
+                .Distinct()
+                .Select(usuarioId => new Usuario
+                {
+                    UsuarioId = usuarioId
+                })
+                .ToList() ?? new List<Usuario>(),
             DocumentacaoProjeto = dto.Documentacoes?
                 .Where(link => !string.IsNullOrWhiteSpace(link))
                 .Select(link => new DocumentacaoProjeto

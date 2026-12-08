@@ -23,12 +23,12 @@ namespace API.Applications.Services.ValidacaoServices
             throw new DomainException("O código do GitHub é obrigatório.");
         }
 
-        var clientId = ObterConfiguracao("GitHub:ClientId");
-        var clientSecret = ObterConfiguracao("GitHub:ClientSecret");
+        var clientId = ObterConfiguracao("GitHub__ClientId");
+        var clientSecret = ObterConfiguracao("GitHub__ClientSecret");
 
         if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "O login com GitHub não está configurado no backend.");
         }
 

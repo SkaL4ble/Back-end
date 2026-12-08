@@ -4,7 +4,7 @@ namespace API.Interfaces.ProjetoInterfaces;
 
 public interface IProjetoSonarRepository
 {
-    Task<ProjetoSonar?> ObterPorIdAsync(Guid projetoSonarId, CancellationToken cancellationToken = default);
+    Task<ProjetoSonar?> ObterPorIdAsync(Guid projetoId, CancellationToken cancellationToken = default);
     Task<string?> ObterChaveSonarPorProjetoAsync(Guid projetoId, CancellationToken cancellationToken = default);
     Task<List<Workflow>> ObterWorkflowsAsync(CancellationToken cancellationToken = default);
     Task<bool> WorkflowExisteAsync(int workflowId, CancellationToken cancellationToken = default);

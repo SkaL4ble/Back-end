@@ -137,8 +137,6 @@ public class ProjetoService
 
         await _repository.CadastrarProjetoAsync(projeto, cancellationToken);
 
-        if (dto.UsuariosId.Count > 0)
-            await _repository.AtualizarColaboradoresAsync(projetoId, dto.UsuariosId, cancellationToken);
         await _sonarService.CriarProjetoSonarJuntoAProjetoAsync(projeto, dto.WorkflowId, cancellationToken);
 
         return await ObterPorIdAsync(projetoId, cancellationToken);
@@ -149,7 +147,6 @@ public class ProjetoService
         _ = await BuscarOuFalharAsync(id, cancellationToken);
         await ValidarProjetoAsync(dto, autorId, id, cancellationToken);
         await _repository.AtualizarProjetoAsync(id, ConversaoProjeto.ConverterParaDomain(dto, id, autorId), cancellationToken);
-        await _repository.AtualizarColaboradoresAsync(id, dto.UsuariosId, cancellationToken);
     }
 
     public async Task RemoverAsync(Guid id, CancellationToken cancellationToken = default)

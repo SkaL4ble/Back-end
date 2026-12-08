@@ -323,28 +323,33 @@ public class ProjetoSonarService
     }
 
     private async Task<List<IssueSonarDto>> ListarIssuesPorUsuarioInternoAsync(
-        Guid usuarioId,
-        LerUsuarioDto usuario,
-        CancellationToken cancellationToken)
+    Guid usuarioId,
+    LerUsuarioDto usuario,
+    CancellationToken cancellationToken)
     {
-        var emailsGit = (usuario.EmailsGit ?? Enumerable.Empty<string>())
-            .Where(email => !string.IsNullOrWhiteSpace(email))
-            .Select(email => email.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        // ANÁLISE DE MÚLTIPLOS E-MAILS GIT
+        //var emailsGit = (usuario.EmailsGit ?? Enumerable.Empty<string>())
+        //    .Where(email => !string.IsNullOrWhiteSpace(email))
+        //    .Select(email => email.Trim())
+        //    .Distinct(StringComparer.OrdinalIgnoreCase)
+        //    .ToList();
 
-        if (emailsGit.Count == 0)
-            throw new DomainException("O funcionário não possui e-mail git cadastrado.");
+        //if (emailsGit.Count == 0)
+        //    throw new DomainException("O funcionário não possui e-mail git cadastrado.");
 
-        var idsProjetos = await _repository.ListarIdsPorUsuarioAsync(usuarioId, cancellationToken);
+        var idsProjetos = await _repository.ListarIdsPorUsuarioAsync(
+            usuarioId, cancellationToken);
 
         if (idsProjetos.Count == 0)
             throw new DomainException("O funcionário não está cadastrado em nenhum projeto.");
 
         var chavesSonarLista = new List<string>();
+
         foreach (var projetoId in idsProjetos)
         {
-            var chaves = await _repository.ListarChavesSonarPorProjetoAsync(projetoId, cancellationToken);
+            var chaves = await _repository.ListarChavesSonarPorProjetoAsync(
+                projetoId, cancellationToken);
+
             chavesSonarLista.AddRange(chaves);
         }
 
@@ -354,16 +359,31 @@ public class ProjetoSonarService
 
         var issuesDoFuncionario = new List<IssueSonarDto>();
 
+        // ANÁLISE DE MÚLTIPLOS E-MAILS GIT
+        //foreach (var chaveSonar in chavesSonar)
+        //{
+        //    foreach (var email in emailsGit)
+        //    {
+        //        var issues = await _sonar.ListarIssuesPorFuncionarioAsync(
+        //            chaveSonar, email);
+        //
+        //        issuesDoFuncionario.AddRange(issues);
+        //    }
+        //}
+
+        // ANÁLISE APENAS DO E-MAIL GIT PRINCIPAL
+        if (string.IsNullOrWhiteSpace(usuario.EmailGitPrincipal))
+            throw new DomainException("O funcionário não possui e-mail git principal cadastrado.");
+
         foreach (var chaveSonar in chavesSonar)
         {
-            foreach (var email in emailsGit)
-            {
-                var issues = await _sonar.ListarIssuesPorFuncionarioAsync(chaveSonar, email);
-                issuesDoFuncionario.AddRange(issues);
-            }
+            var issues = await _sonar.ListarIssuesPorFuncionarioAsync(
+                chaveSonar,
+                usuario.EmailGitPrincipal.Trim());
+
+            issuesDoFuncionario.AddRange(issues);
         }
 
-        // A mesma issue pode aparecer por mais de um e-mail (autor e committer)
         return issuesDoFuncionario
             .GroupBy(issue => issue.Chave, StringComparer.OrdinalIgnoreCase)
             .Select(grupo => grupo.First())

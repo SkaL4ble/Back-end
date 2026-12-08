@@ -134,11 +134,27 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesMetricaDto
 
                 TicketsAtribuidos = metrica.TicketsAtribuidos,
                 TicketsConcluidos = metrica.TicketsConcluidos,
+                TicketsAltaConcluidos = metrica.TicketsAltaConcluidos,
+                TicketsMediaConcluidos = metrica.TicketsMediaConcluidos,
+                TicketsBaixaConcluidos = metrica.TicketsBaixaConcluidos,
+                PontosQuantidade = metrica.PontosQuantidade,
+                TicketsComPrazo = metrica.TicketsComPrazo,
                 TicketsConcluidosNoPrazo = metrica.TicketsConcluidosNoPrazo,
                 TicketsConcluidosAtrasados = metrica.TicketsConcluidosAtrasados,
 
                 DiasAtrasoAcumulados = metrica.DiasAtrasoAcumulados,
-                DiasSemAtividade = metrica.DiasSemAtividade
+                DiasSemAtividade = metrica.DiasSemAtividade,
+
+                QualidadeSonar = metrica.QualidadeSonar,
+                QualidadeManutencao = metrica.QualidadeManutencao,
+                QualidadeConfiabilidade = metrica.QualidadeConfiabilidade,
+                QualidadeSeguranca = metrica.QualidadeSeguranca,
+
+                IssuesManutencao = metrica.IssuesManutencao,
+                IssuesConfiabilidade = metrica.IssuesConfiabilidade,
+                IssuesSeguranca = metrica.IssuesSeguranca,
+
+                DataQualidadeSonar = metrica.DataQualidadeSonar
             };
         }
     }

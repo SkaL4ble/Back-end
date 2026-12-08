@@ -31,6 +31,7 @@ using API.Repositories.TicketRepositorys;
 using API.Repositories.UsuarioRepositorys;
 using API.Repositories.ValidacaoRepository;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -222,8 +223,11 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 // ======================= CANCELAMENTO DE CLIENTE =======================
-// Quando o navegador fecha/abre mão da requisição, o token de cancelamento
-// é acionado e o EF lança OperationCanceledException. Não é erro da API:
+// Quando o navegador fecha/abandona a requisição, o token de cancelamento
+// é acionado. Se a consulta ainda não começou, o EF lança
+// OperationCanceledException; se já está em execução no SQL Server, o
+// SqlClient reporta o cancelamento (Attention) como SqlException com a
+// mensagem "Operação cancelada pelo usuário". Nenhum dos dois é erro da API:
 // não há mais ninguém para receber a resposta.
 app.Use(async (context, next) =>
 {
@@ -232,6 +236,12 @@ app.Use(async (context, next) =>
         await next(context);
     }
     catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+    {
+    }
+    catch (SqlException) when (context.RequestAborted.IsCancellationRequested)
+    {
+    }
+    catch (DbUpdateException ex) when (context.RequestAborted.IsCancellationRequested && ex.InnerException is SqlException)
     {
     }
 });
