@@ -460,7 +460,7 @@ public partial class SkaL4bleContext : DbContext
 
             entity.HasIndex(e => e.UsuarioEmailGitId, "UQ__UsuarioE__0211AAA9048CE0FD").IsUnique();
 
-            entity.HasIndex(e => e.UsuarioId, "UQ__UsuarioE__2B3DE7B9ED4CF608").IsUnique();
+            entity.HasIndex(e => e.UsuarioId, "UQ_UsuarioEmailGit_Usuario").IsUnique();
 
             entity.HasIndex(e => e.EmailGit, "UQ__UsuarioE__BDF517A98217DBB6").IsUnique();
 

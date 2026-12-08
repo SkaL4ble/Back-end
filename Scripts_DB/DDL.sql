@@ -326,11 +326,12 @@ GO
 -- REDUNDANCIA DE GIT
 CREATE TABLE UsuarioEmailGit (
     UsuarioEmailGitId INT IDENTITY(1,1) NOT NULL UNIQUE,
-    UsuarioId UNIQUEIDENTIFIER NOT NULL UNIQUE,
+    UsuarioId UNIQUEIDENTIFIER NOT NULL,
     EmailGit VARCHAR(100) NOT NULL UNIQUE,
     NomeGit VARCHAR(50) NOT NULL UNIQUE,
     Ativo BIT NOT NULL DEFAULT 1,
     CONSTRAINT PK_UsuarioEmailGit PRIMARY KEY (UsuarioEmailGitId),
+    CONSTRAINT UQ_UsuarioEmailGit_Usuario UNIQUE (UsuarioId),
     CONSTRAINT UQ_UsuarioEmailGit_Email UNIQUE (EmailGit),
     CONSTRAINT FK_UsuarioEmailGit_Usuario FOREIGN KEY (UsuarioId)
         REFERENCES Usuario (UsuarioId) ON DELETE CASCADE

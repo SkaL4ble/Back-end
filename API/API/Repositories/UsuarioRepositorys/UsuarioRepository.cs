@@ -59,7 +59,12 @@ namespace API.Repositories.UsuarioRepositorys
                     .Any(t => filtro.TecnologiasIds.Contains(t.TecnologiaId)));
             }
 
-            return await query.ToListAsync(cancellationToken);
+            return (await query.ToListAsync(cancellationToken))
+                // UsuarioEmailGit é 1:1 no modelo; se o banco tiver mais de
+                // uma linha por usuário, o JOIN duplica o usuário na listagem.
+                .GroupBy(usuario => usuario.UsuarioId)
+                .Select(grupo => grupo.First())
+                .ToList();
         }
 
         public async Task<Usuario?> BuscarPorIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -104,7 +109,9 @@ namespace API.Repositories.UsuarioRepositorys
             return await _context.Usuario
     .Include(u => u.TipoUsuario)
     .Include(u => u.UsuarioEmailGit)
-    .SingleOrDefaultAsync(u =>
+    // O include 1:1 com mais de uma linha de e-mail git duplica o usuário,
+    // por isso FirstOrDefault em vez de SingleOrDefault.
+    .FirstOrDefaultAsync(u =>
         u.Ativo &&
         (u.EmailPessoal.ToLower() == emailNormalizado ||
          (u.UsuarioEmailGit != null && u.UsuarioEmailGit.Ativo && u.UsuarioEmailGit.EmailGit.ToLower() == emailNormalizado)),

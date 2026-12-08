@@ -57,11 +57,6 @@ FROM (VALUES
 ) v(Nome)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Tecnologia t WHERE t.NomeTecnologia = v.Nome);
 
-INSERT INTO dbo.TipoMetrica (NomeMetrica)
-SELECT v.Nome
-FROM (VALUES ('Quantidade'), ('Qualidade'), ('Velocidade')) v(Nome)
-WHERE NOT EXISTS (SELECT 1 FROM dbo.TipoMetrica t WHERE t.NomeMetrica = v.Nome);
-
 INSERT INTO dbo.Workflow (WorkflowId, NomeWorkflow)
 SELECT v.Id, v.Nome
 FROM (VALUES (1, 'Dotnet'), (2, 'Maven'), (3, 'Scan Action')) v(Id, Nome)
