@@ -28,7 +28,7 @@ namespace API.Applications.Services.ValidacaoServices
 
         if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "O login com GitHub não está configurado no backend.");
         }
 
