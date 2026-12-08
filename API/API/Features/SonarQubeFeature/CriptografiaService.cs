@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.DataProtection;
 
-namespace API.Applications.Services.SonarCube;
+namespace API.Features.SonarQubeFeature;
 
 public class CriptografiaService
 {

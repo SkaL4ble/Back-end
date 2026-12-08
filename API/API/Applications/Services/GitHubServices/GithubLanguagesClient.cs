@@ -1,0 +1,138 @@
+﻿using API.Interfaces.IGitHubInterfaces;
+using System.Net;
+using System.Text.Json.Serialization;
+
+namespace API.Applications.Services.GitHubServices
+{
+    public sealed class GitHubLanguagesClient(HttpClient httpClient) : IGitHubLanguagesClient
+    {
+        private const int RepositoriosPorPagina = 100;
+        private const int ConcorrenciaLinguagens = 4;
+
+        public async Task<GitHubLanguageSnapshot> ObterLinguagensDoUsuarioAsync(
+            string nomeUsuarioGit,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(nomeUsuarioGit))
+                throw new ArgumentException("O nome do usuário GitHub é obrigatório.", nameof(nomeUsuarioGit));
+
+            var repositorios = new List<RepositorioGitHub>();
+            for (var pagina = 1; ; pagina++)
+            {
+                var caminho = $"users/{Uri.EscapeDataString(nomeUsuarioGit.Trim())}/repos?type=owner&per_page={RepositoriosPorPagina}&page={pagina}";
+                var repositoriosDaPagina = await ObterJsonAsync<List<RepositorioGitHub>>(caminho, cancellationToken)
+                    ?? new List<RepositorioGitHub>();
+
+                repositorios.AddRange(repositoriosDaPagina.Where(repo => !repo.Fork && !repo.Archived));
+                if (repositoriosDaPagina.Count < RepositoriosPorPagina)
+                    break;
+            }
+
+            var totalPorLinguagem = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+            var repositoriosAnalisados = 0;
+
+            foreach (var lote in repositorios.Chunk(ConcorrenciaLinguagens))
+            {
+                var respostas = await Task.WhenAll(
+                    lote.Select(repo => TentarObterLinguagensAsync(repo, cancellationToken)));
+
+                foreach (var linguagens in respostas)
+                {
+                    if (linguagens is null)
+                        continue;
+
+                    repositoriosAnalisados++;
+                    SomarLinguagens(totalPorLinguagem, linguagens);
+                }
+            }
+
+            return new GitHubLanguageSnapshot(totalPorLinguagem, repositoriosAnalisados);
+        }
+
+        public async Task<Dictionary<string, long>> ObterLinguagensDoRepositorioAsync(
+            string proprietario,
+            string nomeRepositorio,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(proprietario) || string.IsNullOrWhiteSpace(nomeRepositorio))
+                throw new ArgumentException("Informe o proprietário e o nome do repositório GitHub.");
+
+            var caminho = $"repos/{Uri.EscapeDataString(proprietario)}/{Uri.EscapeDataString(nomeRepositorio)}/languages";
+            return await ObterJsonAsync<Dictionary<string, long>>(caminho, cancellationToken)
+                ?? new Dictionary<string, long>();
+        }
+
+        private async Task<Dictionary<string, long>?> TentarObterLinguagensAsync(
+            RepositorioGitHub repositorio,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await ObterLinguagensDoRepositorioAsync(
+                    repositorio.Owner.Login,
+                    repositorio.Name,
+                    cancellationToken);
+            }
+            catch (GitHubApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                // O repositório pode ter sido removido ou tornado privado depois da listagem.
+                return null;
+            }
+        }
+
+        private async Task<T?> ObterJsonAsync<T>(string caminho, CancellationToken cancellationToken)
+        {
+            using var resposta = await httpClient.GetAsync(
+                caminho,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+
+            if (!resposta.IsSuccessStatusCode)
+            {
+                var limiteAtingido = resposta.StatusCode == HttpStatusCode.TooManyRequests ||
+                    (resposta.StatusCode == HttpStatusCode.Forbidden &&
+                     resposta.Headers.TryGetValues("X-RateLimit-Remaining", out var restantes) &&
+                     restantes.FirstOrDefault() == "0");
+                throw new GitHubApiException(resposta.StatusCode, limiteAtingido);
+            }
+
+            return await resposta.Content.ReadFromJsonAsync<T>(cancellationToken: cancellationToken);
+        }
+
+        private static void SomarLinguagens(
+            IDictionary<string, long> totais,
+            IReadOnlyDictionary<string, long> linguagens)
+        {
+            foreach (var (nome, bytes) in linguagens)
+            {
+                if (bytes <= 0)
+                    continue;
+
+                totais[nome] = totais.TryGetValue(nome, out var atual)
+                    ? checked(atual + bytes)
+                    : bytes;
+            }
+        }
+
+        private sealed class RepositorioGitHub
+        {
+            [JsonPropertyName("name")]
+            public string Name { get; init; } = string.Empty;
+
+            [JsonPropertyName("fork")]
+            public bool Fork { get; init; }
+
+            [JsonPropertyName("archived")]
+            public bool Archived { get; init; }
+
+            [JsonPropertyName("owner")]
+            public ProprietarioGitHub Owner { get; init; } = new();
+        }
+
+        private sealed class ProprietarioGitHub
+        {
+            [JsonPropertyName("login")]
+            public string Login { get; init; } = string.Empty;
+        }
+    }
+}

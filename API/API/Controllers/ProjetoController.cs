@@ -1,6 +1,8 @@
 ﻿using API.Applications.Services.ProjetoService;
 using API.Applications.Services.ProjetoServices;
+using API.Applications.Services.GitHubServices;
 using API.DTOs.ProjetoDto;
+using API.DTOs.GitHubDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,10 +16,40 @@ namespace API.Controllers
     public class ProjetoController : ControllerBase
     {
         private readonly ProjetoService _service;
+        private readonly GitHubTecnologiaService _githubTecnologiaService;
 
-        public ProjetoController(ProjetoService service)
+        public ProjetoController(ProjetoService service, GitHubTecnologiaService githubTecnologiaService)
         {
             _service = service;
+            _githubTecnologiaService = githubTecnologiaService;
+        }
+
+        [HttpPost("{id:guid}/tecnologias/sincronizar-github")]
+        [Authorize(Roles = "Tech Lead")]
+        [ProducesResponseType(typeof(GitHubTecnologiaSyncDto), StatusCodes.Status200OK)]
+        public async Task<ActionResult<GitHubTecnologiaSyncDto>> SincronizarTecnologiasGitHub(
+            Guid id,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _githubTecnologiaService.SincronizarProjetoAsync(id, cancellationToken));
+            }
+            catch (DomainException ex)
+            {
+                return ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(ex.Message)
+                    : BadRequest(ex.Message);
+            }
+            catch (GitHubApiException ex)
+            {
+                var statusCode = ex.LimiteAtingido
+                    ? StatusCodes.Status429TooManyRequests
+                    : ex.StatusCode == System.Net.HttpStatusCode.NotFound
+                        ? StatusCodes.Status404NotFound
+                        : StatusCodes.Status502BadGateway;
+                return StatusCode(statusCode, ex.Message);
+            }
         }
 
         //========================================= CRUD =========================================

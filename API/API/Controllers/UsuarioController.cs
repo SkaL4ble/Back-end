@@ -1,4 +1,6 @@
 ﻿using API.Applications.Services.UsuarioServices;
+using API.Applications.Services.GitHubServices;
+using API.DTOs.GitHubDto;
 using API.DTOs.UsuarioDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
@@ -11,10 +13,40 @@ namespace API.Controllers
     public class UsuarioController : ControllerBase
     {
         private readonly UsuarioService _service;
-        
-        public UsuarioController(UsuarioService service)
+        private readonly GitHubTecnologiaService _githubTecnologiaService;
+
+        public UsuarioController(UsuarioService service, GitHubTecnologiaService githubTecnologiaService)
         {
             _service = service;
+            _githubTecnologiaService = githubTecnologiaService;
+        }
+
+        [HttpPost("{id:guid}/tecnologias/sincronizar-github")]
+        [Authorize(Roles = "Tech Lead")]
+        [ProducesResponseType(typeof(GitHubTecnologiaSyncDto), StatusCodes.Status200OK)]
+        public async Task<ActionResult<GitHubTecnologiaSyncDto>> SincronizarTecnologiasGitHub(
+            Guid id,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _githubTecnologiaService.SincronizarUsuarioAsync(id, cancellationToken));
+            }
+            catch (DomainException ex)
+            {
+                return ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(ex.Message)
+                    : BadRequest(ex.Message);
+            }
+            catch (GitHubApiException ex)
+            {
+                var statusCode = ex.LimiteAtingido
+                    ? StatusCodes.Status429TooManyRequests
+                    : ex.StatusCode == System.Net.HttpStatusCode.NotFound
+                        ? StatusCodes.Status404NotFound
+                        : StatusCodes.Status502BadGateway;
+                return StatusCode(statusCode, ex.Message);
+            }
         }
 
         [HttpGet]

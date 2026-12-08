@@ -30,8 +30,14 @@ public static class ConversaoProjeto
             TipoId = projeto.TipoProjetoId,
             NomeTipo = projeto.TipoProjeto?.NomeTipoProjeto ?? string.Empty,
 
-            Tecnologias = projeto.Tecnologia?
-                .Select(pt => ConversaoTecnologia.ConverterParaDto(pt))
+            Tecnologias = projeto.ProjetoTecnologia?
+                .Where(vinculo => vinculo.Tecnologia != null)
+                .Select(vinculo =>
+                {
+                    var dto = ConversaoTecnologia.ConverterParaDto(vinculo.Tecnologia);
+                    dto.PercentualGitHub = vinculo.PercentualGitHub;
+                    return dto;
+                })
                 .ToList() ?? new List<ListarTecnologiaDto>(),
 
             Prazo = projeto.Prazo.HasValue
@@ -69,6 +75,23 @@ public static class ConversaoProjeto
             Prazo = dto.Prazo,
             Ativo = true,
             DataCriacao = DateTime.UtcNow,
+            ProjetoTecnologia = dto.TecnologiasIds?
+                .Distinct()
+                .Select(tecnologiaId => new ProjetoTecnologia
+                {
+                    ProjetoId = projetoId,
+                    TecnologiaId = tecnologiaId
+                })
+                .ToList() ?? new List<ProjetoTecnologia>(),
+            Usuario = dto.UsuariosId?
+                .Where(usuarioId => usuarioId.HasValue)
+                .Select(usuarioId => usuarioId.GetValueOrDefault())
+                .Distinct()
+                .Select(usuarioId => new Usuario
+                {
+                    UsuarioId = usuarioId
+                })
+                .ToList() ?? new List<Usuario>(),
             DocumentacaoProjeto = dto.Documentacoes?
                 .Where(link => !string.IsNullOrWhiteSpace(link))
                 .Select(link => new DocumentacaoProjeto

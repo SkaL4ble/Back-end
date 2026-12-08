@@ -30,6 +30,8 @@ public partial class SkaL4bleContext : DbContext
 
     public virtual DbSet<ProjetoSonar> ProjetoSonar { get; set; }
 
+    public virtual DbSet<ProjetoTecnologia> ProjetoTecnologia { get; set; }
+
     public virtual DbSet<StatusProjeto> StatusProjeto { get; set; }
 
     public virtual DbSet<StatusTicket> StatusTicket { get; set; }
@@ -41,8 +43,6 @@ public partial class SkaL4bleContext : DbContext
     public virtual DbSet<Ticket> Ticket { get; set; }
 
     public virtual DbSet<TicketUsuario> TicketUsuario { get; set; }
-
-    public virtual DbSet<TipoMetrica> TipoMetrica { get; set; }
 
     public virtual DbSet<TipoProjeto> TipoProjeto { get; set; }
 
@@ -175,20 +175,6 @@ public partial class SkaL4bleContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Projeto_TipoProjeto");
 
-            entity.HasMany(d => d.Tecnologia).WithMany(p => p.Projeto)
-                .UsingEntity<Dictionary<string, object>>(
-                    "ProjetoTecnologia",
-                    r => r.HasOne<Tecnologia>().WithMany()
-                        .HasForeignKey("TecnologiaId")
-                        .HasConstraintName("FK_ProjetoTecnologia_Tecnologia"),
-                    l => l.HasOne<Projeto>().WithMany()
-                        .HasForeignKey("ProjetoId")
-                        .HasConstraintName("FK_ProjetoTecnologia_Projeto"),
-                    j =>
-                    {
-                        j.HasKey("ProjetoId", "TecnologiaId");
-                    });
-
             entity.HasMany(d => d.Usuario).WithMany(p => p.ProjetoNavigation)
                 .UsingEntity<Dictionary<string, object>>(
                     "ProjetoUsuario",
@@ -236,6 +222,21 @@ public partial class SkaL4bleContext : DbContext
                 .HasConstraintName("FK_ProjetoSonar_Workflow");
         });
 
+        modelBuilder.Entity<ProjetoTecnologia>(entity =>
+        {
+            entity.HasKey(e => new { e.ProjetoId, e.TecnologiaId });
+
+            entity.Property(e => e.PercentualGitHub).HasColumnType("decimal(5, 2)");
+
+            entity.HasOne(d => d.Projeto).WithMany(p => p.ProjetoTecnologia)
+                .HasForeignKey(d => d.ProjetoId)
+                .HasConstraintName("FK_ProjetoTecnologia_Projeto");
+
+            entity.HasOne(d => d.Tecnologia).WithMany(p => p.ProjetoTecnologia)
+                .HasForeignKey(d => d.TecnologiaId)
+                .HasConstraintName("FK_ProjetoTecnologia_Tecnologia");
+        });
+
         modelBuilder.Entity<StatusProjeto>(entity =>
         {
             entity.HasIndex(e => e.NomeStatusProjeto, "UQ_StatusProjeto_Nome").IsUnique();
@@ -269,6 +270,7 @@ public partial class SkaL4bleContext : DbContext
 
             entity.Property(e => e.AfinidadeMedia).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.DataUltimaAtualizacao).HasDefaultValueSql("(sysutcdatetime())");
+            entity.Property(e => e.PercentualGitHub).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.ValorAtribuicoes).HasColumnType("decimal(18, 2)");
 
             entity.HasOne(d => d.Tecnologia).WithMany(p => p.TecnologiaUsuario)
@@ -337,15 +339,6 @@ public partial class SkaL4bleContext : DbContext
             entity.HasOne(d => d.Usuario).WithMany(p => p.TicketUsuario)
                 .HasForeignKey(d => d.UsuarioId)
                 .HasConstraintName("FK_TicketUsuario_Usuario");
-        });
-
-        modelBuilder.Entity<TipoMetrica>(entity =>
-        {
-            entity.HasIndex(e => e.NomeMetrica, "UQ_TipoMetrica_Nome").IsUnique();
-
-            entity.Property(e => e.NomeMetrica)
-                .HasMaxLength(50)
-                .IsUnicode(false);
         });
 
         modelBuilder.Entity<TipoProjeto>(entity =>
@@ -483,13 +476,9 @@ public partial class SkaL4bleContext : DbContext
         {
             entity.HasIndex(e => e.EmailGit, "UQ_UsuarioEmailGit_Email").IsUnique();
 
-            entity.HasIndex(e => e.UsuarioEmailGitId, "UQ__UsuarioE__0211AAA9048CE0FD").IsUnique();
+            entity.HasIndex(e => e.NomeGit, "UQ_UsuarioEmailGit_Nome").IsUnique();
 
-            entity.HasIndex(e => e.UsuarioId, "UQ__UsuarioE__2B3DE7B9ED4CF608").IsUnique();
-
-            entity.HasIndex(e => e.EmailGit, "UQ__UsuarioE__BDF517A98217DBB6").IsUnique();
-
-            entity.HasIndex(e => e.NomeGit, "UQ__UsuarioE__DD6C052AFD345688").IsUnique();
+            entity.HasIndex(e => e.UsuarioId, "UQ_UsuarioEmailGit_Usuario").IsUnique();
 
             entity.Property(e => e.Ativo).HasDefaultValue(true);
             entity.Property(e => e.EmailGit)

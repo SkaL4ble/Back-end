@@ -9,7 +9,7 @@ public partial class Tecnologia
 
     public string NomeTecnologia { get; set; } = null!;
 
-    public virtual ICollection<TecnologiaUsuario> TecnologiaUsuario { get; set; } = new List<TecnologiaUsuario>();
+    public virtual ICollection<ProjetoTecnologia> ProjetoTecnologia { get; set; } = new List<ProjetoTecnologia>();
 
-    public virtual ICollection<Projeto> Projeto { get; set; } = new List<Projeto>();
+    public virtual ICollection<TecnologiaUsuario> TecnologiaUsuario { get; set; } = new List<TecnologiaUsuario>();
 }

@@ -159,8 +159,7 @@ public class MetricasService
 
         var metrica = await _repository.ObterAtualAsync(usuarioId, cancellationToken);
 
-        return metrica ?? throw new KeyNotFoundException(
-            "Não existem métricas atuais para este funcionário.");
+        return metrica ?? null;
     }
 
     public async Task<List<ListarHistoricoMetricaDto>> ListarHistoricoAsync(

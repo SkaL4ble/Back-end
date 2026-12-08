@@ -50,6 +50,8 @@ namespace API.Repositories.MetricaRepositorys
                 DateTime dataBusca = DateTime.UtcNow.AddDays(-nosUltimosDias);
 
                 query = query.Where(x => x.PeriodoFim >= dataBusca);
+
+                Console.WriteLine("Hello WOrd");
             }
 
             return await query

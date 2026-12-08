@@ -25,6 +25,7 @@ namespace API.Repositories.UsuarioRepositorys
                 .Include(u => u.Projeto)
                 .Include(u => u.TicketUsuario)
                 .Include(u => u.TecnologiaUsuario)
+                    .ThenInclude(vinculo => vinculo.Tecnologia)
                 .AsNoTracking();
         }
 
@@ -62,9 +63,25 @@ namespace API.Repositories.UsuarioRepositorys
             return await query.ToListAsync(cancellationToken);
         }
 
+        //public async Task<List<UsuarioEmailGit>> ListarEmailsGit(Guid usuarioId, CancellationToken cancellationToken = default)
+        //{
+        //    return 
+        //}
+
         public async Task<Usuario?> BuscarPorIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            return await _context.Usuario.FindAsync(new object[] { id }, cancellationToken);
+            return await _context.Usuario.Include(u => u.TipoUsuario)
+        .Include(u => u.Cargo)
+        .Include(u => u.Atuacao)
+        .Include(u => u.UsuarioEmailGit)
+        .Include(u => u.Projeto)
+        .Include(u => u.TicketUsuario)
+        .Include(u => u.TecnologiaUsuario)
+            .ThenInclude(vinculo => vinculo.Tecnologia)
+        .AsNoTracking()
+        .FirstOrDefaultAsync(
+            u => u.UsuarioId == id,
+            cancellationToken);
         }
 
         public async Task CadastrarAsync(Usuario usuario, CancellationToken cancellationToken = default)
@@ -107,7 +124,7 @@ namespace API.Repositories.UsuarioRepositorys
     .SingleOrDefaultAsync(u =>
         u.Ativo &&
         (u.EmailPessoal.ToLower() == emailNormalizado ||
-         (u.UsuarioEmailGit != null && u.UsuarioEmailGit.Ativo && u.UsuarioEmailGit.EmailGit.ToLower() == emailNormalizado)),
+         (u.EmailGitPrincipal != null && u.EmailGitPrincipal.ToLower() == emailNormalizado)),
         cancellationToken);
         }
 

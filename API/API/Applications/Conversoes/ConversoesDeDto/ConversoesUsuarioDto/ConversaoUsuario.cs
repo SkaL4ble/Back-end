@@ -1,5 +1,6 @@
 ﻿using API.Domains;
 using API.DTOs.UsuarioDto;
+using API.DTOs.TecnologiaDto;
 
 namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesUsuarioDto
 {
@@ -36,7 +37,15 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesUsuarioDto
                     .ToList() ?? new List<int>(),
                 TecnologiasIds = entity.TecnologiaUsuario?
                     .Select(tecnologia => tecnologia.TecnologiaId)
-                    .ToList() ?? new List<int>()
+                    .ToList() ?? new List<int>(),
+                Tecnologias = entity.TecnologiaUsuario?
+                    .Select(vinculo => new ListarTecnologiaDto
+                    {
+                        TecnologiaId = vinculo.TecnologiaId,
+                        NomeTecnologia = vinculo.Tecnologia?.NomeTecnologia ?? string.Empty,
+                        PercentualGitHub = vinculo.PercentualGitHub
+                    })
+                    .ToList() ?? new List<ListarTecnologiaDto>()
             };
         }
 
@@ -62,12 +71,13 @@ namespace API.Applications.Conversoes.ConversoesDeDto.ConversoesUsuarioDto
                 EmailGitPrincipal = dto.EmailGit,
                 DataAdmissao = dto.DataAdmissao,
                 CargoId = dto.CargoId,
-                AtuacaoId = dto.AtuacaoId
+                AtuacaoId = dto.AtuacaoId,
             };
 
             usuario.UsuarioEmailGit = new UsuarioEmailGit
             {
                 UsuarioId = usuario.UsuarioId,
+                NomeGit = usuario.NomeUsuarioGit,
                 EmailGit = dto.EmailGit
             };
 

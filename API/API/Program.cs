@@ -1,22 +1,25 @@
 
 using API.Applications.Autenticacao;
-using API.Applications.Services;
+using API.Applications.Http;
+using API.Applications.Integrations;
 using API.Applications.Services.GameficacaoServices;
+using API.Applications.Services.GitHubServices;
 using API.Applications.Services.MetricasServices;
 using API.Applications.Services.ProjetoService.ProjetoService;
 using API.Applications.Services.ProjetoService.ProjetoServices;
 using API.Applications.Services.ProjetoServices;
-using API.Applications.Services.SonarCube;
+using API.Applications.Services.SonarQubeService;
 using API.Applications.Services.TecnologiaService;
 using API.Applications.Services.TicketService.TicketService;
 using API.Applications.Services.TicketServices;
 using API.Applications.Services.UsuarioServices;
 using API.Applications.Services.ValidacaoService;
-using API.Applications.Services.ValidacaoServices;
 using API.Applications.Validacoes;
 using API.Contexts;
 using API.Features.GameficacaoFeature;
+using API.Features.SonarQubeFeature;
 using API.Interfaces.GameficacaoInterfaces;
+using API.Interfaces.IGitHubInterfaces;
 using API.Interfaces.MetricaInterfaces;
 using API.Interfaces.ProjetoInterfaces;
 using API.Interfaces.TecnologiaInterfaces;
@@ -24,6 +27,7 @@ using API.Interfaces.TicketInterfaces;
 using API.Interfaces.UsuarioInterfaces;
 using API.Interfaces.ValidacaoInterfaces;
 using API.Repositories.GameficacaoRepositorys;
+using API.Repositories.GitHubRepositoryes;
 using API.Repositories.MetricaRepositorys;
 using API.Repositories.ProjetoRepositorys;
 using API.Repositories.TecnologiaRepositorys;
@@ -31,6 +35,7 @@ using API.Repositories.TicketRepositorys;
 using API.Repositories.UsuarioRepositorys;
 using API.Repositories.ValidacaoRepository;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -191,7 +196,6 @@ builder.Services.AddScoped<GeradorTokenRecuperacaoSenha>();
 builder.Services.AddScoped<AutenticacaoService>();
 builder.Services.AddScoped<ITokenRedefinicaoSenhaRepository, TokenRedefinicaoSenhaRepository>();
 builder.Services.AddScoped<IEmailService, EmailService>();
-builder.Services.AddScoped<AutenticacaoGitHubService>();
 builder.Services.AddHttpClient();
 
 
@@ -204,14 +208,21 @@ builder.Services.AddScoped<IGameficacaoRepository, GameficacaoRepository>();
 builder.Services.AddScoped<GameficacaoService>();
 builder.Services.AddScoped<CriarRecomendacaoTreinamento>();
 
-
-
 // ======================= SONARQUBE =======================
 builder.Services.AddDataProtection();
 builder.Services.AddScoped<IProjetoSonarRepository, ProjetoSonarRepository>();
 builder.Services.AddScoped<ProjetoSonarService>();
-builder.Services.AddHttpClient<SonarQubeService>();
+builder.Services.AddScoped<SonarService>();
+builder.Services.AddHttpClient<SonarQubeHttpClient>();
 builder.Services.AddScoped<CriptografiaService>();
+
+// ====================== GITHUB ===========================
+builder.Services.AddHttpClient<GitHubHttpClient>();
+builder.Services.AddScoped<GithubService>();
+builder.Services.AddScoped<IGitHubLanguagesClient, GitHubLanguagesClient>();
+builder.Services.AddScoped<AutenticacaoGitHubService>();
+builder.Services.AddScoped<GitHubTecnologiaService>();
+builder.Services.AddScoped<IGitHubTecnologiaRepository, GitHubTecnologiaRepository>();
 
 
 
@@ -222,8 +233,11 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 // ======================= CANCELAMENTO DE CLIENTE =======================
-// Quando o navegador fecha/abre mão da requisição, o token de cancelamento
-// é acionado e o EF lança OperationCanceledException. Não é erro da API:
+// Quando o navegador fecha/abandona a requisição, o token de cancelamento
+// é acionado. Se a consulta ainda não começou, o EF lança
+// OperationCanceledException; se já está em execução no SQL Server, o
+// SqlClient reporta o cancelamento (Attention) como SqlException com a
+// mensagem "Operação cancelada pelo usuário". Nenhum dos dois é erro da API:
 // não há mais ninguém para receber a resposta.
 app.Use(async (context, next) =>
 {
@@ -232,6 +246,12 @@ app.Use(async (context, next) =>
         await next(context);
     }
     catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+    {
+    }
+    catch (SqlException) when (context.RequestAborted.IsCancellationRequested)
+    {
+    }
+    catch (DbUpdateException ex) when (context.RequestAborted.IsCancellationRequested && ex.InnerException is SqlException)
     {
     }
 });

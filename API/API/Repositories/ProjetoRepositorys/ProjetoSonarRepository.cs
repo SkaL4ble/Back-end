@@ -14,8 +14,8 @@ public class ProjetoSonarRepository : IProjetoSonarRepository
         _context = context;
     }
 
-    public async Task<ProjetoSonar?> ObterPorIdAsync(Guid projetoSonarId, CancellationToken cancellationToken = default) =>
-        await _context.ProjetoSonar.FirstOrDefaultAsync(p => p.ProjetoSonarId == projetoSonarId, cancellationToken);
+    public async Task<ProjetoSonar?> ObterPorIdAsync(Guid projetoId, CancellationToken cancellationToken = default) =>
+        await _context.ProjetoSonar.FirstOrDefaultAsync(p => p.ProjetoId == projetoId, cancellationToken);
 
     public async Task<string?> ObterChaveSonarPorProjetoAsync(Guid projetoId, CancellationToken cancellationToken = default)
     {

@@ -1,5 +1,7 @@
 ﻿namespace API.DTOs.UsuarioDto
 {
+    using API.DTOs.TecnologiaDto;
+
     public class LerUsuarioDto
     {
         public Guid UsuarioId { get; init; }
@@ -33,6 +35,8 @@
         public List<int> TicketsIds { get; init; } = new();
 
         public List<int> TecnologiasIds { get; init; } = new();
+
+        public List<ListarTecnologiaDto> Tecnologias { get; init; } = new();
 
     }
 }

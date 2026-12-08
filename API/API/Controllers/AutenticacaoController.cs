@@ -1,8 +1,8 @@
 ﻿using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using API.Applications.Services.GitHubServices;
 using API.Applications.Services.ValidacaoService;
-using API.Applications.Services.ValidacaoServices;
 using API.DTOs.AutenticacaoDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Mvc;
