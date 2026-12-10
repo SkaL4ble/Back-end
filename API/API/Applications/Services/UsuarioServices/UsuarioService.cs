@@ -2,6 +2,7 @@
 using API.Applications.Conversoes.ConversoesDeDto.ConversoesUsuarioDto;
 using API.Applications.Regras;
 using API.Applications.Services.GameficacaoServices;
+using API.Applications.Services.TecnologiaServices;
 using API.Applications.Services.ValidacaoService;
 using API.Applications.Validacoes;
 using API.Domains;
@@ -19,19 +20,22 @@ namespace API.Applications.Services.UsuarioServices
         private readonly AutenticacaoService _autenticacaoService;
         private readonly ValidacoesGerais _validacoes;
         private readonly GameficacaoService _gameficacaoService;
+        private readonly TecnologiaService _tecnologiaService;
 
         public UsuarioService(
             IUsuarioRepository repository,
             ITipoUsuarioRepository tipoUsuarioRepository,
             AutenticacaoService autenticacaoService,
             ValidacoesGerais validacoes,
-            GameficacaoService gameficacaoService)
+            GameficacaoService gameficacaoService,
+            TecnologiaService tecnologiaService)
         {
             _repository = repository;
             _tipoUsuarioRepository = tipoUsuarioRepository;
             _autenticacaoService = autenticacaoService;
             _validacoes = validacoes;
             _gameficacaoService = gameficacaoService;
+            _tecnologiaService = tecnologiaService;
         }
 
         private void ValidarAtuacao(List<int> atuacaoId)
@@ -108,6 +112,8 @@ namespace API.Applications.Services.UsuarioServices
                 throw new DomainException("ID inválido.");
             }
 
+            await _tecnologiaService.SincronizarUsuarioAsync(id);
+
             Usuario? usuario = await _repository.BuscarPorIdAsync(id);
 
             if (usuario == null)
@@ -145,12 +151,15 @@ namespace API.Applications.Services.UsuarioServices
             }
 
             Usuario usuario = ConversaoUsuario.ToEntity(dto);
+            usuario.UsuarioId = Guid.NewGuid();
             usuario.TipoUsuarioId = colaborador.TipoUsuarioId;
             usuario.Senha = null; // Será atribuida pelo email enviado ao email pessoal do colaborador
             usuario.Ativo = true;
 
             await _repository.CadastrarAsync(usuario);
             await _gameficacaoService.InicializarParaUsuarioAsync(usuario.UsuarioId);
+
+            await _tecnologiaService.SincronizarUsuarioAsync(usuario.UsuarioId);
 
             await _autenticacaoService.SolicitarRedefinicaoSenhaAsync(
                 new SolicitarRedefinicaoSenhaDto

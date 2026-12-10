@@ -354,63 +354,7 @@ GO
 -- TECNOLOGIA x USUÁRIO e TIPO TICKET x USUÁRIO
 -- =============================================================================
 
-IF OBJECT_ID('tempdb..#AtuacaoTecnologia') IS NOT NULL
-    DROP TABLE #AtuacaoTecnologia;
-
-CREATE TABLE #AtuacaoTecnologia (
-    Atuacao    VARCHAR(30) NOT NULL,
-    Tecnologia VARCHAR(50) NOT NULL
-);
-
-INSERT INTO #AtuacaoTecnologia (Atuacao, Tecnologia)
-VALUES
-    ('Backend', 'C#'),
-    ('Backend', 'Java'),
-    ('Backend', 'SQL'),
-    ('Backend', 'Python'),
-
-    ('Frontend', 'TypeScript'),
-    ('Frontend', 'JavaScript'),
-    ('Frontend', 'React'),
-    ('Frontend', 'Next.js'),
-
-    ('Fullstack', 'C#'),
-    ('Fullstack', 'SQL'),
-    ('Fullstack', 'TypeScript'),
-    ('Fullstack', 'React');
-
-INSERT INTO dbo.TecnologiaUsuario (
-    UsuarioId,
-    TecnologiaId,
-    AfinidadeMedia,
-    NumeroAtribuicoes,
-    ValorAtribuicoes
-)
-SELECT
-    x.UsuarioId,
-    x.TecnologiaId,
-    x.Afinidade,
-    x.Numero,
-    CAST(x.Numero * x.Afinidade AS DECIMAL(18,2))
-FROM (
-    SELECT
-        c.UsuarioId,
-        t.TecnologiaId,
-        CAST(
-            40 + c.Perfil * 10 + ABS(CHECKSUM(c.UsuarioId, t.TecnologiaId) % 10)
-            AS DECIMAL(5,2)
-        ) AS Afinidade,
-        c.Perfil * 3 + ABS(CHECKSUM(t.TecnologiaId, c.UsuarioId) % 5) AS Numero
-    FROM #Colaboradores c
-    JOIN #AtuacaoTecnologia a ON a.Atuacao = c.Atuacao
-    JOIN dbo.Tecnologia t ON t.NomeTecnologia = a.Tecnologia
-) x
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM dbo.TecnologiaUsuario tu
-    WHERE tu.UsuarioId = x.UsuarioId
-      AND tu.TecnologiaId = x.TecnologiaId
-);
+-- Os vínculos TecnologiaUsuario são criados somente pela sincronização GitHub.
 
 INSERT INTO dbo.TipoTicketUsuario (
     UsuarioId,
@@ -1040,46 +984,7 @@ WHERE NOT EXISTS (
 );
 GO
 
--- =============================================================================
--- PROJETO x TECNOLOGIA
--- =============================================================================
-
-INSERT INTO dbo.ProjetoTecnologia (
-    ProjetoId,
-    TecnologiaId
-)
-SELECT
-    v.ProjetoId,
-    v.TecnologiaId
-FROM (
-    VALUES
-    -- Projeto Teste
-    ('C0000000-0000-0000-0000-000000000001', 1),
-    ('C0000000-0000-0000-0000-000000000001', 4),
-
-    -- Sistema Hospital de Amor
-    ('C0000000-0000-0000-0000-000000000002', 1),
-    ('C0000000-0000-0000-0000-000000000002', 4),
-    ('C0000000-0000-0000-0000-000000000002', 5),
-    ('C0000000-0000-0000-0000-000000000002', 7),
-
-    -- API Apcap da Sorte
-    ('C0000000-0000-0000-0000-000000000003', 1),
-    ('C0000000-0000-0000-0000-000000000003', 4),
-
-    -- Projeto HiperXCAP
-    ('C0000000-0000-0000-0000-000000000004', 5),
-    ('C0000000-0000-0000-0000-000000000004', 6),
-    ('C0000000-0000-0000-0000-000000000004', 7),
-    ('C0000000-0000-0000-0000-000000000004', 8)
-) v(ProjetoId, TecnologiaId)
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM dbo.ProjetoTecnologia pt
-    WHERE pt.ProjetoId = v.ProjetoId
-      AND pt.TecnologiaId = v.TecnologiaId
-);
-GO
+-- Vínculos ProjetoTecnologia serão inseridos somente pela sincronização GitHub.
 
 -- =============================================================================
 -- LIMPEZA
@@ -1090,9 +995,6 @@ IF OBJECT_ID('tempdb..#Metricas') IS NOT NULL
 
 IF OBJECT_ID('tempdb..#Periodos') IS NOT NULL
     DROP TABLE #Periodos;
-
-IF OBJECT_ID('tempdb..#AtuacaoTecnologia') IS NOT NULL
-    DROP TABLE #AtuacaoTecnologia;
 
 IF OBJECT_ID('tempdb..#Projetos') IS NOT NULL
     DROP TABLE #Projetos;

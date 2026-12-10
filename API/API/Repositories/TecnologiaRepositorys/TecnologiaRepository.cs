@@ -14,17 +14,79 @@ namespace API.Repositories.TecnologiaRepositorys
             _context = context;
         }
 
-        public List<Tecnologia> ListarTecnologias()
+        public Task<Usuario?> BuscarUsuarioAtivoAsync(Guid usuarioId, CancellationToken cancellationToken = default) =>
+            _context.Usuario.AsNoTracking()
+                .FirstOrDefaultAsync(usuario => usuario.UsuarioId == usuarioId && usuario.Ativo, cancellationToken);
+
+        public Task<Projeto?> BuscarProjetoAtivoAsync(Guid projetoId, CancellationToken cancellationToken = default) =>
+            _context.Projeto.AsNoTracking()
+                .FirstOrDefaultAsync(projeto => projeto.ProjetoId == projetoId && projeto.Ativo, cancellationToken);
+
+        public Task<List<Tecnologia>> ListarTecnologiasAsync(CancellationToken cancellationToken = default) =>
+            _context.Tecnologia.AsNoTracking().OrderBy(tecnologia => tecnologia.NomeTecnologia).ToListAsync(cancellationToken);
+
+        public async Task SalvarPercentuaisDoUsuarioAsync(
+            Guid usuarioId,
+            IReadOnlyDictionary<int, decimal> percentuais,
+            CancellationToken cancellationToken = default)
         {
-            return _context.Tecnologia
-                .AsNoTracking()
-                .OrderBy(t => t.NomeTecnologia)
-                .ToList();
+            var existentes = await _context.TecnologiaUsuario
+                .Where(vinculo => vinculo.UsuarioId == usuarioId)
+                .ToListAsync(cancellationToken);
+
+            foreach (var vinculo in existentes)
+                vinculo.PercentualGitHub = null;
+
+            foreach (var (tecnologiaId, percentual) in percentuais)
+            {
+                var existente = existentes.FirstOrDefault(vinculo => vinculo.TecnologiaId == tecnologiaId);
+                if (existente is not null)
+                {
+                    existente.PercentualGitHub = percentual;
+                    continue;
+                }
+
+                _context.TecnologiaUsuario.Add(new TecnologiaUsuario
+                {
+                    UsuarioId = usuarioId,
+                    TecnologiaId = tecnologiaId,
+                    PercentualGitHub = percentual
+                });
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
-        public Tecnologia? ObterPorId(int id)
+        public async Task SalvarPercentuaisDoProjetoAsync(
+            Guid projetoId,
+            IReadOnlyDictionary<int, decimal> percentuais,
+            CancellationToken cancellationToken = default)
         {
-            return _context.Tecnologia.Find(id);
+            var existentes = await _context.ProjetoTecnologia
+                .Where(vinculo => vinculo.ProjetoId == projetoId)
+                .ToListAsync(cancellationToken);
+
+            foreach (var vinculo in existentes)
+                vinculo.PercentualGitHub = null;
+
+            foreach (var (tecnologiaId, percentual) in percentuais)
+            {
+                var existente = existentes.FirstOrDefault(vinculo => vinculo.TecnologiaId == tecnologiaId);
+                if (existente is not null)
+                {
+                    existente.PercentualGitHub = percentual;
+                    continue;
+                }
+
+                _context.ProjetoTecnologia.Add(new ProjetoTecnologia
+                {
+                    ProjetoId = projetoId,
+                    TecnologiaId = tecnologiaId,
+                    PercentualGitHub = percentual
+                });
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
         public bool NomeTecnologiaExiste(string nome)

@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Applications\Services\GitHubServices\GithubTecnologiaService.cs" />
     <Compile Remove="Applications\Services\SubirPastaVazia2.cs" />
     <Compile Remove="Controllers\SubirPastaVazia3.cs" />
     <Compile Remove="DTOs\SonarQubeDto\CriarProjetoSonarRemotoDto.cs" />

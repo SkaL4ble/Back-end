@@ -5,6 +5,7 @@ using API.DTOs.UsuarioDto;
 using API.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using API.Applications.Services.TecnologiaServices;
 
 namespace API.Controllers
 {
@@ -13,9 +14,9 @@ namespace API.Controllers
     public class UsuarioController : ControllerBase
     {
         private readonly UsuarioService _service;
-        private readonly GitHubTecnologiaService _githubTecnologiaService;
+        private readonly TecnologiaService _githubTecnologiaService;
 
-        public UsuarioController(UsuarioService service, GitHubTecnologiaService githubTecnologiaService)
+        public UsuarioController(UsuarioService service, TecnologiaService githubTecnologiaService)
         {
             _service = service;
             _githubTecnologiaService = githubTecnologiaService;

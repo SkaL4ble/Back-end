@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using System.Text.Json;
+using API.Applications.Services.TecnologiaServices;
 
 namespace API.Controllers
 {
@@ -16,9 +17,9 @@ namespace API.Controllers
     public class ProjetoController : ControllerBase
     {
         private readonly ProjetoService _service;
-        private readonly GitHubTecnologiaService _githubTecnologiaService;
+        private readonly TecnologiaService _githubTecnologiaService;
 
-        public ProjetoController(ProjetoService service, GitHubTecnologiaService githubTecnologiaService)
+        public ProjetoController(ProjetoService service, TecnologiaService githubTecnologiaService)
         {
             _service = service;
             _githubTecnologiaService = githubTecnologiaService;

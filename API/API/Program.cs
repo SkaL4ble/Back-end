@@ -9,7 +9,7 @@ using API.Applications.Services.ProjetoService.ProjetoService;
 using API.Applications.Services.ProjetoService.ProjetoServices;
 using API.Applications.Services.ProjetoServices;
 using API.Applications.Services.SonarQubeService;
-using API.Applications.Services.TecnologiaService;
+using API.Applications.Services.TecnologiaServices;
 using API.Applications.Services.TicketService.TicketService;
 using API.Applications.Services.TicketServices;
 using API.Applications.Services.UsuarioServices;
@@ -27,7 +27,6 @@ using API.Interfaces.TicketInterfaces;
 using API.Interfaces.UsuarioInterfaces;
 using API.Interfaces.ValidacaoInterfaces;
 using API.Repositories.GameficacaoRepositorys;
-using API.Repositories.GitHubRepositoryes;
 using API.Repositories.MetricaRepositorys;
 using API.Repositories.ProjetoRepositorys;
 using API.Repositories.TecnologiaRepositorys;
@@ -39,6 +38,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text;
@@ -217,12 +217,26 @@ builder.Services.AddHttpClient<SonarQubeHttpClient>();
 builder.Services.AddScoped<CriptografiaService>();
 
 // ====================== GITHUB ===========================
+builder.Services.AddScoped<AutenticacaoGitHubService>();
 builder.Services.AddHttpClient<GitHubHttpClient>();
 builder.Services.AddScoped<GithubService>();
-builder.Services.AddScoped<IGitHubLanguagesClient, GitHubLanguagesClient>();
-builder.Services.AddScoped<AutenticacaoGitHubService>();
-builder.Services.AddScoped<GitHubTecnologiaService>();
-builder.Services.AddScoped<IGitHubTecnologiaRepository, GitHubTecnologiaRepository>();
+builder.Services.AddHttpClient<IGitHubLanguagesClient, GitHubLanguagesClient>((sp, client) =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var token = config["GitHub:Token"];
+    var userAgent = config["GitHub:UserAgent"] ?? "SkaL4ble-Backend/1.0";
+
+    client.BaseAddress = new Uri("https://api.github.com/");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
+    client.DefaultRequestHeaders.Accept.Add(
+        new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+
+    if (!string.IsNullOrWhiteSpace(token))
+    {
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+    }
+});
 
 
 
