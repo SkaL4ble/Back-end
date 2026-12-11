@@ -4,7 +4,7 @@ namespace API.Applications.Services.GitHubServices;
 
 public static class CalculoTecnologiaGit
 {
-    // Nomes canônicos: devem existir na tabela Tecnologia (veja o script mais abaixo)
+    // Nomes canônicos: devem existir na tabela Tecnologia
     public static readonly string[] TecnologiasPadrao =
     {
         "C#", "TypeScript", "JavaScript", "SQL", "HTML", "CSS", "Python", "Java"
@@ -81,6 +81,8 @@ public static class CalculoTecnologiaGit
         return Aliases.TryGetValue(n, out var canonico) ? canonico : n;
     }
 
+    // Só devolve tecnologias que o GitHub realmente trouxe (bytes > 0)
+    // e cujo percentual, depois de arredondado, ainda seja maior que zero.
     public static (Dictionary<int, decimal> Percentuais, List<string> Ignoradas) Calcular(
         IReadOnlyDictionary<string, long> bytesPorLinguagem,
         IEnumerable<Tecnologia> tecnologias)
@@ -94,6 +96,9 @@ public static class CalculoTecnologiaGit
 
         foreach (var (linguagem, bytes) in bytesPorLinguagem)
         {
+            if (bytes <= 0)
+                continue;
+
             if (idPorNome.TryGetValue(Normalizar(linguagem), out var id))
                 bytesPorId[id] = bytesPorId.GetValueOrDefault(id) + bytes;
             else
@@ -101,9 +106,13 @@ public static class CalculoTecnologiaGit
         }
 
         var total = bytesPorId.Values.Sum();
+
         var percentuais = total == 0
             ? new Dictionary<int, decimal>()
-            : bytesPorId.ToDictionary(x => x.Key, x => Math.Round(x.Value * 100m / total, 2));
+            : bytesPorId
+                .Select(x => new { x.Key, Percentual = Math.Round(x.Value * 100m / total, 2) })
+                .Where(x => x.Percentual > 0)
+                .ToDictionary(x => x.Key, x => x.Percentual);
 
         return (percentuais, ignoradas);
     }

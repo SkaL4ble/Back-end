@@ -63,6 +63,14 @@ public class TecnologiaService
 
         var linguagens = await _githubClient.ObterLinguagensDoRepositorioAsync(proprietario, nomeRepositorio, cancellationToken);
 
+        // Diagnóstico: confirma exatamente quais linguagens e bytes vieram da API do GitHub.
+        _logger.LogInformation(
+            "GitHub retornou para o repositório {Repositorio}: {Linguagens}",
+            $"{proprietario}/{nomeRepositorio}",
+            string.Join(", ", linguagens
+                .OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(x => $"{x.Key}={x.Value}")));
+
         return await CalcularESalvarAsync(
             "projeto",
             $"{proprietario}/{nomeRepositorio}",
