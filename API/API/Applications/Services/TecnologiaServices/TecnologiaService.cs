@@ -1,5 +1,6 @@
 ﻿using API.Applications.Conversoes.ConversoesDeDto.ConversaoTecnologiaDto;
 using API.Applications.Regras;
+using API.Applications.Services.GitHubServices;
 using API.Applications.Validacoes;
 using API.Domains;
 using API.DTOs.GitHubDto;
@@ -15,14 +16,19 @@ public class TecnologiaService
     private readonly ITecnologiaRepository _repository;
     private readonly IGitHubLanguagesClient _githubClient;
     private readonly ValidacoesGerais _validacao;
+    private readonly ILogger<TecnologiaService> _logger;
 
-    public TecnologiaService(ITecnologiaRepository repository, IGitHubLanguagesClient githubCliente, ValidacoesGerais validacoes)
+    public TecnologiaService(
+        ITecnologiaRepository repository,
+        IGitHubLanguagesClient githubCliente,
+        ValidacoesGerais validacoes,
+        ILogger<TecnologiaService> logger)
     {
         _repository = repository;
         _githubClient = githubCliente;
         _validacao = validacoes;
+        _logger = logger;
     }
-
 
     public async Task<GitHubTecnologiaSyncDto> SincronizarUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
@@ -76,48 +82,73 @@ public class TecnologiaService
     {
         var tecnologias = await _repository.ListarTecnologiasAsync(cancellationToken);
 
+        // Chave = nome canônico, já com aliases ("HTML5" -> "HTML", "SCSS" -> "CSS"...)
         var porNome = tecnologias
-            .GroupBy(t => Normalizar(t.NomeTecnologia), StringComparer.OrdinalIgnoreCase)
+            .GroupBy(t => CalculoTecnologiaGit.Normalizar(t.NomeTecnologia), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
         var bytesTotais = bytesPorLinguagem.Values
             .Where(bytes => bytes > 0)
             .Sum(bytes => (decimal)bytes);
 
+        // Soma os bytes por tecnologia: duas linguagens do GitHub podem virar a mesma tecnologia
+        var bytesPorTecnologia = new Dictionary<int, (Tecnologia Tecnologia, decimal Bytes)>();
+        var semCorrespondencia = new List<string>();
+
+        foreach (var (nome, bytes) in bytesPorLinguagem.OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            if (bytes <= 0)
+                continue;
+
+            if (!porNome.TryGetValue(CalculoTecnologiaGit.Normalizar(nome), out var tecnologia))
+            {
+                semCorrespondencia.Add(nome);
+                continue;
+            }
+
+            var atual = bytesPorTecnologia.TryGetValue(tecnologia.TecnologiaId, out var existente)
+                ? existente.Bytes
+                : 0m;
+
+            bytesPorTecnologia[tecnologia.TecnologiaId] = (tecnologia, atual + bytes);
+        }
+
         var percentuais = new Dictionary<int, decimal>();
         var resultado = new List<GitHubTecnologiaPercentualDto>();
-        var semCorrespondencia = new List<string>();
 
         if (bytesTotais > 0)
         {
-            var linguagensOrdenadas = bytesPorLinguagem.OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase);
-
-            foreach (var (nome, bytes) in linguagensOrdenadas)
+            foreach (var (tecnologiaId, item) in bytesPorTecnologia
+                         .OrderBy(x => x.Value.Tecnologia.NomeTecnologia, StringComparer.OrdinalIgnoreCase))
             {
-                if (bytes <= 0)
-                    continue;
+                var percentual = decimal.Round(item.Bytes * 100m / bytesTotais, 2, MidpointRounding.AwayFromZero);
 
-                if (!porNome.TryGetValue(Normalizar(nome), out var tecnologia))
-                {
-                    semCorrespondencia.Add(nome);
-                    continue;
-                }
+                percentuais[tecnologiaId] = percentual;
 
-                var percentual = decimal.Round((decimal)bytes * 100m / bytesTotais, 2, MidpointRounding.AwayFromZero);
-
-                percentuais[tecnologia.TecnologiaId] = percentual;
-
-                resultado.Add(ConversaoTecnologia.ConverterParaGitHubPercentualDto(tecnologia, percentual));
+                resultado.Add(ConversaoTecnologia.ConverterParaGitHubPercentualDto(item.Tecnologia, percentual));
             }
+        }
+
+        _logger.LogInformation(
+            "GitHub ({Alvo} {Identificador}): {Repos} repositório(s). Bytes por linguagem: {Bytes}",
+            alvo,
+            identificador,
+            repositoriosAnalisados,
+            string.Join(", ", bytesPorLinguagem.Select(x => $"{x.Key}={x.Value}")));
+
+        if (semCorrespondencia.Count > 0)
+        {
+            _logger.LogWarning(
+                "GitHub ({Alvo} {Identificador}): linguagens sem tecnologia cadastrada: {Linguagens}",
+                alvo,
+                identificador,
+                string.Join(", ", semCorrespondencia));
         }
 
         await salvar(percentuais, cancellationToken);
 
         return ConversaoTecnologia.ConverterParaGitHubSyncDto(alvo, identificador, repositoriosAnalisados, bytesTotais, resultado, semCorrespondencia);
     }
-
-    private static string Normalizar(string nome)
-        => nome.Trim().ToUpperInvariant();
 
     private static bool TentarLerRepositorio(string link, out string proprietario, out string nomeRepositorio)
     {

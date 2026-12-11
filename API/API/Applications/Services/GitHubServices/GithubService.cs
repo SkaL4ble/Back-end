@@ -6,21 +6,6 @@ namespace API.Applications.Services.GitHubServices
     {
         private readonly GitHubHttpClient _client;
 
-        // Ideal: vir da tabela Tecnologia
-        private static readonly Dictionary<string, string> Extensoes = new()
-        {
-            [".cs"] = "C#",
-            [".ts"] = "TypeScript",
-            [".tsx"] = "TypeScript",
-            [".js"] = "JavaScript",
-            [".jsx"] = "JavaScript",
-            [".sql"] = "SQL",
-            [".css"] = "CSS",
-            [".html"] = "HTML",
-            [".py"] = "Python",
-            [".java"] = "Java"
-        };
-
         public GithubService(GitHubHttpClient client) => _client = client;
 
         // Linguagens do projeto em porcentagem
@@ -61,8 +46,14 @@ namespace API.Applications.Services.GitHubServices
 
                     foreach (var f in arquivos.EnumerateArray())
                     {
-                        var ext = Path.GetExtension(f.GetProperty("filename").GetString()!).ToLowerInvariant();
-                        if (!Extensoes.TryGetValue(ext, out var tecnologia)) continue;
+                        var nomeArquivo = f.GetProperty("filename").GetString()!;
+
+                        // Ignora node_modules, wwwroot/lib, *.min.*, bin, obj, Migrations...
+                        if (CalculoTecnologiaGit.DeveIgnorarArquivo(nomeArquivo)) continue;
+
+                        var ext = Path.GetExtension(nomeArquivo);
+                        if (!CalculoTecnologiaGit.TecnologiaPorExtensao.TryGetValue(ext, out var tecnologia))
+                            continue;
 
                         if (!resultado.TryGetValue(email, out var porTec))
                             resultado[email] = porTec = new();
@@ -71,6 +62,7 @@ namespace API.Applications.Services.GitHubServices
                     }
                 }
             }
+
             return resultado;
         }
     }

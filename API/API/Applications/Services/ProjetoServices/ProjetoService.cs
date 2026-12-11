@@ -1,7 +1,9 @@
 ﻿using API.Applications.Conversoes.ConversoesDeDto.ConversoesProjetoDto;
 using API.Applications.Services.ProjetoService.ProjetoServices;
+using API.Applications.Services.TecnologiaServices;
 using API.Applications.Validacoes;
 using API.Domains;
+using API.DTOs.PaginanaoDto;
 using API.DTOs.ProjetoDto;
 using API.Exceptions;
 using API.Interfaces.ProjetoInterfaces;
@@ -15,15 +17,17 @@ public class ProjetoService
 
     private readonly IProjetoRepository _repository;
     private readonly IProjetoSonarRepository _sonarRepository;
+    private readonly TecnologiaService _service;
     private readonly ProjetoSonarService _sonarService;
     private readonly ValidacoesGerais _validacoes;
 
-    public ProjetoService(IProjetoRepository repository, IProjetoSonarRepository sonarRepository, ProjetoSonarService sonarService, ValidacoesGerais validacoes)
+    public ProjetoService(IProjetoRepository repository, IProjetoSonarRepository sonarRepository, ProjetoSonarService sonarService, ValidacoesGerais validacoes, TecnologiaService service  )
     {
         _repository = repository;
         _sonarRepository = sonarRepository;
         _sonarService = sonarService;
         _validacoes = validacoes;
+        _service = service;
     }
 
     // ================================ VALIDAÇÕES =================================
@@ -116,6 +120,7 @@ public class ProjetoService
     public async Task<ListarProjetoDto> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var projeto = await BuscarOuFalharAsync(id, cancellationToken);
+        await _service.SincronizarProjetoAsync(id);
         return ConversaoProjeto.ConverterParaDto(projeto);
     }
 
@@ -156,24 +161,34 @@ public class ProjetoService
     }
 
     // ================================ LISTAGEM =================================
-    public async Task<List<ListarProjetoDto>> ListarProjetosAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
+    public async Task<RespostaPaginadaDto<ListarProjetoDto>> ListarProjetosAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
     {
         filtro ??= new FiltroProjetoDto();
         ValidarFiltro(filtro);
-        var projetos = await _repository.ListarProjetosAsync(filtro, cancellationToken);
-        return projetos
-            .Select(ConversaoProjeto.ConverterParaDto)
-            .ToList();
+        var pagina = await _repository.ListarProjetosAsync(filtro, cancellationToken);
+        return new RespostaPaginadaDto<ListarProjetoDto>
+        {
+            Items = pagina.Items.Select(ConversaoProjeto.ConverterParaDto).ToList(),
+            Page = pagina.Page,
+            PageSize = pagina.PageSize,
+            TotalItems = pagina.TotalItems,
+            TotalPages = pagina.TotalPages
+        };
     }
 
-    public async Task<List<ListarProjetoDto>> ListarProjetosDoUsuarioAsync(Guid usuarioId, FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
+    public async Task<RespostaPaginadaDto<ListarProjetoDto>> ListarProjetosDoUsuarioAsync(Guid usuarioId, FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
     {
         filtro ??= new FiltroProjetoDto();
         ValidarFiltro(filtro);
-        var projetos = await _repository.ListarProjetosDoUsuarioAsync(usuarioId, filtro, cancellationToken);
-        return projetos
-            .Select(ConversaoProjeto.ConverterParaDto)
-            .ToList();
+        var pagina = await _repository.ListarProjetosDoUsuarioAsync(usuarioId, filtro, cancellationToken);
+        return new RespostaPaginadaDto<ListarProjetoDto>
+        {
+            Items = pagina.Items.Select(ConversaoProjeto.ConverterParaDto).ToList(),
+            Page = pagina.Page,
+            PageSize = pagina.PageSize,
+            TotalItems = pagina.TotalItems,
+            TotalPages = pagina.TotalPages
+        };
     }
 
     public async Task<List<ListarProjetoDto>> ListarProjetosForaDoPrazoAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)

@@ -1,4 +1,5 @@
 ﻿using API.Domains;
+using API.DTOs.PaginanaoDto;
 using API.DTOs.ProjetoDto;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -13,8 +14,8 @@ public interface IProjetoRepository
     Task DeletarProjetoAsync(Guid id, CancellationToken cancellationToken = default);
 
     // ================================ LISTAGEM =================================
-    Task<List<Projeto>> ListarProjetosAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default);
-    Task<List<Projeto>> ListarProjetosDoUsuarioAsync(Guid usuarioId, FiltroProjetoDto filtro, CancellationToken cancellationToken = default);
+    Task<RespostaPaginadaDto<Projeto>> ListarProjetosAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default);
+    Task<RespostaPaginadaDto<Projeto>> ListarProjetosDoUsuarioAsync(Guid usuarioId, FiltroProjetoDto filtro, CancellationToken cancellationToken = default);
     Task<List<Projeto>> ListarProjetosForaDoPrazoAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default);
     Task<List<Projeto>> ListarProjetosDentroDoPrazoAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default);
 

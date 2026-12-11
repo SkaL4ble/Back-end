@@ -1,5 +1,6 @@
 ﻿using API.Contexts;
 using API.Domains;
+using API.DTOs.PaginanaoDto;
 using API.DTOs.ProjetoDto;
 using API.Interfaces.ProjetoInterfaces;
 using Microsoft.EntityFrameworkCore;
@@ -144,35 +145,96 @@ public class ProjetoRepository : IProjetoRepository
     }
 
     // ================================ LISTAGEM =================================
-    public async Task<List<Projeto>> ListarProjetosAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
+    public async Task<RespostaPaginadaDto<Projeto>> ListarProjetosAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
     {
         var query = ListarAtivos();
 
         if (filtro.UsuarioId.HasValue)
             query = query.Where(p => p.Autor == filtro.UsuarioId.Value);
 
-        if (filtro.TipoId.HasValue)
-            query = query.Where(p => p.TipoProjetoId == filtro.TipoId.Value);
-
-        if (filtro.StatusId.HasValue)
-            query = query.Where(p => p.StatusProjetoId == filtro.StatusId.Value);
-
-        return await query.OrderByDescending(p => p.DataCriacao).ToListAsync(cancellationToken);
+        return await PaginarProjetosAsync(query, filtro, cancellationToken);
     }
 
-    public async Task<List<Projeto>> ListarProjetosDoUsuarioAsync(Guid usuarioId, FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
+    public async Task<RespostaPaginadaDto<Projeto>> ListarProjetosDoUsuarioAsync(Guid usuarioId, FiltroProjetoDto filtro, CancellationToken cancellationToken = default)
     {
         var query = ListarAtivos()
             .Where(p => p.Autor == usuarioId ||
                 p.Usuario.Any(u => u.UsuarioId == usuarioId && u.Ativo));
 
+        return await PaginarProjetosAsync(query, filtro, cancellationToken);
+    }
+
+    private static async Task<RespostaPaginadaDto<Projeto>> PaginarProjetosAsync(
+        IQueryable<Projeto> query,
+        FiltroProjetoDto filtro,
+        CancellationToken cancellationToken)
+    {
         if (filtro.TipoId.HasValue)
             query = query.Where(p => p.TipoProjetoId == filtro.TipoId.Value);
 
         if (filtro.StatusId.HasValue)
             query = query.Where(p => p.StatusProjetoId == filtro.StatusId.Value);
 
-        return await query.OrderByDescending(p => p.DataCriacao).ToListAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(filtro.CriadoEm))
+        {
+            var hoje = DateTime.UtcNow.Date;
+            var dias = filtro.CriadoEm switch
+            {
+                "7d" => 7,
+                "30d" => 30,
+                "90d" => 90,
+                _ => 0
+            };
+
+            if (dias > 0)
+            {
+                var inicio = hoje.AddDays(-dias);
+                query = query.Where(p => p.DataCriacao.HasValue && p.DataCriacao.Value >= inicio && p.DataCriacao.Value < hoje.AddDays(1));
+            }
+            else if (filtro.CriadoEm == "mais-90d")
+            {
+                var limite = hoje.AddDays(-90);
+                query = query.Where(p => p.DataCriacao.HasValue && p.DataCriacao.Value < limite);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtro.Deadline))
+        {
+            var hoje = DateTime.UtcNow.Date;
+            query = filtro.Deadline switch
+            {
+                "atrasados" => query.Where(p => p.Prazo.HasValue && p.Prazo.Value < hoje &&
+                    (p.StatusProjeto == null || !p.StatusProjeto.NomeStatusProjeto.ToLower().Contains("conclu"))),
+                "7d" => query.Where(p => p.Prazo.HasValue && p.Prazo.Value >= hoje && p.Prazo.Value < hoje.AddDays(8)),
+                "30d" => query.Where(p => p.Prazo.HasValue && p.Prazo.Value >= hoje && p.Prazo.Value < hoje.AddDays(31)),
+                "mais-30d" => query.Where(p => p.Prazo.HasValue && p.Prazo.Value >= hoje.AddDays(31)),
+                _ => query
+            };
+        }
+
+        var requestedPage = Math.Max(1, filtro.Pagina);
+        var pageSize = Math.Clamp(filtro.TotalPagina, 1, 100);
+        var totalItems = await query.CountAsync(cancellationToken);
+        var totalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
+        var page = totalPages == 0 ? 1 : Math.Min(requestedPage, totalPages);
+        var items = totalItems == 0
+            ? new List<Projeto>()
+            : await query
+                .OrderByDescending(p => p.DataCriacao)
+                .ThenBy(p => p.ProjetoId)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+        return new RespostaPaginadaDto<Projeto>
+        {
+            Items = items,
+            Page = page,
+            PageSize = pageSize,
+            TotalItems = totalItems,
+            TotalPages = totalPages
+        };
     }
 
     public async Task<List<Projeto>> ListarProjetosForaDoPrazoAsync(FiltroProjetoDto filtro, CancellationToken cancellationToken = default)

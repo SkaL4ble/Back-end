@@ -1,4 +1,6 @@
 ﻿using API.Domains;
+using API.DTOs.PaginanaoDto;
+using API.DTOs.ProjetoDto;
 using API.DTOs.UsuarioDto;
 
 namespace API.Interfaces.UsuarioInterfaces
@@ -6,6 +8,7 @@ namespace API.Interfaces.UsuarioInterfaces
     public interface IUsuarioRepository
     {
         Task<List<Usuario>> ListarAsync(FiltroUsuarioDto filtro, CancellationToken cancellationToken = default);
+        Task<RespostaPaginadaDto<Usuario>> ListarPaginadoAsync(FiltroUsuarioDto filtro, CancellationToken cancellationToken = default);
         Task<Usuario?> BuscarPorIdAsync(Guid id, CancellationToken cancellationToken = default);
         Task CadastrarAsync(Usuario usuario, CancellationToken cancellationToken = default);
         Task AtualizarAsync(Usuario usuario, Guid id, CancellationToken cancellationToken = default);

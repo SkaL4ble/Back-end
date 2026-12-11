@@ -2,6 +2,8 @@
 {
     public class FiltroUsuarioDto
     {
+        public int Pagina { get; set; } = 1;
+        public int TamanhoPagina { get; set; } = 10;
         public DateTime? DataAdmissao { get; set; }
         public bool? Ativo { get; init; }
 

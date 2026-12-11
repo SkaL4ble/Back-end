@@ -1,5 +1,7 @@
 ﻿using API.Contexts;
 using API.Domains;
+using API.DTOs.PaginanaoDto;
+using API.DTOs.ProjetoDto;
 using API.DTOs.UsuarioDto;
 using API.Interfaces.UsuarioInterfaces;
 using Microsoft.EntityFrameworkCore;
@@ -31,7 +33,38 @@ namespace API.Repositories.UsuarioRepositorys
 
         public async Task<List<Usuario>> ListarAsync(FiltroUsuarioDto filtro, CancellationToken cancellationToken = default)
         {
-            var query = UsuariosComRelacoes();
+            return await AplicarFiltros(UsuariosComRelacoes(), filtro).ToListAsync(cancellationToken);
+        }
+
+        public async Task<RespostaPaginadaDto<Usuario>> ListarPaginadoAsync(FiltroUsuarioDto filtro, CancellationToken cancellationToken = default)
+        {
+            var query = AplicarFiltros(_context.Usuario.AsNoTracking(), filtro);
+            var totalItems = await query.CountAsync(cancellationToken);
+            var page = Math.Max(1, filtro.Pagina);
+            var pageSize = Math.Clamp(filtro.TamanhoPagina, 1, 100);
+            var totalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
+            if (totalPages > 0) page = Math.Min(page, totalPages);
+
+            var items = await query
+                .OrderBy(u => u.NomeUsuario)
+                .ThenBy(u => u.UsuarioId)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Include(u => u.TipoUsuario)
+                .Include(u => u.Cargo)
+                .Include(u => u.Atuacao)
+                .Include(u => u.UsuarioEmailGit)
+                .Include(u => u.Projeto)
+                .Include(u => u.TicketUsuario)
+                .Include(u => u.TecnologiaUsuario).ThenInclude(vinculo => vinculo.Tecnologia)
+                .AsSplitQuery()
+                .ToListAsync(cancellationToken);
+
+            return new RespostaPaginadaDto<Usuario> { Items = items, Page = page, PageSize = pageSize, TotalItems = totalItems, TotalPages = totalPages };
+        }
+
+        private static IQueryable<Usuario> AplicarFiltros(IQueryable<Usuario> query, FiltroUsuarioDto filtro)
+        {
 
             if (filtro.AtuacaoIds?.Count > 0)
             {
@@ -60,7 +93,7 @@ namespace API.Repositories.UsuarioRepositorys
                     .Any(t => filtro.TecnologiasIds.Contains(t.TecnologiaId)));
             }
 
-            return await query.ToListAsync(cancellationToken);
+            return query;
         }
 
         //public async Task<List<UsuarioEmailGit>> ListarEmailsGit(Guid usuarioId, CancellationToken cancellationToken = default)

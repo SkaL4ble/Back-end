@@ -7,6 +7,8 @@ using API.Applications.Services.ValidacaoService;
 using API.Applications.Validacoes;
 using API.Domains;
 using API.DTOs.AutenticacaoDto;
+using API.DTOs.PaginanaoDto;
+using API.DTOs.ProjetoDto;
 using API.DTOs.UsuarioDto;
 using API.Exceptions;
 using API.Interfaces.UsuarioInterfaces;
@@ -73,6 +75,13 @@ namespace API.Applications.Services.UsuarioServices
         public async Task<List<LerUsuarioDto>> ListarAsync(FiltroUsuarioDto filtro)
         {
             filtro ??= new FiltroUsuarioDto();
+            ValidarFiltrosListagem(filtro);
+            List<Usuario> usuarios = await _repository.ListarAsync(filtro);
+            return ConversaoUsuario.ToDtoList(usuarios).ToList();
+        }
+
+        private void ValidarFiltrosListagem(FiltroUsuarioDto filtro)
+        {
             var atuacaoIds = filtro.AtuacaoIds ?? [];
             var cargoIds = filtro.CargoIds ?? [];
             var projetosIds = filtro.ProjetosIds ?? [];
@@ -100,9 +109,21 @@ namespace API.Applications.Services.UsuarioServices
 
             if (filtro.TipoUsuarioId.HasValue)
                 _validacoes.ValidarTipoUsuario(filtro.TipoUsuarioId);
+        }
 
-            List<Usuario> usuarios = await _repository.ListarAsync(filtro);
-            return ConversaoUsuario.ToDtoList(usuarios).ToList();
+        public async Task<RespostaPaginadaDto<LerUsuarioDto>> ListarPaginadoAsync(FiltroUsuarioDto filtro)
+        {
+            filtro ??= new FiltroUsuarioDto();
+            ValidarFiltrosListagem(filtro);
+            var pagina = await _repository.ListarPaginadoAsync(filtro);
+            return new RespostaPaginadaDto<LerUsuarioDto>
+            {
+                Items = ConversaoUsuario.ToDtoList(pagina.Items).ToList(),
+                Page = pagina.Page,
+                PageSize = pagina.PageSize,
+                TotalItems = pagina.TotalItems,
+                TotalPages = pagina.TotalPages
+            };
         }
 
         public async Task<LerUsuarioDto> BuscarPorIdAsync(Guid id)

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using System.Text.Json;
 using API.Applications.Services.TecnologiaServices;
+using API.DTOs.PaginanaoDto;
 
 namespace API.Controllers
 {
@@ -17,12 +18,12 @@ namespace API.Controllers
     public class ProjetoController : ControllerBase
     {
         private readonly ProjetoService _service;
-        private readonly TecnologiaService _githubTecnologiaService;
+        private readonly TecnologiaService _tecnologiaService;
 
-        public ProjetoController(ProjetoService service, TecnologiaService githubTecnologiaService)
+        public ProjetoController(ProjetoService service, TecnologiaService tecnologiaService)
         {
             _service = service;
-            _githubTecnologiaService = githubTecnologiaService;
+            _tecnologiaService = tecnologiaService;
         }
 
         [HttpPost("{id:guid}/tecnologias/sincronizar-github")]
@@ -34,7 +35,7 @@ namespace API.Controllers
         {
             try
             {
-                return Ok(await _githubTecnologiaService.SincronizarProjetoAsync(id, cancellationToken));
+                return Ok(await _tecnologiaService.SincronizarProjetoAsync(id, cancellationToken));
             }
             catch (DomainException ex)
             {
@@ -221,7 +222,7 @@ namespace API.Controllers
         /// <response code="200">Retorna todos os projetos do banco</response>
         [HttpGet]
         [Authorize]
-        public async Task<ActionResult<List<ListarProjetoDto>>> Listar(
+        public async Task<ActionResult<RespostaPaginadaDto<ListarProjetoDto>>> Listar(
             [FromQuery] FiltroProjetoDto filtro, CancellationToken cancellationToken)
         {
             try

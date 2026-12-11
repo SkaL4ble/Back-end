@@ -1,12 +1,16 @@
 ﻿using API.Interfaces.IGitHubInterfaces;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace API.Applications.Services.GitHubServices;
 
-public sealed class GitHubLanguagesClient(HttpClient httpClient) : IGitHubLanguagesClient
+public sealed class GitHubLanguagesClient(
+    HttpClient httpClient,
+    IConfiguration configuration,
+    ILogger<GitHubLanguagesClient> logger) : IGitHubLanguagesClient
 {
     private static readonly Uri GitHubApiBaseAddress = new("https://api.github.com/");
     private const int RepositoriosPorPagina = 100;
@@ -20,15 +24,43 @@ public sealed class GitHubLanguagesClient(HttpClient httpClient) : IGitHubLangua
             throw new ArgumentException("O nome do usuário GitHub é obrigatório.", nameof(nomeUsuarioGit));
 
         var repositorios = new List<RepositorioGitHub>();
+        var descartados = new List<string>();
+
         for (var pagina = 1; ; pagina++)
         {
-            var caminho = $"users/{Uri.EscapeDataString(nomeUsuarioGit.Trim())}/repos?type=owner&per_page={RepositoriosPorPagina}&page={pagina}";
+            // type=all: repositórios do usuário + os em que ele é membro/colaborador (somente públicos)
+            var caminho = $"users/{Uri.EscapeDataString(nomeUsuarioGit.Trim())}/repos?type=all&per_page={RepositoriosPorPagina}&page={pagina}";
             var repositoriosDaPagina = await ObterJsonAsync<List<RepositorioGitHub>>(caminho, cancellationToken)
                 ?? new List<RepositorioGitHub>();
 
-            repositorios.AddRange(repositoriosDaPagina.Where(repo => !repo.Fork && !repo.Archived));
+            foreach (var repo in repositoriosDaPagina)
+            {
+                var nomeCompleto = $"{repo.Owner.Login}/{repo.Name}";
+
+                if (repo.Fork)
+                    descartados.Add($"{nomeCompleto} (fork)");
+                else if (repo.Archived)
+                    descartados.Add($"{nomeCompleto} (arquivado)");
+                else
+                    repositorios.Add(repo);
+            }
+
             if (repositoriosDaPagina.Count < RepositoriosPorPagina)
                 break;
+        }
+
+        logger.LogInformation(
+            "GitHub {Usuario}: {Quantidade} repositório(s) considerado(s): {Repositorios}",
+            nomeUsuarioGit,
+            repositorios.Count,
+            string.Join(", ", repositorios.Select(r => $"{r.Owner.Login}/{r.Name}")));
+
+        if (descartados.Count > 0)
+        {
+            logger.LogInformation(
+                "GitHub {Usuario}: repositório(s) descartado(s): {Descartados}",
+                nomeUsuarioGit,
+                string.Join(", ", descartados));
         }
 
         var totalPorLinguagem = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
@@ -36,15 +68,26 @@ public sealed class GitHubLanguagesClient(HttpClient httpClient) : IGitHubLangua
 
         foreach (var lote in repositorios.Chunk(ConcorrenciaLinguagens))
         {
-            var respostas = await Task.WhenAll(
-                lote.Select(repo => TentarObterLinguagensAsync(repo, cancellationToken)));
+            var respostas = await Task.WhenAll(lote.Select(async repo =>
+                (Repo: repo, Linguagens: await TentarObterLinguagensAsync(repo, cancellationToken))));
 
-            foreach (var linguagens in respostas)
+            foreach (var (repo, linguagens) in respostas)
             {
+                var nomeCompleto = $"{repo.Owner.Login}/{repo.Name}";
+
                 if (linguagens is null)
+                {
+                    logger.LogWarning("GitHub: {Repositorio} não retornou linguagens (404), ignorado.", nomeCompleto);
                     continue;
+                }
 
                 repositoriosAnalisados++;
+
+                logger.LogInformation(
+                    "GitHub: {Repositorio} -> {Linguagens}",
+                    nomeCompleto,
+                    string.Join(", ", linguagens.Select(x => $"{x.Key}={x.Value}")));
+
                 SomarLinguagens(totalPorLinguagem, linguagens);
             }
         }
@@ -90,10 +133,17 @@ public sealed class GitHubLanguagesClient(HttpClient httpClient) : IGitHubLangua
             : new Uri(httpClient.BaseAddress ?? GitHubApiBaseAddress, caminho);
 
         using var requisicao = new HttpRequestMessage(HttpMethod.Get, uri);
+
         // O GitHub exige User-Agent em toda chamada REST. Incluímos por requisição
         // caso o HttpClient recebido não tenha os cabeçalhos configurados na DI.
         if (httpClient.DefaultRequestHeaders.UserAgent.Count == 0)
             requisicao.Headers.UserAgent.ParseAdd("SkaL4ble-Backend/1.0");
+
+        // Token opcional (user-secrets / appsettings): sobe o limite para 5.000 req/h
+        // e permite ler repositório privado do projeto, se o token tiver acesso.
+        var token = configuration["GitHub:Token"];
+        if (!string.IsNullOrWhiteSpace(token) && httpClient.DefaultRequestHeaders.Authorization is null)
+            requisicao.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         using var resposta = await httpClient.SendAsync(
             requisicao,

@@ -65,6 +65,19 @@ namespace API.Controllers
             }
         }
 
+        [HttpGet("paginado")]
+        public async Task<ActionResult> ListarPaginado([FromQuery] FiltroUsuarioDto filtro)
+        {
+            try
+            {
+                return Ok(await _service.ListarPaginadoAsync(filtro));
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         [HttpGet("{id}")]
         //[Authorize(Roles = "Tech Lead")]
         public async Task<ActionResult<LerUsuarioDto>> BuscarPorId(Guid id)
